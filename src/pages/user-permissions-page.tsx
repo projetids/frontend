@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAuth } from "@/context/auth-context"
+import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { diffFlags, normalizeFlags } from "@/lib/permissions"
@@ -86,7 +87,9 @@ function ErrorBlock({ message, onRetry }: ErrorBlockProps) {
 
 export function UserPermissionsPage() {
   const { user } = useAuth()
+  const { hasPermission } = usePermissions()
   const isSuperadmin = user?.role === "superadmin"
+  const canDelete = hasPermission("A08")
   const canManageUsers = user?.role === "superadmin" || user?.role === "admin"
   const canManageCatalog = isSuperadmin
 
@@ -706,6 +709,7 @@ export function UserPermissionsPage() {
             error={catalogError}
             disabled={busy}
             canManage={canManageCatalog}
+            canDelete={canDelete}
             onEdit={openEdit}
             onDelete={setToDelete}
             onViewDetails={setViewing}

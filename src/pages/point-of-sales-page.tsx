@@ -5,10 +5,11 @@ import {
   PencilLineIcon,
   PlusIcon,
   StoreIcon,
+  Trash2Icon,
   UploadIcon,
 } from "lucide-react"
 import { toast } from "sonner"
-import { AtomBadge, AtomButton } from "@/components/atoms"
+import { AtomBadge, AtomButton, AtomInput, AtomLabel, AtomTextarea } from "@/components/atoms"
 import {
   EMPTY_POINT_OF_SALE_FORM,
   MConfirmDialog,
@@ -37,12 +38,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useAuth } from "@/context/auth-context"
+import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { roleLabel } from "@/lib/roles"
 import { requiredRule } from "@/lib/validation"
 import * as pointOfSaleService from "@/services/point-of-sale.service"
-import type { ApiPointOfSale, CreatePointOfSalePayload } from "@/types/api"
+import type {
+  ApiPointOfSale,
+  CreatePointOfSalePayload,
+  UpdatePointOfSaleSettingsPayload,
+} from "@/types/api"
 
 // Gestion des points de vente (module API /point-of-sales) : liste paginée et
 // recherchable, création et modification dans une modal, suppression confirmée.
@@ -58,7 +64,10 @@ const RULES = {
 
 export function PointOfSalesPage() {
   const { user } = useAuth()
+  const { hasPermission } = usePermissions()
   const isSuperadmin = user?.role === "superadmin"
+  const canDelete = hasPermission("A08")
+  const canImport = hasPermission("A33")
 
   const [pointsOfSale, setPointsOfSale] = useState<ApiPointOfSale[]>([])
   const [total, setTotal] = useState(0)
@@ -80,6 +89,28 @@ export function PointOfSalesPage() {
   const detailRequestRef = useRef(0)
 
   const [viewing, setViewing] = useState<ApiPointOfSale | null>(null)
+
+  // En-tête du ticket de caisse (téléphone, NIF, STAT, pied de page, logo).
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsPos, setSettingsPos] = useState<ApiPointOfSale | null>(null)
+  const [settingsLoading, setSettingsLoading] = useState(false)
+  const [settingsSaving, setSettingsSaving] = useState(false)
+  const [settingsForm, setSettingsForm] = useState({
+    phone: "",
+    nif: "",
+    stat: "",
+    ticket_footer: "",
+  })
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const settingsRequestRef = useRef(0)
+
+  useEffect(
+    () => () => {
+      if (logoUrl) URL.revokeObjectURL(logoUrl)
+    },
+    [logoUrl]
+  )
 
   const [toDelete, setToDelete] = useState<ApiPointOfSale | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -180,6 +211,124 @@ export function PointOfSalesPage() {
 
   function openViewDetails(pos: ApiPointOfSale) {
     setViewing(pos)
+  }
+
+  function openSettings(pos: ApiPointOfSale) {
+    const requestId = ++settingsRequestRef.current
+    setViewing(null)
+    setSettingsPos(pos)
+    setSettingsForm({
+      phone: pos.phone ?? "",
+      nif: pos.nif ?? "",
+      stat: pos.stat ?? "",
+      ticket_footer: pos.ticket_footer ?? "",
+    })
+    setLogoFile(null)
+    setLogoUrl(null)
+    setSettingsOpen(true)
+    setSettingsLoading(true)
+
+    // Le détail GET /point-of-sales/:id porte les réglages ; le logo est une
+    // image brute servie par GET /:id/settings/logo (404 si absent).
+    void (async () => {
+      try {
+        const [{ pointOfSale: fresh }, logo] = await Promise.all([
+          pointOfSaleService.getPointOfSale(pos.id),
+          pointOfSaleService.getPointOfSaleTicketLogo(pos.id),
+        ])
+        if (requestId !== settingsRequestRef.current) return
+        setSettingsPos(fresh)
+        setSettingsForm({
+          phone: fresh.phone ?? "",
+          nif: fresh.nif ?? "",
+          stat: fresh.stat ?? "",
+          ticket_footer: fresh.ticket_footer ?? "",
+        })
+        if (logo) setLogoUrl(URL.createObjectURL(logo))
+      } catch (err) {
+        if (requestId !== settingsRequestRef.current) return
+        toast.error("Réglages indisponibles", {
+          description:
+            err instanceof ApiError
+              ? err.details || err.message
+              : "Impossible de charger les réglages du ticket.",
+        })
+      } finally {
+        if (requestId === settingsRequestRef.current) setSettingsLoading(false)
+      }
+    })()
+  }
+
+  function closeSettings() {
+    settingsRequestRef.current += 1
+    setSettingsLoading(false)
+    setSettingsSaving(false)
+    setSettingsOpen(false)
+    setSettingsPos(null)
+    setLogoFile(null)
+    setLogoUrl(null)
+  }
+
+  async function handleSaveSettings() {
+    if (!settingsPos) return
+    if (settingsForm.phone && !/^[0-9 +()./-]*$/.test(settingsForm.phone)) {
+      toast.error("Téléphone invalide", {
+        description: "Chiffres, espaces et + ( ) . - / uniquement.",
+      })
+      return
+    }
+    const payload: UpdatePointOfSaleSettingsPayload = {
+      phone: settingsForm.phone.trim() || null,
+      nif: settingsForm.nif.trim() || null,
+      stat: settingsForm.stat.trim() || null,
+      ticket_footer: settingsForm.ticket_footer.trim() || null,
+    }
+    setSettingsSaving(true)
+    try {
+      const { envelope } = await pointOfSaleService.updatePointOfSaleSettings(
+        settingsPos.id,
+        payload
+      )
+      if (logoFile) {
+        await pointOfSaleService.uploadPointOfSaleTicketLogo(
+          settingsPos.id,
+          logoFile
+        )
+      }
+      toast.success(envelope.message || "Réglages du ticket enregistrés")
+      closeSettings()
+      reload()
+    } catch (err) {
+      toast.error("Enregistrement impossible", {
+        description:
+          err instanceof ApiError
+            ? err.details || err.message
+            : "Erreur inattendue",
+      })
+    } finally {
+      setSettingsSaving(false)
+    }
+  }
+
+  async function handleRemoveLogo() {
+    if (!settingsPos) return
+    setSettingsSaving(true)
+    try {
+      await pointOfSaleService.deletePointOfSaleTicketLogo(settingsPos.id)
+      setLogoUrl(null)
+      setLogoFile(null)
+      toast.success("Logo du ticket retiré")
+      reload()
+    } catch (err) {
+      toast.error("Suppression du logo impossible", {
+        description:
+          err instanceof ApiError
+            ? err.details || err.message
+            : "Erreur inattendue",
+      })
+    } finally {
+      setSettingsSaving(false)
+    }
   }
 
   function closeForm() {
@@ -415,6 +564,15 @@ export function PointOfSalesPage() {
             </AtomButton>
             {viewing ? (
               <AtomButton
+                variant="outline"
+                iconLeft={StoreIcon}
+                onClick={() => openSettings(viewing)}
+              >
+                Réglages ticket
+              </AtomButton>
+            ) : null}
+            {viewing ? (
+              <AtomButton
                 iconLeft={PencilLineIcon}
                 onClick={() => {
                   const pos = viewing
@@ -429,6 +587,160 @@ export function PointOfSalesPage() {
         </DialogContent>
       </Dialog>
 
+      {/* Réglages de l'en-tête du ticket de caisse */}
+      <Dialog
+        open={settingsOpen}
+        onOpenChange={(open) => {
+          if (!open && !settingsSaving) closeSettings()
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader className="flex-row items-start gap-3 pr-8">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <StoreIcon className="size-5" />
+            </div>
+            <div className="grid gap-1">
+              <DialogTitle>Réglages du ticket</DialogTitle>
+              <DialogDescription>
+                {settingsPos?.name ?? "Point de vente"} · en-tête et pied du
+                ticket PDF 80 mm.
+              </DialogDescription>
+            </div>
+          </DialogHeader>
+          <DialogBody className="grid gap-4">
+            {settingsLoading ? (
+              <div className="flex flex-col items-center justify-center gap-3 py-10 text-sm text-muted-foreground">
+                <Loader2Icon className="size-6 animate-spin" />
+                Chargement des réglages…
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-2">
+                  <AtomLabel htmlFor="ticket-pos-phone">
+                    Téléphone (30 caractères max)
+                  </AtomLabel>
+                  <AtomInput
+                    id="ticket-pos-phone"
+                    maxLength={30}
+                    value={settingsForm.phone}
+                    placeholder="034 00 000 00"
+                    onChange={(event) =>
+                      setSettingsForm((prev) => ({
+                        ...prev,
+                        phone: event.target.value,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid gap-2">
+                    <AtomLabel htmlFor="ticket-pos-nif">NIF (50 max)</AtomLabel>
+                    <AtomInput
+                      id="ticket-pos-nif"
+                      maxLength={50}
+                      value={settingsForm.nif}
+                      placeholder="4001234567"
+                      onChange={(event) =>
+                        setSettingsForm((prev) => ({
+                          ...prev,
+                          nif: event.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <AtomLabel htmlFor="ticket-pos-stat">STAT (50 max)</AtomLabel>
+                    <AtomInput
+                      id="ticket-pos-stat"
+                      maxLength={50}
+                      value={settingsForm.stat}
+                      placeholder="47111 11 2020 0 01234"
+                      onChange={(event) =>
+                        setSettingsForm((prev) => ({
+                          ...prev,
+                          stat: event.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <AtomLabel htmlFor="ticket-pos-footer">
+                    Message de pied (500 caractères max)
+                  </AtomLabel>
+                  <AtomTextarea
+                    id="ticket-pos-footer"
+                    rows={3}
+                    maxLength={500}
+                    value={settingsForm.ticket_footer}
+                    placeholder="Merci de votre visite"
+                    onChange={(event) =>
+                      setSettingsForm((prev) => ({
+                        ...prev,
+                        ticket_footer: event.target.value,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <AtomLabel htmlFor="ticket-pos-logo">
+                    Logo du ticket (PNG/JPEG, 300 Ko max)
+                  </AtomLabel>
+                  <input
+                    id="ticket-pos-logo"
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    className="text-sm"
+                    onChange={(event) =>
+                      setLogoFile(event.target.files?.[0] ?? null)
+                    }
+                  />
+                  {logoUrl ? (
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={logoUrl}
+                        alt="Logo actuel du ticket"
+                        className="h-16 max-w-40 rounded border object-contain p-1"
+                      />
+                      <AtomButton
+                        size="sm"
+                        variant="outline"
+                        iconLeft={Trash2Icon}
+                        disabled={settingsSaving}
+                        onClick={() => void handleRemoveLogo()}
+                      >
+                        Retirer le logo
+                      </AtomButton>
+                    </div>
+                  ) : null}
+                  {!logoUrl && logoFile ? (
+                    <p className="text-xs text-muted-foreground">
+                      Nouveau logo : {logoFile.name} (enregistré avec les
+                      réglages).
+                    </p>
+                  ) : null}
+                </div>
+              </>
+            )}
+          </DialogBody>
+          <DialogFooter>
+            <AtomButton
+              variant="outline"
+              onClick={closeSettings}
+              disabled={settingsSaving}
+            >
+              Annuler
+            </AtomButton>
+            <AtomButton
+              onClick={() => void handleSaveSettings()}
+              disabled={settingsLoading || settingsSaving}
+            >
+              {settingsSaving ? "Enregistrement…" : "Enregistrer les réglages"}
+            </AtomButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Card>
         <CardHeader>
           <CardTitle>Catalogue des points de vente</CardTitle>
@@ -438,7 +750,7 @@ export function PointOfSalesPage() {
           </CardDescription>
           <CardAction>
             <div className="flex gap-2">
-              {isSuperadmin ? (
+              {isSuperadmin && canImport ? (
                 <AtomButton
                   iconLeft={UploadIcon}
                   variant="outline"
@@ -485,6 +797,7 @@ export function PointOfSalesPage() {
             loading={loading}
             error={error}
             disabled={deleting || saving}
+            canDelete={canDelete}
             onEdit={(pos) => void openEdit(pos)}
             onDelete={setToDelete}
             onViewDetails={openViewDetails}

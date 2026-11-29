@@ -35,6 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { useAuth } from "@/context/auth-context"
+import { usePermissions } from "@/context/permissions-context"
 import { ApiError } from "@/lib/api-client"
 import {
   ARTICLE_STATUS_OPTIONS,
@@ -52,7 +53,6 @@ import * as articleService from "@/services/article.service"
 import * as caisseService from "@/services/caisse.service"
 import * as clientService from "@/services/client.service"
 import * as depotService from "@/services/depot.service"
-import * as permissionService from "@/services/permission.service"
 import * as venteService from "@/services/vente.service"
 import type {
   ApiArticle,
@@ -91,14 +91,15 @@ function parseAmount(value: string): number | null {
 
 export function CaissePage() {
   const { user } = useAuth()
+  const { hasAllPermissions, hasPermission } = usePermissions()
   const isCashier = user?.role === "cashier"
   const posId = user?.point_of_sale_id ?? ""
 
-  // Session courante (CASHIER uniquement) et permissions de vente A40/A31.
+  // Session courante (CASHIER uniquement). Les flags POS viennent du
+  // PermissionsProvider (api2) : A40/A31 pour vendre, A42 pour stock négatif…
   const [session, setSession] = useState<ApiCaisseSession | null>(null)
   const [sessionLoading, setSessionLoading] = useState(isCashier)
   const [sessionError, setSessionError] = useState<string | null>(null)
-  const [flags, setFlags] = useState<Record<string, boolean> | null>(null)
 
   const [articles, setArticles] = useState<ApiArticle[]>([])
   const [families, setFamilies] = useState<ApiArticleFamily[]>([])
@@ -132,7 +133,6 @@ export function CaissePage() {
   const [mode, setMode] = useState<ApiModePaiement>("ESPECES")
   const [montantEncaisse, setMontantEncaisse] = useState("")
   const [submitting, setSubmitting] = useState(false)
-  const [lastTicket, setLastTicket] = useState<string | null>(null)
   const [lastVente, setLastVente] = useState<{
     vente_id: string
     vente_code: string
@@ -143,17 +143,49 @@ export function CaissePage() {
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false)
   const [confirmOpenRegister, setConfirmOpenRegister] = useState(false)
 
-  const missingPermissions = useMemo(() => {
-    if (!flags || user?.role === "superadmin") return []
-    return ["A40", "A31"].filter((code) => flags[code] !== true)
-  }, [flags, user?.role])
-
+  const missingPermissions = ["A40", "A31"].filter(
+    (code) => !hasPermission(code)
+  )
   const canSell =
-    !isCashier ||
-    (session !== null &&
-      session.status === "OUVERTE" &&
-      !session.is_previous_day &&
-      missingPermissions.length === 0)
+    hasAllPermissions(["A40", "A31"]) &&
+    (!isCashier ||
+      (session !== null &&
+        session.status === "OUVERTE" &&
+        !session.is_previous_day))
+
+  // Droits POS branchés sur les actions déjà présentes dans la caisse.
+  // Ticket : l'API exige A40 + A01 (docs/ventes.md).
+  const canPrintTicket = hasAllPermissions(["A40", "A01"])
+  // Facture : l'API n'exige que A40 (docs/ventes.md), A01 concerne le ticket.
+  const canInvoice = hasPermission("A40")
+  const canDeleteLine = hasPermission("A08")
+  const canInputAmount = hasPermission("A10")
+  const allowNegativeStock = hasPermission("A42")
+
+  const availableModes = useMemo(
+    () =>
+      MODES.filter((m) => {
+        switch (m) {
+          case "MOBILE_MONEY":
+            return hasPermission("A13")
+          case "CHEQUE":
+            return hasPermission("A14")
+          case "AUTRE":
+            return hasPermission("A15")
+          case "VIREMENT":
+            return hasPermission("A16")
+          case "CARTE":
+            return hasPermission("A17")
+          default:
+            return true
+        }
+      }),
+    [hasPermission]
+  )
+
+  // L'état peut conserver un mode désactivé entre deux chargements de flags :
+  // on dérive toujours la valeur réellement envoyée à l'API.
+  const selectedMode = availableModes.includes(mode) ? mode : "ESPECES"
 
   const reloadSession = useCallback(async () => {
     if (!isCashier) return null
@@ -170,14 +202,11 @@ export function CaissePage() {
       try {
         if (isCashier) {
           await reloadSession()
-          const { permissions } = await permissionService.getProfilePermissions()
-          if (!cancelled) setFlags(permissions.flags ?? null)
         }
       } catch (err) {
         if (!cancelled) {
-          // En cas d'échec (session ou permissions), on bloque la vente plutôt
-          // que de laisser un caissier vendre sans contrôle.
-          if (isCashier) setFlags({})
+          // Session indisponible : on bloque la vente plutôt que de laisser un
+          // caissier vendre sans contrôle. Les flags sont gérés par le provider.
           setSessionError(
             err instanceof ApiError
               ? err.details || err.message
@@ -328,15 +357,21 @@ export function CaissePage() {
         ? Number(normalizeDecimal(article.article_available_qty))
         : null
       if (existing) {
-        if (available !== null && existing.qty >= available) return prev
+        if (
+          !allowNegativeStock &&
+          available !== null &&
+          existing.qty >= available
+        ) {
+          return prev
+        }
         return prev.map((l) =>
           l.article.article_id === article.article_id ? { ...l, qty: l.qty + 1 } : l
         )
       }
-      if (available !== null && available <= 0) return prev
+      if (!allowNegativeStock && available !== null && available <= 0) return prev
       return [...prev, { article, qty: 1 }]
     })
-  }, [])
+  }, [allowNegativeStock])
 
   const updateQty = useCallback((article_id: string, qty: number) => {
     setCart((prev) =>
@@ -433,9 +468,10 @@ export function CaissePage() {
       return
     }
     // L'API exige un encaissement >= TTC calculé (le TTC du corps est ignoré).
-    const encaisse = montantEncaisse
-      ? Number(normalizeDecimal(montantEncaisse))
-      : totalTtc
+    const encaisse =
+      canInputAmount && montantEncaisse
+        ? Number(normalizeDecimal(montantEncaisse))
+        : totalTtc
     if (!Number.isFinite(encaisse) || encaisse < totalTtc) {
       toast.error("Montant encaissé insuffisant", {
         description: `Le montant doit être au moins égal au TTC (${money(totalTtc)}).`,
@@ -449,7 +485,7 @@ export function CaissePage() {
         depot_id: selectedDepot,
         point_of_sale_id: posId || undefined,
         ...(isCashier && session ? { caisse_session_id: session.session_id } : {}),
-        mode_paiement: mode,
+        mode_paiement: selectedMode,
         montant_encaisse: encaisse,
         lines: cart.map((l) => ({
           article_id: l.article.article_id,
@@ -459,39 +495,13 @@ export function CaissePage() {
       }
       const { vente } = await venteService.createVenteComptant(payload)
       toast.success(`Vente ${vente.vente_code ?? ""} enregistrée`)
-      const ticket = [
-        `TICKET DE CAISSE`,
-        `Vente: ${vente.vente_code ?? vente.vente_id}`,
-        `Date: ${new Date().toLocaleString()}`,
-        `Caissier: ${user?.user_name ?? ""}`,
-        session ? `Caisse: ${session.session_code}` : "",
-        ``,
-        ...cart.map((l) => `${l.article.article_name} x${l.qty}  ${money(Number(money(l.article.article_sale_price_ttc)) * l.qty)}`),
-        ``,
-        `Total HT: ${money(vente.montant_total_ht ?? totalHt)}`,
-        `TVA: ${money(vente.montant_tva)}`,
-        `Total TTC: ${money(vente.montant_ttc ?? totalTtc)}`,
-        `Encaissé: ${money(vente.montant_encaisse ?? encaisse)}`,
-        `Monnaie rendue: ${money(vente.monnaie_rendue)}`,
-        `Mode: ${mode}`,
-        ``,
-        `Merci de votre visite !`,
-      ].join("\n")
-      setLastTicket(ticket)
       setLastVente({
         vente_id: vente.vente_id,
         vente_code: vente.vente_code,
         facture_id: vente.facture_id,
       })
-      const w = window.open("", "_blank", "width=400,height=600")
-      if (w) {
-        w.document.write(
-          `<pre style="font-family:monospace;font-size:12px;white-space:pre-wrap">${ticket.replace(/</g, "&lt;")}</pre>`
-        )
-        w.document.close()
-        w.focus()
-        w.print()
-      }
+      // Le ticket est généré par l'API (PDF 80 mm) : un seul appel = une impression.
+      if (canPrintTicket) await printTicket(vente.vente_id)
       setCart([])
       setMontantEncaisse("")
       // La vente a décrémenté le stock : recharge la page courante du catalogue.
@@ -509,20 +519,36 @@ export function CaissePage() {
     }
   }
 
-  function printTicket() {
-    if (!lastTicket) return
-    const w = window.open("", "_blank", "width=400,height=600")
-    if (w) {
-      w.document.write(`<pre style="font-family:monospace;font-size:12px;white-space:pre-wrap">${lastTicket.replace(/</g, "&lt;")}</pre>`)
-      w.document.close()
-      w.focus()
-      w.print()
+  /**
+   * Imprime le ticket via GET /ventes/comptant/:id/ticket. Chaque appel est
+   * comptabilisé par l'API : uniquement sur action utilisateur (vente ou
+   * réimpression), jamais pour un aperçu caché.
+   */
+  async function printTicket(venteId?: string) {
+    const target = venteId ?? lastVente?.vente_id
+    if (!target || !canPrintTicket) return
+    try {
+      const ticket = await venteService.printVenteTicket(target)
+      toast.success(
+        ticket.duplicata
+          ? `Duplicata n° ${ticket.copie} généré`
+          : "Ticket original généré",
+        {
+          description:
+            "Imprimez le PDF ouvert à 100 % (taille réelle).",
+        }
+      )
+    } catch (err) {
+      toast.error("Impression du ticket impossible", {
+        description:
+          err instanceof ApiError ? err.details || err.message : "Erreur inattendue",
+      })
     }
   }
 
   /** Le caissier peut facturer sa propre vente (docs/ventes.md). */
   async function handleFacturer() {
-    if (!lastVente || lastVente.facture_id) return
+    if (!canInvoice || !lastVente || lastVente.facture_id) return
     setFacturationLoading(true)
     try {
       const { facture } = await venteService.createFactureVente({
@@ -697,12 +723,16 @@ export function CaissePage() {
           </p>
         </div>
         <div className="flex gap-2">
-          {lastTicket ? (
-            <AtomButton variant="outline" iconLeft={PrinterIcon} onClick={printTicket}>
-              Réimprimer
+          {lastVente && canPrintTicket ? (
+            <AtomButton
+              variant="outline"
+              iconLeft={PrinterIcon}
+              onClick={() => void printTicket()}
+            >
+              Réimprimer le ticket
             </AtomButton>
           ) : null}
-          {lastVente && !lastVente.facture_id ? (
+          {lastVente && !lastVente.facture_id && canInvoice ? (
             <AtomButton
               variant="outline"
               iconLeft={FileTextIcon}
@@ -901,7 +931,8 @@ export function CaissePage() {
                     articles.map((article) => {
                       const available = Number(article.article_available_qty)
                       const inStock = Number.isFinite(available) && available > 0
-                      const disabled = !canSell || !inStock
+                      const disabled =
+                        !canSell || (!inStock && !allowNegativeStock)
                       return (
                         <TableRow key={article.article_id}>
                           <TableCell className="max-w-56">
@@ -982,13 +1013,16 @@ export function CaissePage() {
                   <span className="w-20 text-right">
                     {money(Number(money(l.article.article_sale_price_ttc)) * l.qty)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => removeFromCart(l.article.article_id)}
-                    className="text-destructive"
-                  >
-                    ×
-                  </button>
+                  {canDeleteLine ? (
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(l.article.article_id)}
+                      className="text-destructive"
+                      aria-label="Retirer du panier"
+                    >
+                      ×
+                    </button>
+                  ) : null}
                 </div>
               ))}
               {cart.length === 0 ? (
@@ -1042,12 +1076,15 @@ export function CaissePage() {
 
             <div className="grid gap-2">
               <label className="text-xs font-medium">Mode de paiement</label>
-              <Select value={mode} onValueChange={(v) => setMode(v as ApiModePaiement)}>
+              <Select
+                value={selectedMode}
+                onValueChange={(v) => setMode(v as ApiModePaiement)}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {MODES.map((m) => (
+                  {availableModes.map((m) => (
                     <SelectItem key={m} value={m}>
                       {m}
                     </SelectItem>
@@ -1056,24 +1093,30 @@ export function CaissePage() {
               </Select>
             </div>
 
-            <div className="grid gap-2">
-              <label className="text-xs font-medium">Montant encaissé</label>
-              <input
-                type="number"
-                step="0.01"
-                value={montantEncaisse}
-                onChange={(e) => setMontantEncaisse(e.target.value)}
-                placeholder={money(totalTtc)}
-                className="rounded border px-2 py-1 text-sm"
-              />
-            </div>
+            {canInputAmount ? (
+              <div className="grid gap-2">
+                <label className="text-xs font-medium">Montant encaissé</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={montantEncaisse}
+                  onChange={(e) => setMontantEncaisse(e.target.value)}
+                  placeholder={money(totalTtc)}
+                  className="rounded border px-2 py-1 text-sm"
+                />
+              </div>
+            ) : null}
 
             <AtomButton
               onClick={() => setConfirmCheckoutOpen(true)}
               disabled={!canSell || submitting || cart.length === 0}
               className="w-full"
             >
-              {submitting ? "Enregistrement…" : "Valider et imprimer"}
+              {submitting
+                ? "Enregistrement…"
+                : canPrintTicket
+                  ? "Valider et imprimer"
+                  : "Valider la vente"}
             </AtomButton>
           </CardContent>
         </Card>
@@ -1127,8 +1170,8 @@ export function CaissePage() {
         open={confirmCheckoutOpen}
         onOpenChange={setConfirmCheckoutOpen}
         title="Valider la vente ?"
-        description={`Le panier (${cart.length} article(s)) sera encaissé pour un total de ${money(totalTtc)}. Un ticket sera imprimé.`}
-        confirmLabel="Valider et imprimer"
+        description={`Le panier (${cart.length} article(s)) sera encaissé pour un total de ${money(totalTtc)}.${canPrintTicket ? " Un ticket sera imprimé." : ""}`}
+        confirmLabel={canPrintTicket ? "Valider et imprimer" : "Valider la vente"}
         onConfirm={() => {
           setConfirmCheckoutOpen(false)
           void handleCheckout()

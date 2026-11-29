@@ -21,6 +21,8 @@ export type OArticleFamiliesTableProps = {
   loading: boolean
   error: string | null
   disabled?: boolean
+  /** A08 : bouton Supprimer activé. */
+  canDelete?: boolean
   onEdit: (family: ApiArticleFamily) => void
   onDelete: (family: ApiArticleFamily) => void
   onViewDetails: (family: ApiArticleFamily) => void
@@ -32,6 +34,7 @@ export function OArticleFamiliesTable({
   loading,
   error,
   disabled,
+  canDelete = true,
   onEdit,
   onDelete,
   onViewDetails,
@@ -100,18 +103,20 @@ export function OArticleFamiliesTable({
                     >
                       <span className="sr-only">Modifier</span>
                     </AtomButton>
-                    <AtomButton
-                      iconLeft={TrashIcon}
-                      size="icon-sm"
-                      variant="ghost"
-                      className="text-destructive"
-                      aria-label="Supprimer la famille"
-                      title="Supprimer"
-                      disabled={disabled}
-                      onClick={() => onDelete(family)}
-                    >
-                      <span className="sr-only">Supprimer</span>
-                    </AtomButton>
+                    {canDelete ? (
+                      <AtomButton
+                        iconLeft={TrashIcon}
+                        size="icon-sm"
+                        variant="ghost"
+                        className="text-destructive"
+                        aria-label="Supprimer la famille"
+                        title="Supprimer"
+                        disabled={disabled}
+                        onClick={() => onDelete(family)}
+                      >
+                        <span className="sr-only">Supprimer</span>
+                      </AtomButton>
+                    ) : null}
                     <AtomButton
                       iconLeft={EyeIcon}
                       size="icon-sm"

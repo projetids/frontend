@@ -21,6 +21,7 @@ Base `/api/v1`, enveloppe IDS `{ success, statusCode, code, message, timestamp, 
 | GET | `/ventes/livraisons` / `/:id` | `A40` | non |
 | POST | `/ventes/comptant` (rôles `CASHIER|ADMIN|SUPERADMIN`) | `A40`,`A31` | **SORTIE** (garde 409) |
 | GET | `/ventes/comptant` / `/:id` (rôles `CASHIER|ADMIN|SUPERADMIN`, filtre `caisse_session_id`) | `A40` | non |
+| GET | `/ventes/comptant/:id/ticket` (rôles `CASHIER|ADMIN|SUPERADMIN`) — ticket de caisse PDF 80 mm | `A40`,`A01` | non |
 
 Les autres routes (BC, BL, rapports) restent `ADMIN|SUPERADMIN`.
 
@@ -49,6 +50,22 @@ POST /api/v1/ventes/comptant
 
 Rétro-remplissage des ventes existantes : TVA actuelle de l'article, PU TTC = PU HT × (1 + TVA), `montant_tva` = TTC − HT de la vente, `monnaie_rendue` = encaissé − TTC.
 
+## Ticket de caisse — `GET /ventes/comptant/:id/ticket` (2026-11-28)
+
+Migration `1762500000000-TicketCaisse`. Rôles `CASHIER` (ses ventes uniquement, sinon `404`) / `ADMIN` (son PO) / `SUPERADMIN`, permissions **`A40` + `A01`** (sinon `403 Permission requise`).
+
+- Réponse : `application/pdf`, `Content-Disposition: inline; filename="VCP-….pdf"` (`VCP-…-duplicata-N.pdf` pour une réimpression), en-têtes **`X-Ticket-Copie`** (1, 2, 3…) et **`X-Ticket-Duplicata`** (`true|false`), exposés au navigateur (CORS). `Cache-Control: no-store`.
+- **Chaque appel compte une impression** (verrou sur la vente) : 1er appel = **original** ; suivants = **« DUPLICATA »** (puis « DUPLICATA N° 2 »…) + « Réimprimé le … » en pied. Champs de la vente : `ticket_print_count`, `ticket_last_printed_at`, `ticket_last_printed_by`. Le front ne doit appeler l'endpoint qu'au moment d'imprimer (pas pour un aperçu caché).
+- Format **rouleau 80 mm** (zone imprimable 72 mm), **hauteur ajustée au contenu** (une seule page, pas de papier perdu). Imprimer à 100 % / « taille réelle ».
+- Contenu :
+  1. en-tête : logo, nom, adresse, téléphone, NIF, STAT (réglages du PO : `PATCH /point-of-sales/:id/settings`, `PUT /point-of-sales/:id/settings/logo`) ;
+  2. mentions DUPLICATA / VENTE ANNULÉE ;
+  3. n° de ticket, date et heure, caisse, caissier (« Vendeur » pour une vente admin hors caisse), client ;
+  4. lignes : désignation, qté × PU TTC, total ;
+  5. nombre d'articles, **TOTAL TTC**, mode de paiement et montant encaissé, rendu ;
+  6. récapitulatif TVA par taux (base HT, TVA, TTC) ;
+  7. message de pied (`ticket_footer`, défaut « Merci de votre visite »).
+
 ## Annulation d'une vente au comptant — `POST /ventes/comptant/:id/annulation`
 
 Rôles `ADMIN` (son PO) / `SUPERADMIN`, permissions `A40` + `A31`. Body `{ "motif": "…" }` (3 à 1000 caractères).
@@ -67,7 +84,7 @@ Migration `1762300000000-CreateFacturesVente`. Tag Swagger `Ventes — Factures`
 | `POST` | `/ventes/factures` | Crée une facture. Body : **exactement un** de `vente_id` (source `COMPTANT`) ou `livraison_ids[]` (source `LIVRAISON`) ; `invoice_date?` (défaut aujourd'hui), `notes?`. `201`. |
 | `GET` | `/ventes/factures` | Liste paginée : `client_id`, `source`, `date_from`/`date_to` (date de facture), `search` (numéro), `point_of_sale_id` (SUPERADMIN). |
 | `GET` | `/ventes/factures/:id` | Détail + `lignes` + `client` + `point_of_sale`. |
-| `GET` | `/ventes/factures/:id/pdf` | PDF A4 (`application/pdf`, `attachment; filename="FAV-….pdf"`). |
+| `GET` | `/ventes/factures/:id/pdf?format=a4\|ticket` | PDF de la facture : `a4` (défaut, `attachment; filename="FAV-….pdf"`) ou `ticket` (rouleau 80 mm, `filename="FAV-…-ticket.pdf"`). Format inconnu → `400`. |
 
 **Règles**
 
@@ -80,7 +97,12 @@ Migration `1762300000000-CreateFacturesVente`. Tag Swagger `Ventes — Factures`
 
 **Tables** : `factures_vente` (`facture_code`, `facture_year`, `facture_number`, `point_of_sale_id`, `client_id`, `source` `COMPTANT|LIVRAISON`, `vente_id` unique, `status` `VALIDEE|ANNULEE`, `invoice_date`, `mode_paiement`, montants, `notes`, `created_by`) ; `facture_vente_lignes` (`article_id`, `livraison_id`, `article_code`, `designation`, `qty`, `unit_price_ht`, `unit_price_ttc`, `tva_rate`, `montant_ht/tva/ttc`) ; `bons_livraison.facture_id`.
 
-**PDF** (`src/ventes/facture-vente.pdf.ts`, `pdfkit` 0.19.1) : en-tête boutique (nom, adresse, code), « FACTURE », numéro, date, client (« Client comptant » si absent), tableau Code / Désignation / Qté / PU HT / TVA % / Total HT / Total TTC (saut de page automatique), totaux HT / TVA / TTC, mode de paiement pour une vente au comptant, notes. Montants au format `1 234 567,50`.
+**Impression : A4 ou ticket** (option `format`, 2026-11-28). Pas de compteur de duplicata pour la facture (son numéro est déjà unique) ; la permission d'impression `A01` n'est pas exigée ici (`A40` suffit, comme avant).
+
+- **Ticket** (`format=ticket`, `src/ventes/ticket-caisse.pdf.ts`, même moteur que le ticket de caisse) : en-tête boutique (logo, nom, adresse, téléphone, NIF, STAT), titre « FACTURE », n°, date, ticket (`VCP-…`) ou BL d'origine, client (+ téléphone), lignes qté × PU TTC, nb d'articles, Total HT / TVA / **TOTAL TTC**, mode de paiement, récapitulatif TVA par taux, message de pied, notes. Mention « ANNULÉE » si la facture est annulée.
+- **A4** (`format=a4`, défaut) :
+
+**PDF A4** (`src/ventes/facture-vente.pdf.ts`, `pdfkit` 0.19.1) : en-tête boutique (logo, nom, adresse, téléphone, NIF / STAT, code — logo et coordonnées depuis le 2026-11-28), « FACTURE », numéro, date, client (« Client comptant » si absent), tableau Code / Désignation / Qté / PU HT / TVA % / Total HT / Total TTC (saut de page automatique), totaux HT / TVA / TTC, mode de paiement pour une vente au comptant, notes. Montants au format `1 234 567,50`.
 
 ## Rapports d'analyse (2026-11-28)
 

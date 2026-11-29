@@ -43,6 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useAuth } from "@/context/auth-context"
+import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import {
@@ -141,7 +142,10 @@ function toFormValues(article: ApiArticle): MArticleFormValues {
 
 export function ArticlesPage() {
   const { user } = useAuth()
+  const { hasPermission } = usePermissions()
   const isSuperadmin = user?.role === "superadmin"
+  const canDelete = hasPermission("A08")
+  const canImport = hasPermission("A33")
 
   const [articles, setArticles] = useState<ApiArticle[]>([])
   const [total, setTotal] = useState(0)
@@ -788,14 +792,16 @@ export function ArticlesPage() {
           </CardDescription>
           <CardAction>
             <div className="flex gap-2">
-              <AtomButton
-                iconLeft={UploadIcon}
-                variant="outline"
-                onClick={openImport}
-                disabled={saving || deleting}
-              >
-                Importer Excel
-              </AtomButton>
+              {canImport ? (
+                <AtomButton
+                  iconLeft={UploadIcon}
+                  variant="outline"
+                  onClick={openImport}
+                  disabled={saving || deleting}
+                >
+                  Importer Excel
+                </AtomButton>
+              ) : null}
               <AtomButton
                 iconLeft={PlusIcon}
                 onClick={openCreate}
@@ -875,6 +881,7 @@ export function ArticlesPage() {
             error={error}
             disabled={deleting || saving}
             showPointOfSale={isSuperadmin}
+            canDelete={canDelete}
             onEdit={(article) => void openEdit(article)}
             onDelete={setToDelete}
             onViewDetails={openViewDetails}

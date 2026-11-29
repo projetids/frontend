@@ -44,6 +44,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useAuth } from "@/context/auth-context"
+import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { isDecimalInput, normalizeDecimal } from "@/lib/articles"
@@ -90,7 +91,9 @@ function endOfDayIso(value: string): string | undefined {
 
 export function StocksPage() {
   const { user } = useAuth()
+  const { hasPermission } = usePermissions()
   const isSuperadmin = user?.role === "superadmin"
+  const canManageStock = hasPermission("A05")
 
   const [tab, setTab] = useState<StockTab>("etat")
 
@@ -510,23 +513,25 @@ export function StocksPage() {
             Le journal conserve chaque entrée, sortie, ajustement et transfert.
           </CardDescription>
           <CardAction>
-            <div className="flex flex-wrap items-center gap-2">
-              <AtomButton
-                iconLeft={ArrowDownToLineIcon}
-                onClick={() => openBon("entree")}
-                disabled={bonSaving}
-              >
-                Bon d&apos;entrée
-              </AtomButton>
-              <AtomButton
-                iconLeft={ArrowUpFromLineIcon}
-                variant="outline"
-                onClick={() => openBon("sortie")}
-                disabled={bonSaving}
-              >
-                Bon de sortie
-              </AtomButton>
-            </div>
+            {canManageStock ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <AtomButton
+                  iconLeft={ArrowDownToLineIcon}
+                  onClick={() => openBon("entree")}
+                  disabled={bonSaving}
+                >
+                  Bon d&apos;entrée
+                </AtomButton>
+                <AtomButton
+                  iconLeft={ArrowUpFromLineIcon}
+                  variant="outline"
+                  onClick={() => openBon("sortie")}
+                  disabled={bonSaving}
+                >
+                  Bon de sortie
+                </AtomButton>
+              </div>
+            ) : null}
           </CardAction>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

@@ -36,6 +36,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useAuth } from "@/context/auth-context"
+import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { roleLabel } from "@/lib/roles"
@@ -57,6 +58,9 @@ function toFormValues(family: ApiArticleFamily): MArticleFamilyFormValues {
 
 export function ArticleFamiliesPage() {
   const { user } = useAuth()
+  const { hasPermission } = usePermissions()
+  const canDelete = hasPermission("A08")
+  const canImport = hasPermission("A33")
 
   const [families, setFamilies] = useState<ApiArticleFamily[]>([])
   const [total, setTotal] = useState(0)
@@ -412,14 +416,16 @@ export function ArticleFamiliesPage() {
           </CardDescription>
           <CardAction>
             <div className="flex gap-2">
-              <AtomButton
-                iconLeft={UploadIcon}
-                variant="outline"
-                onClick={() => setImportOpen(true)}
-                disabled={saving || deleting}
-              >
-                Importer Excel
-              </AtomButton>
+              {canImport ? (
+                <AtomButton
+                  iconLeft={UploadIcon}
+                  variant="outline"
+                  onClick={() => setImportOpen(true)}
+                  disabled={saving || deleting}
+                >
+                  Importer Excel
+                </AtomButton>
+              ) : null}
               <AtomButton
                 iconLeft={PlusIcon}
                 onClick={openCreate}
@@ -449,6 +455,7 @@ export function ArticleFamiliesPage() {
             loading={loading}
             error={error}
             disabled={deleting || saving}
+            canDelete={canDelete}
             onEdit={(family) => void openEdit(family)}
             onDelete={setToDelete}
             onViewDetails={openViewDetails}

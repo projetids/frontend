@@ -189,21 +189,33 @@ export async function apiRequest<T>(
 }
 
 /** Les routes d'auth publiques gèrent elles-mêmes leurs 401 (pas de replay). */
+
+export type BinaryResponse = { response: Response; blob: Blob }
+
 /**
- * Télécharge une réponse binaire (PDF…) avec le même Bearer/refresh que
- * `apiRequest`, puis déclenche le téléchargement dans le navigateur.
+ * Fetch binaire (PDF, image…) avec le même Bearer/refresh/replay que
+ * `apiRequest`. Le corps n'est pas parsé en JSON et les en-têtes restent
+ * accessibles au caller (ticket de caisse, duplication, nom de fichier…).
  */
-export async function apiDownload(path: string, filename: string) {
+export async function apiFetchBinary(
+  path: string,
+  query?: RequestOptions["query"]
+): Promise<BinaryResponse> {
   async function send() {
     const token = getAccessToken()
-    return fetch(buildUrl(path), {
+    return fetch(buildUrl(path, query), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
   }
 
   let response = await send()
   if (response.status === 401 && !isPublicAuthRoute(path)) {
-    if (await refreshAccessToken()) response = await send()
+    const refreshed = await refreshAccessToken()
+    if (refreshed) {
+      response = await send()
+    } else {
+      throw new ApiError(401, "UNAUTHORIZED", "Session expirée, reconnectez-vous.")
+    }
   }
   if (!response.ok) {
     const payload = await readJson(response)
@@ -218,7 +230,17 @@ export async function apiDownload(path: string, filename: string) {
     throw new ApiError(response.status, "HTTP_ERROR", `Erreur HTTP ${response.status}`)
   }
 
-  const url = URL.createObjectURL(await response.blob())
+  return { response, blob: await response.blob() }
+}
+
+/** Télécharge une réponse binaire (PDF…) dans le navigateur. */
+export async function apiDownload(
+  path: string,
+  filename: string,
+  query?: RequestOptions["query"]
+) {
+  const { blob } = await apiFetchBinary(path, query)
+  const url = URL.createObjectURL(blob)
   const link = document.createElement("a")
   link.href = url
   link.download = filename

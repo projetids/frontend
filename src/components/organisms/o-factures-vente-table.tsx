@@ -1,4 +1,4 @@
-import { EyeIcon, FileDownIcon } from "lucide-react"
+import { EyeIcon, FileDownIcon, ReceiptTextIcon } from "lucide-react"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -17,7 +17,11 @@ import {
   formatVenteMoney,
   venteStatusBadgeVariant,
 } from "@/lib/ventes"
-import type { ApiClientOptionVente, ApiFactureVente } from "@/types/api"
+import type {
+  ApiClientOptionVente,
+  ApiFactureVente,
+  FacturePdfFormat,
+} from "@/types/api"
 
 // Liste des factures de vente (FAV). Le PDF est servi par l'API et téléchargé
 // avec le token courant (le lien direct ne fonctionne pas derrière le JWT).
@@ -29,7 +33,8 @@ export type OFacturesVenteTableProps = {
   error: string | null
   showPointOfSale?: boolean
   onView: (facture: ApiFactureVente) => void
-  onDownloadPdf: (facture: ApiFactureVente) => void
+  /** Absent si l'utilisateur n'a pas A40 (impression autorisée par l'API). */
+  onDownloadPdf?: (facture: ApiFactureVente, format: FacturePdfFormat) => void
   onRetry: () => void
 }
 
@@ -68,7 +73,7 @@ export function OFacturesVenteTable({
             <TableHead className="w-36 text-right">Total TTC</TableHead>
             <TableHead className="w-28">Statut</TableHead>
             {showPointOfSale ? <TableHead>Point de vente</TableHead> : null}
-            <TableHead className="w-24 text-right">Actions</TableHead>
+            <TableHead className="w-32 text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -141,16 +146,30 @@ export function OFacturesVenteTable({
                     >
                       <span className="sr-only">Voir le détail</span>
                     </AtomButton>
-                    <AtomButton
-                      size="icon-sm"
-                      variant="ghost"
-                      iconLeft={FileDownIcon}
-                      aria-label="Télécharger le PDF"
-                      title="Télécharger le PDF"
-                      onClick={() => onDownloadPdf(facture)}
-                    >
-                      <span className="sr-only">Télécharger le PDF</span>
-                    </AtomButton>
+                    {onDownloadPdf ? (
+                      <>
+                        <AtomButton
+                          size="icon-sm"
+                          variant="ghost"
+                          iconLeft={FileDownIcon}
+                          aria-label="Télécharger la facture A4"
+                          title="Télécharger la facture (PDF A4)"
+                          onClick={() => onDownloadPdf(facture, "a4")}
+                        >
+                          <span className="sr-only">Facture PDF A4</span>
+                        </AtomButton>
+                        <AtomButton
+                          size="icon-sm"
+                          variant="ghost"
+                          iconLeft={ReceiptTextIcon}
+                          aria-label="Télécharger la facture ticket"
+                          title="Télécharger la facture (ticket 80 mm)"
+                          onClick={() => onDownloadPdf(facture, "ticket")}
+                        >
+                          <span className="sr-only">Facture PDF ticket</span>
+                        </AtomButton>
+                      </>
+                    ) : null}
                   </div>
                 </TableCell>
               </TableRow>

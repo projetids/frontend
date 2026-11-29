@@ -1,4 +1,5 @@
-import { apiDownload, apiRequest } from "@/lib/api-client"
+import { apiDownload, apiFetchBinary, apiRequest } from "@/lib/api-client"
+import { openPdfInNewTab } from "@/lib/pdf"
 import type {
   AnnulerVenteComptantPayload,
   ApiBonLivraison,
@@ -16,6 +17,7 @@ import type {
   CreateCommandeVentePayload,
   CreateFactureVentePayload,
   CreateVenteComptantPayload,
+  FacturePdfFormat,
   FacturesVenteListQuery,
   VenteReportParCaissierQuery,
   VenteReportPeriodeQuery,
@@ -115,6 +117,45 @@ export async function getVenteComptant(vente_id: string) {
   return { envelope, vente: envelope.data }
 }
 
+// ——— Ticket de caisse (PDF 80 mm) ———
+
+export type VenteTicketPdf = {
+  blob: Blob
+  filename: string
+  /** 1 = original, 2+ = duplicata (en-tête X-Ticket-Copie). */
+  copie: number
+  duplicata: boolean
+}
+
+/**
+ * GET /ventes/comptant/:id/ticket — A40 + A01. Chaque appel incrémente le
+ * compteur d'impression côté API : n'appeler qu'au moment d'imprimer.
+ */
+export async function getVenteTicketPdf(vente_id: string): Promise<VenteTicketPdf> {
+  const { response, blob } = await apiFetchBinary(
+    `/ventes/comptant/${encodeURIComponent(vente_id)}/ticket`
+  )
+  const headerCopie = Number(response.headers.get("X-Ticket-Copie") ?? "1")
+  const copie = Number.isFinite(headerCopie) && headerCopie > 0 ? headerCopie : 1
+  const disposition = response.headers.get("Content-Disposition") ?? ""
+  const filename =
+    disposition.match(/filename="?([^";]+)"?/i)?.[1]?.trim() ||
+    `ticket-${vente_id}.pdf`
+  return {
+    blob,
+    filename,
+    copie,
+    duplicata: response.headers.get("X-Ticket-Duplicata") === "true",
+  }
+}
+
+/** Récupère le ticket et l'ouvre pour impression ; retourne les métadonnées. */
+export async function printVenteTicket(vente_id: string): Promise<VenteTicketPdf> {
+  const ticket = await getVenteTicketPdf(vente_id)
+  openPdfInNewTab(ticket.blob, ticket.filename)
+  return ticket
+}
+
 /** POST /ventes/comptant/:id/annulation — admin/superadmin, A40 + A31. */
 export async function annulerVenteComptant(
   vente_id: string,
@@ -160,13 +201,19 @@ export async function getFactureVente(facture_id: string) {
   return { envelope, facture: envelope.data }
 }
 
-/** GET /ventes/factures/:id/pdf — télécharge la facture au format PDF. */
+/**
+ * GET /ventes/factures/:id/pdf?format=a4|ticket — télécharge la facture.
+ * `a4` (défaut) ou `ticket` (rouleau 80 mm). A01 n'est pas requis (A40 suffit).
+ */
 export async function downloadFactureVentePdf(
-  facture: Pick<ApiFactureVente, "facture_id" | "facture_code">
+  facture: Pick<ApiFactureVente, "facture_id" | "facture_code">,
+  format: FacturePdfFormat = "a4"
 ) {
+  const suffix = format === "ticket" ? "-ticket" : ""
   await apiDownload(
     `/ventes/factures/${encodeURIComponent(facture.facture_id)}/pdf`,
-    `${facture.facture_code ?? "facture"}.pdf`
+    `${facture.facture_code ?? "facture"}${suffix}.pdf`,
+    { format }
   )
 }
 

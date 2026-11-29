@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import {
   BanIcon,
   ChartNoAxesCombinedIcon,
@@ -6,6 +6,7 @@ import {
   FileTextIcon,
   Loader2Icon,
   PlusIcon,
+  PrinterIcon,
   RefreshCwIcon,
   RotateCcwIcon,
   TruckIcon,
@@ -60,6 +61,7 @@ import {
 } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useAuth } from "@/context/auth-context"
+import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { normalizeDecimal } from "@/lib/articles"
@@ -112,6 +114,7 @@ import type {
   CreateCommandeVentePayload,
   CreateFactureVentePayload,
   CreateVenteComptantPayload,
+  FacturePdfFormat,
   VenteReportGranularite,
   VenteReportSource,
 } from "@/types/api"
@@ -610,6 +613,26 @@ const MODE_PAIEMENT_OPTIONS: { value: ApiModePaiement; label: string }[] = [
   { value: "CHEQUE", label: "Chèque" },
   { value: "AUTRE", label: "Autre" },
 ]
+
+// A13–A17 activent les modes de paiement non espèces (A15 = devises/autre).
+function filterPaymentModes(hasPermission: (code: string) => boolean) {
+  return MODE_PAIEMENT_OPTIONS.filter(({ value }) => {
+    switch (value) {
+      case "MOBILE_MONEY":
+        return hasPermission("A13")
+      case "CHEQUE":
+        return hasPermission("A14")
+      case "AUTRE":
+        return hasPermission("A15")
+      case "VIREMENT":
+        return hasPermission("A16")
+      case "CARTE":
+        return hasPermission("A17")
+      default:
+        return true
+    }
+  })
+}
 function VenteComptantForm({
   formId,
   showActions = true,
@@ -619,6 +642,8 @@ function VenteComptantForm({
   depots,
   articles,
   isSuperadmin,
+  paymentModeOptions = MODE_PAIEMENT_OPTIONS,
+  showMontantEncaisse = true,
   submitting,
   onChange,
   onSubmit,
@@ -632,12 +657,19 @@ function VenteComptantForm({
   depots: ApiDepotOption[]
   articles: { article_id: string; article_name: string; article_code: string }[]
   isSuperadmin?: boolean
+  paymentModeOptions?: { value: ApiModePaiement; label: string }[]
+  showMontantEncaisse?: boolean
   submitting: boolean
   onChange: (patch: Partial<VenteComptantFormValues>) => void
   onSubmit: () => void
   onCancel: () => void
 }) {
   const disabled = submitting
+  const effectiveMode = paymentModeOptions.some(
+    (option) => option.value === values.mode_paiement
+  )
+    ? values.mode_paiement
+    : "ESPECES"
   const clientOptions = [
     { value: NONE_OPTION, label: "Aucun client" },
     ...clients.map((c) => ({
@@ -697,11 +729,11 @@ function VenteComptantForm({
           />
           <MSelectField
             label="Mode de paiement"
-            value={values.mode_paiement}
+            value={effectiveMode}
             onValueChange={(value) =>
               onChange({ mode_paiement: value as ApiModePaiement })
             }
-            options={MODE_PAIEMENT_OPTIONS}
+            options={paymentModeOptions}
             error={errors.mode_paiement}
             disabled={disabled}
             required
@@ -755,17 +787,19 @@ function VenteComptantForm({
             autoComplete="off"
             disabled={disabled}
           />
-          <MField
-            label="Montant encaissé (Ariary)"
-            type="number"
-            value={values.montant_encaisse}
-            error={errors.montant_encaisse}
-            placeholder="0"
-            onChange={(event) =>
-              onChange({ montant_encaisse: event.target.value })
-            }
-            disabled={disabled}
-          />
+          {showMontantEncaisse ? (
+            <MField
+              label="Montant encaissé (Ariary)"
+              type="number"
+              value={values.montant_encaisse}
+              error={errors.montant_encaisse}
+              placeholder="0"
+              onChange={(event) =>
+                onChange({ montant_encaisse: event.target.value })
+              }
+              disabled={disabled}
+            />
+          ) : null}
         </div>
         <div className="grid gap-1.5">
           <AtomLabel htmlFor="venteComptantNotes">Notes</AtomLabel>
@@ -808,8 +842,22 @@ function VenteComptantForm({
 
 export default function VentesPage() {
   const { user } = useAuth()
+  const { hasPermission } = usePermissions()
   const isSuperadmin = user?.role === "superadmin"
   const pointOfSaleId = user?.point_of_sale_id ?? undefined
+
+  // Actions POS activables/désactivables via les flags de l'utilisateur connecté.
+  const canCreateSales = hasPermission("A11")
+  const canAnnulerVente = hasPermission("A06")
+  const canPrintTicket = hasPermission("A01") && hasPermission("A40")
+  // docs/ventes.md : l'API n'exige que A40 pour les factures (A01 non requis).
+  const canInvoice = hasPermission("A40")
+  const canDownloadInvoice = hasPermission("A40")
+  const canInputAmount = hasPermission("A10")
+  const paymentModeOptions = useMemo(
+    () => filterPaymentModes(hasPermission),
+    [hasPermission]
+  )
 
   const [activeTab, setActiveTab] = useState<VentesTab>("commandes")
 
@@ -1463,12 +1511,13 @@ export default function VentesPage() {
   }
 
   function openAnnulationDialog(vente: ApiVenteComptant) {
+    if (!canAnnulerVente) return
     setAnnulerVente(vente)
     setAnnulationMotif("")
   }
 
   async function handleAnnulerVente() {
-    if (!annulerVente) return
+    if (!annulerVente || !canAnnulerVente) return
     const motif = annulationMotif.trim()
     if (motif.length < 3 || motif.length > 1000) {
       toast.error("Motif invalide", {
@@ -1498,14 +1547,38 @@ export default function VentesPage() {
     }
   }
 
-  async function handleDownloadFacture(facture: ApiFactureVente) {
+  async function handleDownloadFacture(
+    facture: ApiFactureVente,
+    format: FacturePdfFormat = "a4"
+  ) {
     try {
-      await venteService.downloadFactureVentePdf(facture)
+      await venteService.downloadFactureVentePdf(facture, format)
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
           : "Impossible de télécharger la facture"
+      )
+    }
+  }
+
+  /** Impression du ticket d'une vente historique (A01, appel au clic seulement). */
+  async function handlePrintTicketVente(vente: ApiVenteComptant) {
+    if (!canPrintTicket) return
+    try {
+      const ticket = await venteService.printVenteTicket(vente.vente_id)
+      toast.success(
+        ticket.duplicata
+          ? `Duplicata n° ${ticket.copie} généré pour ${vente.vente_code}`
+          : `Ticket original généré pour ${vente.vente_code}`,
+        { description: "Imprimez le PDF ouvert à 100 % (taille réelle)." }
+      )
+      void loadVentesComptant()
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.details || error.message
+          : "Impossible d'imprimer le ticket"
       )
     }
   }
@@ -1521,6 +1594,7 @@ export default function VentesPage() {
   }
 
   const handleCreateCommande = async () => {
+    if (!canCreateSales) return
     const errors = commandeForm.validate()
     if (hasFormErrors(errors)) {
       commandeForm.setErrors(errors)
@@ -1562,6 +1636,7 @@ export default function VentesPage() {
   }
 
   const handleCreateLivraison = async () => {
+    if (!canCreateSales) return
     const errors = livraisonForm.validate()
     if (hasFormErrors(errors)) {
       livraisonForm.setErrors(errors)
@@ -1606,6 +1681,7 @@ export default function VentesPage() {
   }
 
   const handleCreateVenteComptant = async () => {
+    if (!canCreateSales) return
     const errors = venteComptantForm.validate()
     if (hasFormErrors(errors)) {
       venteComptantForm.setErrors(errors)
@@ -1619,11 +1695,16 @@ export default function VentesPage() {
         point_of_sale_id: isSuperadmin
           ? venteComptantForm.values.point_of_sale_id || undefined
           : pointOfSaleId,
-        mode_paiement: venteComptantForm.values.mode_paiement,
+        mode_paiement: paymentModeOptions.some(
+          (option) => option.value === venteComptantForm.values.mode_paiement
+        )
+          ? venteComptantForm.values.mode_paiement
+          : "ESPECES",
         // Le TTC est calculé par l'API ; seul l'encaissement est transmis.
-        montant_encaisse: venteComptantForm.values.montant_encaisse.trim()
-          ? Number(normalizeDecimal(venteComptantForm.values.montant_encaisse))
-          : undefined,
+        montant_encaisse:
+          canInputAmount && venteComptantForm.values.montant_encaisse.trim()
+            ? Number(normalizeDecimal(venteComptantForm.values.montant_encaisse))
+            : undefined,
         notes: venteComptantForm.values.notes || undefined,
         lines: [
           {
@@ -1652,6 +1733,7 @@ export default function VentesPage() {
   }
 
   function openFactureCreate() {
+    if (!canInvoice) return
     // Les sources de facturation ne sont chargées qu'à l'ouverture du formulaire :
     // elles ne sont pas nécessaires à l'affichage de l'onglet Factures.
     if (ventesComptant.length === 0) void loadVentesComptant()
@@ -1912,6 +1994,8 @@ export default function VentesPage() {
               depots={depots}
               articles={articles}
               isSuperadmin={isSuperadmin}
+              paymentModeOptions={paymentModeOptions}
+              showMontantEncaisse={canInputAmount}
               submitting={venteComptantSaving}
               onChange={venteComptantForm.setValues}
               onSubmit={() => void handleCreateVenteComptant()}
@@ -2194,6 +2278,18 @@ export default function VentesPage() {
                     label: "Créée le",
                     value: formatVenteDateTime(viewingVente.created_at),
                   },
+                  ...(viewingVente.ticket_print_count
+                    ? [
+                        {
+                          label: "Ticket imprimé",
+                          value: `${viewingVente.ticket_print_count} fois${
+                            viewingVente.ticket_last_printed_at
+                              ? ` · ${formatVenteDateTime(viewingVente.ticket_last_printed_at)}`
+                              : ""
+                          }`,
+                        },
+                      ]
+                    : []),
                   {
                     label: "Notes",
                     value: viewingVente.notes?.trim() || "—",
@@ -2223,6 +2319,15 @@ export default function VentesPage() {
             ) : null}
           </DialogBody>
           <DialogFooter>
+            {viewingVente && canPrintTicket ? (
+              <AtomButton
+                variant="outline"
+                iconLeft={PrinterIcon}
+                onClick={() => void handlePrintTicketVente(viewingVente)}
+              >
+                Imprimer le ticket
+              </AtomButton>
+            ) : null}
             <AtomButton variant="outline" onClick={() => setViewingVente(null)}>
               Fermer
             </AtomButton>
@@ -2489,14 +2594,25 @@ export default function VentesPage() {
             ) : null}
           </DialogBody>
           <DialogFooter>
-            {viewingFacture ? (
-              <AtomButton
-                variant="outline"
-                iconLeft={FileTextIcon}
-                onClick={() => void handleDownloadFacture(viewingFacture)}
-              >
-                Télécharger le PDF
-              </AtomButton>
+            {viewingFacture && canDownloadInvoice ? (
+              <>
+                <AtomButton
+                  variant="outline"
+                  iconLeft={FileTextIcon}
+                  onClick={() => void handleDownloadFacture(viewingFacture, "a4")}
+                >
+                  PDF A4
+                </AtomButton>
+                <AtomButton
+                  variant="outline"
+                  iconLeft={PrinterIcon}
+                  onClick={() =>
+                    void handleDownloadFacture(viewingFacture, "ticket")
+                  }
+                >
+                  Ticket PDF
+                </AtomButton>
+              </>
             ) : null}
             <AtomButton onClick={() => setViewingFacture(null)}>Fermer</AtomButton>
           </DialogFooter>
@@ -2529,7 +2645,7 @@ export default function VentesPage() {
             rapports agrègent les livraisons validées et les ventes encaissées.
           </CardDescription>
           <CardAction>
-            {activeTab === "commandes" ? (
+            {activeTab === "commandes" && canCreateSales ? (
               <AtomButton
                 iconLeft={PlusIcon}
                 onClick={() => setCreateCommandeOpen(true)}
@@ -2537,7 +2653,7 @@ export default function VentesPage() {
               >
                 Nouvelle commande
               </AtomButton>
-            ) : activeTab === "livraisons" ? (
+            ) : activeTab === "livraisons" && canCreateSales ? (
               <AtomButton
                 iconLeft={PlusIcon}
                 onClick={() => setCreateLivraisonOpen(true)}
@@ -2545,7 +2661,7 @@ export default function VentesPage() {
               >
                 Nouvelle livraison
               </AtomButton>
-            ) : activeTab === "comptant" ? (
+            ) : activeTab === "comptant" && canCreateSales ? (
               <AtomButton
                 iconLeft={PlusIcon}
                 onClick={() => setCreateVenteComptantOpen(true)}
@@ -2553,7 +2669,7 @@ export default function VentesPage() {
               >
                 Nouvelle vente comptant
               </AtomButton>
-            ) : activeTab === "factures" ? (
+            ) : activeTab === "factures" && canInvoice ? (
               <AtomButton
                 iconLeft={PlusIcon}
                 onClick={openFactureCreate}
@@ -2823,7 +2939,12 @@ export default function VentesPage() {
                 error={ventesComptantError}
                 showPointOfSale={isSuperadmin}
                 onView={(vente) => void openVenteDetails(vente)}
-                onAnnuler={openAnnulationDialog}
+                onPrintTicket={
+                  canPrintTicket
+                    ? (vente) => void handlePrintTicketVente(vente)
+                    : undefined
+                }
+                onAnnuler={canAnnulerVente ? openAnnulationDialog : undefined}
                 onRetry={() => void loadVentesComptant()}
               />
               <MPagination
@@ -2843,7 +2964,12 @@ export default function VentesPage() {
                 error={facturesError}
                 showPointOfSale={isSuperadmin}
                 onView={(facture) => void openFactureDetails(facture)}
-                onDownloadPdf={(facture) => void handleDownloadFacture(facture)}
+                onDownloadPdf={
+                  canDownloadInvoice
+                    ? (facture, format) =>
+                        void handleDownloadFacture(facture, format)
+                    : undefined
+                }
                 onRetry={() => void loadFactures()}
               />
               <MPagination

@@ -43,6 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useAuth } from "@/context/auth-context"
+import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import {
@@ -79,7 +80,10 @@ function toFormValues(depot: ApiDepot): MDepotFormValues {
 
 export function DepotsPage() {
   const { user } = useAuth()
+  const { hasPermission } = usePermissions()
   const isSuperadmin = user?.role === "superadmin"
+  const canDelete = hasPermission("A08")
+  const canImport = hasPermission("A33")
 
   const [depots, setDepots] = useState<ApiDepot[]>([])
   const [total, setTotal] = useState(0)
@@ -467,14 +471,16 @@ export function DepotsPage() {
           </CardDescription>
           <CardAction>
             <div className="flex gap-2">
-              <AtomButton
-                iconLeft={UploadIcon}
-                variant="outline"
-                onClick={openImport}
-                disabled={saving || deleting}
-              >
-                Importer Excel
-              </AtomButton>
+              {canImport ? (
+                <AtomButton
+                  iconLeft={UploadIcon}
+                  variant="outline"
+                  onClick={openImport}
+                  disabled={saving || deleting}
+                >
+                  Importer Excel
+                </AtomButton>
+              ) : null}
               <AtomButton
                 iconLeft={PlusIcon}
                 onClick={openCreate}
@@ -527,6 +533,7 @@ export function DepotsPage() {
             error={error}
             disabled={deleting || saving}
             showPointOfSale={isSuperadmin}
+            canDelete={canDelete}
             onEdit={(depot) => void openEdit(depot)}
             onDelete={setToDelete}
             onViewDetails={openViewDetails}

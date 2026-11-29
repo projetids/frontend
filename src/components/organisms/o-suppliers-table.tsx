@@ -21,6 +21,8 @@ export type OSuppliersTableProps = {
   loading: boolean
   error: string | null
   disabled?: boolean
+  /** A08 : bouton Supprimer activé. */
+  canDelete?: boolean
   onEdit: (supplier: ApiSupplier) => void
   onDelete: (supplier: ApiSupplier) => void
   onViewDetails: (supplier: ApiSupplier) => void
@@ -32,6 +34,7 @@ export function OSuppliersTable({
   loading,
   error,
   disabled,
+  canDelete = true,
   onEdit,
   onDelete,
   onViewDetails,
@@ -122,18 +125,20 @@ export function OSuppliersTable({
                     >
                       <span className="sr-only">Modifier</span>
                     </AtomButton>
-                    <AtomButton
-                      iconLeft={TrashIcon}
-                      size="icon-sm"
-                      variant="ghost"
-                      className="text-destructive"
-                      aria-label="Supprimer fournisseur"
-                      title="Supprimer"
-                      disabled={disabled}
-                      onClick={() => onDelete(supplier)}
-                    >
-                      <span className="sr-only">Supprimer</span>
-                    </AtomButton>
+                    {canDelete ? (
+                      <AtomButton
+                        iconLeft={TrashIcon}
+                        size="icon-sm"
+                        variant="ghost"
+                        className="text-destructive"
+                        aria-label="Supprimer fournisseur"
+                        title="Supprimer"
+                        disabled={disabled}
+                        onClick={() => onDelete(supplier)}
+                      >
+                        <span className="sr-only">Supprimer</span>
+                      </AtomButton>
+                    ) : null}
                     <AtomButton
                       iconLeft={EyeIcon}
                       size="icon-sm"

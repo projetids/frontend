@@ -7,15 +7,18 @@ import { MToaster } from "@/components/molecules"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 import { PaletteProvider } from "@/components/palette-provider.tsx"
 import { AuthProvider } from "@/context/auth-context"
+import { PermissionsProvider } from "@/context/permissions-context"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider>
       <AuthProvider>
-        <PaletteProvider>
-          <AppRouter />
-          <MToaster />
-        </PaletteProvider>
+        <PermissionsProvider>
+          <PaletteProvider>
+            <AppRouter />
+            <MToaster />
+          </PaletteProvider>
+        </PermissionsProvider>
       </AuthProvider>
     </ThemeProvider>
   </StrictMode>

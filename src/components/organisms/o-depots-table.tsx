@@ -21,6 +21,8 @@ export type ODepotsTableProps = {
   disabled?: boolean
   /** Affiche la colonne point de vente (SUPERADMIN). */
   showPointOfSale?: boolean
+  /** A08 : bouton Supprimer activé. */
+  canDelete?: boolean
   onEdit: (depot: ApiDepot) => void
   onDelete: (depot: ApiDepot) => void
   onViewDetails: (depot: ApiDepot) => void
@@ -33,6 +35,7 @@ export function ODepotsTable({
   error,
   disabled,
   showPointOfSale = false,
+  canDelete = true,
   onEdit,
   onDelete,
   onViewDetails,
@@ -144,18 +147,20 @@ export function ODepotsTable({
                     >
                       <span className="sr-only">Modifier</span>
                     </AtomButton>
-                    <AtomButton
-                      iconLeft={TrashIcon}
-                      size="icon-sm"
-                      variant="ghost"
-                      className="text-destructive"
-                      aria-label="Supprimer le dépôt"
-                      title="Supprimer"
-                      disabled={disabled}
-                      onClick={() => onDelete(depot)}
-                    >
-                      <span className="sr-only">Supprimer</span>
-                    </AtomButton>
+                    {canDelete ? (
+                      <AtomButton
+                        iconLeft={TrashIcon}
+                        size="icon-sm"
+                        variant="ghost"
+                        className="text-destructive"
+                        aria-label="Supprimer le dépôt"
+                        title="Supprimer"
+                        disabled={disabled}
+                        onClick={() => onDelete(depot)}
+                      >
+                        <span className="sr-only">Supprimer</span>
+                      </AtomButton>
+                    ) : null}
                     <AtomButton
                       iconLeft={EyeIcon}
                       size="icon-sm"

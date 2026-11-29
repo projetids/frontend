@@ -37,6 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useAuth } from "@/context/auth-context"
+import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { roleLabel } from "@/lib/roles"
@@ -68,7 +69,10 @@ function toFormValues(client: ApiClient): MClientFormValues {
 
 export function ClientsPage() {
   const { user } = useAuth()
+  const { hasPermission } = usePermissions()
   const isSuperadmin = user?.role === "superadmin"
+  const canDelete = hasPermission("A08")
+  const canImport = hasPermission("A33")
 
   const [clients, setClients] = useState<ApiClient[]>([])
   const [total, setTotal] = useState(0)
@@ -445,14 +449,16 @@ export function ClientsPage() {
           </CardDescription>
           <CardAction>
             <div className="flex gap-2">
-              <AtomButton
-                iconLeft={UploadIcon}
-                variant="outline"
-                onClick={openImport}
-                disabled={saving || deleting}
-              >
-                Importer Excel
-              </AtomButton>
+              {canImport ? (
+                <AtomButton
+                  iconLeft={UploadIcon}
+                  variant="outline"
+                  onClick={openImport}
+                  disabled={saving || deleting}
+                >
+                  Importer Excel
+                </AtomButton>
+              ) : null}
               <AtomButton
                 iconLeft={PlusIcon}
                 onClick={openCreate}
@@ -483,6 +489,7 @@ export function ClientsPage() {
             error={error}
             disabled={deleting || saving}
             showPointOfSale={isSuperadmin}
+            canDelete={canDelete}
             onEdit={(client) => void openEdit(client)}
             onDelete={setToDelete}
             onViewDetails={openViewDetails}

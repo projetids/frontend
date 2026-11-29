@@ -29,6 +29,18 @@ import type { ApiRole } from "@/types/api"
 
 export type AppRole = ApiRole
 
+// Codes POS (flags api2) associés aux écrans existants. Les écrans sans
+// équivalent dans la grille restent protégés par leur seul rôle.
+const POS_PERMISSIONS = {
+  stocks: ["A05", "A25"],
+  inventory: ["A05"],
+  transfers: ["A05"],
+  purchases: ["A24"],
+  sales: ["A40"],
+  clients: ["A09"],
+  dataImport: ["A33"],
+} as const
+
 const allRoles: AppRole[] = ["superadmin", "admin", "cashier"]
 const managementRoles: AppRole[] = ["superadmin", "admin"]
 
@@ -82,22 +94,34 @@ export const router = createBrowserRouter([
           {
             path: "/stocks",
             element: <StocksPage />,
-            handle: { roles: managementRoles },
+            handle: {
+              roles: managementRoles,
+              permissions: [...POS_PERMISSIONS.stocks],
+            },
           },
           {
             path: "/transferts",
             element: <TransfertsPage />,
-            handle: { roles: managementRoles },
+            handle: {
+              roles: managementRoles,
+              permissions: [...POS_PERMISSIONS.transfers],
+            },
           },
           {
             path: "/inventaires",
             element: <InventairesPage />,
-            handle: { roles: managementRoles },
+            handle: {
+              roles: managementRoles,
+              permissions: [...POS_PERMISSIONS.inventory],
+            },
           },
           {
             path: "/achats",
             element: <AchatsPage />,
-            handle: { roles: managementRoles },
+            handle: {
+              roles: managementRoles,
+              permissions: [...POS_PERMISSIONS.purchases],
+            },
           },
           {
             path: "/caisse",
@@ -107,17 +131,26 @@ export const router = createBrowserRouter([
           {
             path: "/split-articles",
             element: <SplitArticlesPage />,
-            handle: { roles: managementRoles },
+            handle: {
+              roles: managementRoles,
+              permissions: [...POS_PERMISSIONS.dataImport],
+            },
           },
           {
             path: "/ventes",
             element: <VentesPage />,
-            handle: { roles: managementRoles },
+            handle: {
+              roles: managementRoles,
+              permissions: [...POS_PERMISSIONS.sales],
+            },
           },
           {
             path: "/clients",
             element: <ClientsPage />,
-            handle: { roles: managementRoles },
+            handle: {
+              roles: managementRoles,
+              permissions: [...POS_PERMISSIONS.clients],
+            },
           },
           {
             path: "/point-of-sales",

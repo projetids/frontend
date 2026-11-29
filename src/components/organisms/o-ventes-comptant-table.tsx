@@ -1,4 +1,4 @@
-import { BanIcon, EyeIcon } from "lucide-react"
+import { BanIcon, EyeIcon, PrinterIcon } from "lucide-react"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -35,6 +35,8 @@ export type OVentesComptantTableProps = {
   error: string | null
   showPointOfSale?: boolean
   onView: (vente: ApiVenteComptant) => void
+  /** Impression du ticket PDF (A01) : appelée uniquement au clic. */
+  onPrintTicket?: (vente: ApiVenteComptant) => void
   /** Annulation réservée aux admins disposant de A40 + A31. */
   onAnnuler?: (vente: ApiVenteComptant) => void
   onRetry: () => void
@@ -48,6 +50,7 @@ export function OVentesComptantTable({
   error,
   showPointOfSale = false,
   onView,
+  onPrintTicket,
   onAnnuler,
   onRetry,
 }: OVentesComptantTableProps) {
@@ -160,6 +163,18 @@ export function OVentesComptantTable({
                     >
                       <span className="sr-only">Voir le détail</span>
                     </AtomButton>
+                    {onPrintTicket ? (
+                      <AtomButton
+                        size="icon-sm"
+                        variant="ghost"
+                        iconLeft={PrinterIcon}
+                        aria-label="Imprimer le ticket"
+                        title="Imprimer le ticket (PDF 80 mm)"
+                        onClick={() => onPrintTicket(vente)}
+                      >
+                        <span className="sr-only">Imprimer le ticket</span>
+                      </AtomButton>
+                    ) : null}
                     {onAnnuler && vente.status === "VALIDEE" && !vente.facture_id ? (
                       <AtomButton
                         size="icon-sm"

@@ -31,6 +31,9 @@ export type TAppSidebarItem = {
   href: string
   /** Rôles autorisés à voir l'entrée (tous les rôles si absent). */
   roles?: ApiRole[]
+  /** Codes POS requis (au moins un, sauf `requireAllPermissions`). */
+  permissions?: string[]
+  requireAllPermissions?: boolean
 }
 
 export type TAppSidebarGroup = {

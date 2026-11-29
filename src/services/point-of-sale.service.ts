@@ -1,4 +1,4 @@
-import { apiRequest, refreshAccessToken } from "@/lib/api-client"
+import { ApiError, apiFetchBinary, apiRequest, refreshAccessToken } from "@/lib/api-client"
 import { getAccessToken } from "@/lib/token-store"
 import { API_URL } from "@/lib/env"
 import type {
@@ -7,6 +7,7 @@ import type {
   CreatePointOfSalePayload,
   PointOfSalesQuery,
   UpdatePointOfSalePayload,
+  UpdatePointOfSaleSettingsPayload,
 } from "@/types/api"
 
 // Endpoints du module Points de vente (backend : src/point-of-sale).
@@ -39,7 +40,52 @@ export async function getMyPointOfSaleSettings() {
   return { envelope, settings: envelope.data }
 }
 
-/** GET /point-of-sales/:id — détail. */
+/** PATCH /point-of-sales/:id/settings — TVA, marge, palette, en-tête ticket. */
+export async function updatePointOfSaleSettings(
+  id: string,
+  payload: UpdatePointOfSaleSettingsPayload
+) {
+  const envelope = await apiRequest<ApiPointOfSaleSettings>(
+    `/point-of-sales/${encodeURIComponent(id)}/settings`,
+    { method: "PATCH", body: payload }
+  )
+  return { envelope, settings: envelope.data }
+}
+
+/** GET /point-of-sales/:id/settings/logo — image du ticket (ou null si absent). */
+export async function getPointOfSaleTicketLogo(id: string): Promise<Blob | null> {
+  try {
+    const { blob } = await apiFetchBinary(
+      `/point-of-sales/${encodeURIComponent(id)}/settings/logo`
+    )
+    return blob
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null
+    throw error
+  }
+}
+
+/** PUT /point-of-sales/:id/settings/logo — fichier `file` (PNG/JPEG, 300 Ko max). */
+export async function uploadPointOfSaleTicketLogo(id: string, file: File) {
+  const formData = new FormData()
+  formData.append("file", file)
+  const envelope = await apiRequest<ApiPointOfSaleSettings>(
+    `/point-of-sales/${encodeURIComponent(id)}/settings/logo`,
+    { method: "PUT", body: formData }
+  )
+  return { envelope, settings: envelope.data }
+}
+
+/** DELETE /point-of-sales/:id/settings/logo — retire le logo du ticket. */
+export async function deletePointOfSaleTicketLogo(id: string) {
+  const envelope = await apiRequest<ApiPointOfSaleSettings>(
+    `/point-of-sales/${encodeURIComponent(id)}/settings/logo`,
+    { method: "DELETE" }
+  )
+  return { envelope, settings: envelope.data }
+}
+
+/** GET /point-of-sales/:id — détail (inclut les réglages ticket). */
 export async function getPointOfSale(id: string) {
   const envelope = await apiRequest<ApiPointOfSale>(
     `/point-of-sales/${encodeURIComponent(id)}`

@@ -30,6 +30,8 @@ export type OArticlesTableProps = {
   disabled?: boolean
   /** Affiche la colonne point de vente (SUPERADMIN). */
   showPointOfSale?: boolean
+  /** A08 : bouton Supprimer activé. */
+  canDelete?: boolean
   onEdit: (article: ApiArticle) => void
   onDelete: (article: ApiArticle) => void
   onViewDetails: (article: ApiArticle) => void
@@ -43,6 +45,7 @@ export function OArticlesTable({
   error,
   disabled,
   showPointOfSale = false,
+  canDelete = true,
   onEdit,
   onDelete,
   onViewDetails,
@@ -166,18 +169,20 @@ export function OArticlesTable({
                       >
                         <span className="sr-only">Modifier</span>
                       </AtomButton>
-                      <AtomButton
-                        iconLeft={TrashIcon}
-                        size="icon-sm"
-                        variant="ghost"
-                        className="text-destructive"
-                        aria-label="Supprimer l'article"
-                        title="Supprimer"
-                        disabled={disabled}
-                        onClick={() => onDelete(article)}
-                      >
-                        <span className="sr-only">Supprimer</span>
-                      </AtomButton>
+                      {canDelete ? (
+                        <AtomButton
+                          iconLeft={TrashIcon}
+                          size="icon-sm"
+                          variant="ghost"
+                          className="text-destructive"
+                          aria-label="Supprimer l'article"
+                          title="Supprimer"
+                          disabled={disabled}
+                          onClick={() => onDelete(article)}
+                        >
+                          <span className="sr-only">Supprimer</span>
+                        </AtomButton>
+                      ) : null}
                       <AtomButton
                         iconLeft={EyeIcon}
                         size="icon-sm"

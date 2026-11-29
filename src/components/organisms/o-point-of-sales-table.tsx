@@ -16,6 +16,8 @@ export type OPointOfSalesTableProps = {
   loading: boolean
   error: string | null
   disabled?: boolean
+  /** A08 : bouton Supprimer activé. */
+  canDelete?: boolean
   onEdit: (pos: ApiPointOfSale) => void
   onDelete: (pos: ApiPointOfSale) => void
   onViewDetails: (pos: ApiPointOfSale) => void
@@ -27,6 +29,7 @@ export function OPointOfSalesTable({
   loading,
   error,
   disabled,
+  canDelete = true,
   onEdit,
   onDelete,
   onViewDetails,
@@ -111,18 +114,20 @@ export function OPointOfSalesTable({
                     >
                       <span className="sr-only">Modifier</span>
                     </AtomButton>
-                    <AtomButton
-                      iconLeft={TrashIcon}
-                      size="icon-sm"
-                      variant="ghost"
-                      className="text-destructive"
-                      aria-label="Supprimer le point de vente"
-                      title="Supprimer"
-                      disabled={disabled}
-                      onClick={() => onDelete(pos)}
-                    >
-                      <span className="sr-only">Supprimer</span>
-                    </AtomButton>
+                    {canDelete ? (
+                      <AtomButton
+                        iconLeft={TrashIcon}
+                        size="icon-sm"
+                        variant="ghost"
+                        className="text-destructive"
+                        aria-label="Supprimer le point de vente"
+                        title="Supprimer"
+                        disabled={disabled}
+                        onClick={() => onDelete(pos)}
+                      >
+                        <span className="sr-only">Supprimer</span>
+                      </AtomButton>
+                    ) : null}
                     <AtomButton
                       iconLeft={EyeIcon}
                       size="icon-sm"

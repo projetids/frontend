@@ -273,13 +273,21 @@ export type UpdateDepotPayload = Partial<CreateDepotPayload>
 
 // ——— Points de vente (module /point-of-sales) ———
 
-/** Point de vente renvoyé par l'API. */
+/** Point de vente renvoyé par l'API (le détail inclut les réglages ticket). */
 export type ApiPointOfSale = {
   id: string
   point_of_sale_code: string
   name: string
   address?: string | null
   description?: string | null
+  default_tva_rate?: string
+  default_margin_rate?: string
+  theme_palette?: ThemePalette | null
+  phone?: string | null
+  nif?: string | null
+  stat?: string | null
+  ticket_footer?: string | null
+  ticket_logo_mime?: string | null
   created_at?: string
 }
 
@@ -491,12 +499,43 @@ export type ApiArticlePricingPreview = {
   prices: ApiArticlePrices
 }
 
+/** Clés de palette acceptées par `PATCH /point-of-sales/:id/settings`. */
+export const THEME_PALETTE_KEYS = [
+  "primary",
+  "secondary",
+  "accent",
+  "background",
+  "surface",
+  "text",
+  "success",
+  "warning",
+  "danger",
+] as const
+export type ThemePaletteKey = (typeof THEME_PALETTE_KEYS)[number]
+export type ThemePalette = Partial<Record<ThemePaletteKey, string>>
+
 /** Paramètres du point de vente courant (`GET /point-of-sales/me/settings`). */
 export type ApiPointOfSaleSettings = {
   point_of_sale_id?: string | null
   default_tva_rate: string
   default_margin_rate: string
-  palette_id?: string | null
+  theme_palette?: ThemePalette | null
+  phone?: string | null
+  nif?: string | null
+  stat?: string | null
+  ticket_footer?: string | null
+  has_ticket_logo?: boolean
+}
+
+/** Corps de `PATCH /point-of-sales/:id/settings` (mise à jour partielle). */
+export type UpdatePointOfSaleSettingsPayload = {
+  default_tva_rate?: number
+  default_margin_rate?: number
+  theme_palette?: ThemePalette | null
+  phone?: string | null
+  nif?: string | null
+  stat?: string | null
+  ticket_footer?: string | null
 }
 
 // ——— Stock (module /stock) ———
@@ -1085,6 +1124,10 @@ export type ApiVenteComptant = {
   notes?: string | null
   created_by?: string | null
   created_at?: string
+  /** Compteur d'impressions du ticket (incrémenté par GET /:id/ticket). */
+  ticket_print_count?: number
+  ticket_last_printed_at?: string | null
+  ticket_last_printed_by?: string | null
   /** Présent uniquement sur GET /ventes/comptant/:id. */
   lignes?: ApiVenteComptantLigne[]
 }
@@ -1185,6 +1228,9 @@ export type ApiFactureVenteLigne = {
   montant_tva: string
   montant_ttc: string
 }
+
+/** Format du PDF d'une facture (`?format=` sur GET /ventes/factures/:id/pdf). */
+export type FacturePdfFormat = "a4" | "ticket"
 
 /** Facture de vente (FAV) — numérotation par POS et par année. */
 export type ApiFactureVente = {

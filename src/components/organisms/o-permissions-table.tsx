@@ -23,6 +23,8 @@ export type OPermissionsTableProps = {
   disabled?: boolean
   /** Autorise la modification et la suppression (SUPERADMIN). */
   canManage: boolean
+  /** A08 : bouton Supprimer activé. */
+  canDelete?: boolean
   onEdit: (permission: ApiPermission) => void
   onDelete: (permission: ApiPermission) => void
   onViewDetails: (permission: ApiPermission) => void
@@ -35,6 +37,7 @@ export function OPermissionsTable({
   error,
   disabled,
   canManage,
+  canDelete = true,
   onEdit,
   onDelete,
   onViewDetails,
@@ -131,18 +134,20 @@ export function OPermissionsTable({
                         >
                           <span className="sr-only">Modifier</span>
                         </AtomButton>
-                        <AtomButton
-                          iconLeft={TrashIcon}
-                          size="icon-sm"
-                          variant="ghost"
-                          className="text-destructive"
-                          aria-label="Supprimer la permission"
-                          title="Supprimer"
-                          disabled={disabled}
-                          onClick={() => onDelete(permission)}
-                        >
-                          <span className="sr-only">Supprimer</span>
-                        </AtomButton>
+                        {canDelete ? (
+                          <AtomButton
+                            iconLeft={TrashIcon}
+                            size="icon-sm"
+                            variant="ghost"
+                            className="text-destructive"
+                            aria-label="Supprimer la permission"
+                            title="Supprimer"
+                            disabled={disabled}
+                            onClick={() => onDelete(permission)}
+                          >
+                            <span className="sr-only">Supprimer</span>
+                          </AtomButton>
+                        ) : null}
                       </>
                     ) : null}
                     <AtomButton

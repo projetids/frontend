@@ -5,6 +5,7 @@ import { AtomInput, AtomLabel, AtomTextarea } from "@/components/atoms"
 import { MConfirmDialog } from "@/components/molecules"
 import { TAppSidebar } from "@/components/templates/t-app-sidebar"
 import { useAuth } from "@/context/auth-context"
+import { usePermissions } from "@/context/permissions-context"
 import { normalizeDecimal } from "@/lib/articles"
 import { appNavigation } from "@/lib/navigation"
 import { roleLabel } from "@/lib/roles"
@@ -35,6 +36,7 @@ function parseAmount(value: string): number | null {
 export function TAuthenticatedLayout() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
+  const { hasAllPermissions, hasAnyPermission } = usePermissions()
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [pendingCashClose, setPendingCashClose] =
     useState<PendingCashClose | null>(null)
@@ -45,9 +47,15 @@ export function TAuthenticatedLayout() {
   const groups = appNavigation
     .map((group) => ({
       ...group,
-      items: group.items.filter(
-        (item) => !item.roles || (user ? item.roles.includes(user.role) : false),
-      ),
+      items: group.items.filter((item) => {
+        const roleAllowed =
+          !item.roles || (user ? item.roles.includes(user.role) : false)
+        if (!roleAllowed) return false
+        if (!item.permissions?.length) return true
+        return item.requireAllPermissions
+          ? hasAllPermissions(item.permissions)
+          : hasAnyPermission(item.permissions)
+      }),
     }))
     .filter((group) => group.items.length > 0)
 

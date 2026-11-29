@@ -22,6 +22,8 @@ export type OClientsTableProps = {
   disabled?: boolean
   /** Affiche la colonne point de vente (SUPERADMIN). */
   showPointOfSale?: boolean
+  /** A08 : bouton Supprimer activé. */
+  canDelete?: boolean
   onEdit: (client: ApiClient) => void
   onDelete: (client: ApiClient) => void
   onViewDetails: (client: ApiClient) => void
@@ -34,6 +36,7 @@ export function OClientsTable({
   error,
   disabled,
   showPointOfSale = false,
+  canDelete = true,
   onEdit,
   onDelete,
   onViewDetails,
@@ -137,18 +140,20 @@ export function OClientsTable({
                     >
                       <span className="sr-only">Modifier</span>
                     </AtomButton>
-                    <AtomButton
-                      iconLeft={TrashIcon}
-                      size="icon-sm"
-                      variant="ghost"
-                      className="text-destructive"
-                      aria-label="Supprimer le client"
-                      title="Supprimer"
-                      disabled={disabled}
-                      onClick={() => onDelete(client)}
-                    >
-                      <span className="sr-only">Supprimer</span>
-                    </AtomButton>
+                    {canDelete ? (
+                      <AtomButton
+                        iconLeft={TrashIcon}
+                        size="icon-sm"
+                        variant="ghost"
+                        className="text-destructive"
+                        aria-label="Supprimer le client"
+                        title="Supprimer"
+                        disabled={disabled}
+                        onClick={() => onDelete(client)}
+                      >
+                        <span className="sr-only">Supprimer</span>
+                      </AtomButton>
+                    ) : null}
                     <AtomButton
                       iconLeft={EyeIcon}
                       size="icon-sm"
