@@ -68,11 +68,9 @@ export function ProtectedRoute() {
     if (!allowed) return <Navigate to="/profile" replace />
   }
 
-  // Un compte créé avec un mot de passe temporaire doit le changer avant
-  // d'accéder aux autres écrans (docs/auth.md §4.10).
-  if (user?.must_change_password && location.pathname !== "/profile") {
-    return <Navigate to="/profile" replace />
-  }
+  // Le changement du mot de passe temporaire est facultatif : on n'impose plus
+  // la redirection vers /profile, l'utilisateur peut accéder aux autres écrans.
+  // Un rappel reste affiché sur la page de profil.
 
   return <Outlet />
 }

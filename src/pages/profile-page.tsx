@@ -211,8 +211,8 @@ export function ProfilePage() {
           role="alert"
           className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
-          Votre mot de passe est temporaire. Changez-le ci-dessous avant
-          d&apos;accéder aux autres fonctionnalités.
+          Votre mot de passe est temporaire. Vous pouvez le changer ci-dessous
+          (facultatif).
         </div>
       ) : null}
 
