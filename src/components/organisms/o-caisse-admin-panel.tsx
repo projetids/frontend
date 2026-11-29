@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
-import { MConfirmDialog } from "@/components/molecules"
+import { MConfirmDialog, MDatePicker } from "@/components/molecules"
 import {
   Card,
   CardContent,
@@ -145,13 +145,7 @@ export function OCaisseAdminPanel() {
             <label htmlFor="caisseReportDate" className="text-xs font-medium">
               Date
             </label>
-            <input
-              id="caisseReportDate"
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              className="rounded-md border px-2 py-1.5 text-sm"
-            />
+            <MDatePicker value={date} onChange={setDate} />
           </div>
           {isSuperadmin ? (
             <div className="grid gap-1">

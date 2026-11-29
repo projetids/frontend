@@ -30,6 +30,10 @@ type RegisterFormValues = {
   user_phone: string
   user_password: string
   confirm: string
+  point_of_sale_code: string
+  point_of_sale_name: string
+  point_of_sale_address: string
+  point_of_sale_description: string
 }
 
 const RegisterForm = () => {
@@ -39,6 +43,7 @@ const RegisterForm = () => {
   const [isConfirmVisible, setIsConfirmVisible] = useState(false)
   const [loading, setLoading] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [posMode, setPosMode] = useState<"code" | "name">("code")
   // DTO API : user_name, user_mail, user_password, user_phone
   const form = useFormValidation<RegisterFormValues>({
     initialValues: {
@@ -47,6 +52,10 @@ const RegisterForm = () => {
       user_phone: "",
       user_password: "",
       confirm: "",
+      point_of_sale_code: "",
+      point_of_sale_name: "",
+      point_of_sale_address: "",
+      point_of_sale_description: "",
     },
     rules: {
       user_name: requiredRule("Le nom est requis."),
@@ -60,6 +69,14 @@ const RegisterForm = () => {
         "user_password",
         "Les mots de passe ne correspondent pas."
       ),
+      point_of_sale_code: (value) => {
+        if (posMode !== "code") return null
+        return String(value).trim() ? null : "Le code du point de vente est requis."
+      },
+      point_of_sale_name: (value) => {
+        if (posMode !== "name") return null
+        return String(value).trim() ? null : "Le nom du point de vente est requis."
+      },
     },
   })
 
@@ -79,26 +96,42 @@ const RegisterForm = () => {
     setLoading(true)
     const values = form.values
     try {
-      await register({
+      const payload: Parameters<typeof register>[0] = {
         user_name: values.user_name.trim(),
         user_mail: values.user_mail.trim().toLowerCase(),
         user_password: values.user_password,
         user_phone: values.user_phone.trim(),
-      })
+        role: "admin",
+      }
+      if (posMode === "code") {
+        payload.point_of_sale_code = values.point_of_sale_code.trim()
+      } else {
+        payload.point_of_sale_name = values.point_of_sale_name.trim()
+        if (values.point_of_sale_address.trim())
+          payload.point_of_sale_address = values.point_of_sale_address.trim()
+        if (values.point_of_sale_description.trim())
+          payload.point_of_sale_description =
+            values.point_of_sale_description.trim()
+      }
+      await register(payload)
       toast.success("Compte créé", {
         description:
-          "Votre compte est en attente de validation par un administrateur. Vous pourrez vous connecter une fois validé.",
+          "Votre demande a été enregistrée. Vous pourrez vous connecter dès qu'un administrateur principal l'aura validée.",
       })
       navigate("/login", { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
-        // CONFLICT : email ou nom d'utilisateur déjà utilisé
-        toast.error("Inscription refusée", {
-          description:
-            err.code === "CONFLICT"
-              ? "Un compte existe déjà avec cet e-mail ou ce nom."
-              : err.details || err.message,
-        })
+        let description = err.details || err.message
+        if (err.code === "CONFLICT")
+          description = "Un compte existe déjà avec cet e-mail ou ce nom."
+        else if (err.code === "NOT_FOUND")
+          description = "Code point de vente introuvable."
+        else if (err.code === "TOO_MANY_ATTEMPTS")
+          description = "Réessayez dans quelques minutes."
+        else if (err.status === 400)
+          description =
+            "Choisissez un point de vente existant ou créez-en un."
+        toast.error("Inscription refusée", { description })
       } else {
         toast.error("Inscription refusée", { description: "Erreur inattendue" })
       }
@@ -158,6 +191,92 @@ const RegisterForm = () => {
             required
           />
         </Field>
+        <Field className="gap-2">
+          <FieldLabel className="leading-5" required>
+            Point de vente
+          </FieldLabel>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant={posMode === "code" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setPosMode("code")}
+            >
+              Rejoindre (code)
+            </Button>
+            <Button
+              type="button"
+              variant={posMode === "name" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setPosMode("name")}
+            >
+              Créer (nom)
+            </Button>
+          </div>
+        </Field>
+        {posMode === "code" ? (
+          <Field className="gap-2">
+            <FieldLabel htmlFor="posCode" className="leading-5" required>
+              Code du point de vente
+            </FieldLabel>
+            <Input
+              id="posCode"
+              placeholder="POS-SEED-001"
+              value={form.values.point_of_sale_code}
+              onChange={form.handleChange("point_of_sale_code")}
+              aria-invalid={Boolean(form.errors.point_of_sale_code)}
+              required
+            />
+            {form.errors.point_of_sale_code ? (
+              <p className="text-sm text-destructive">
+                {form.errors.point_of_sale_code}
+              </p>
+            ) : null}
+          </Field>
+        ) : (
+          <>
+            <Field className="gap-2">
+              <FieldLabel htmlFor="posName" className="leading-5" required>
+                Nom du point de vente
+              </FieldLabel>
+              <Input
+                id="posName"
+                placeholder="Boutique Analakely"
+                value={form.values.point_of_sale_name}
+                onChange={form.handleChange("point_of_sale_name")}
+                aria-invalid={Boolean(form.errors.point_of_sale_name)}
+                required
+              />
+              {form.errors.point_of_sale_name ? (
+                <p className="text-sm text-destructive">
+                  {form.errors.point_of_sale_name}
+                </p>
+              ) : null}
+            </Field>
+            <Field className="gap-2">
+              <FieldLabel htmlFor="posAddress" className="leading-5">
+                Adresse (optionnel)
+              </FieldLabel>
+              <Input
+                id="posAddress"
+                placeholder="Lot II A 12, Analakely"
+                value={form.values.point_of_sale_address}
+                onChange={form.handleChange("point_of_sale_address")}
+              />
+            </Field>
+            <Field className="gap-2">
+              <FieldLabel htmlFor="posDescription" className="leading-5">
+                Description (optionnel)
+              </FieldLabel>
+              <Input
+                id="posDescription"
+                placeholder="Point de vente centre-ville"
+                value={form.values.point_of_sale_description}
+                onChange={form.handleChange("point_of_sale_description")}
+              />
+            </Field>
+          </>
+        )}
         <Field className="w-full gap-2">
           <FieldLabel htmlFor="registerPassword" className="leading-5" required>
             Mot de passe

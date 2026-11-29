@@ -52,7 +52,7 @@ import type { ApiPermission, ApiUser } from "@/types/api"
 
 const CATALOG_PAGE_SIZE = 10
 const PERMISSION_FORM_ID = "permission-form"
-const PERMISSION_CODE_PATTERN = /^[A-Z0-9_-]{1,20}$/
+const PERMISSION_CODE_PATTERN = /^[A-Z][A-Z0-9_]{1,15}$/
 
 /** Convertit une permission API en valeurs de formulaire. */
 function toFormValues(permission: ApiPermission): MPermissionFormValues {
@@ -126,7 +126,7 @@ export function UserPermissionsPage() {
           const code = String(value).trim().toUpperCase()
           return PERMISSION_CODE_PATTERN.test(code)
             ? null
-            : "Format invalide : lettres majuscules, chiffres, tiret ou underscore (20 max)."
+            : "Format invalide : 2 à 16 caractères, lettre majuscule puis chiffres/underscore (tiret interdit)."
         },
       ],
       label_fr: requiredRule("Le libellé français est requis."),

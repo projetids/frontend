@@ -99,7 +99,12 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
   }, [status, userId, refresh])
 
   const hasPermission = useCallback(
-    (code: string) => role === "superadmin" || flags[code] === true,
+    (code: string) => {
+      // SUPERADMIN bypass toutes les permissions SAUF A42 (stock négatif) :
+      // l'élargissement reste conditionné à son propre flag.
+      if (code === "A42") return flags[code] === true
+      return role === "superadmin" || flags[code] === true
+    },
     [flags, role]
   )
 

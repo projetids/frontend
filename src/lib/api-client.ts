@@ -14,13 +14,26 @@ export class ApiError extends Error {
   status: number
   code: string
   details?: string
+  /** Codes de permission manquants (refus 403 PERMISSION_REQUIRED). */
+  missing?: string[]
+  /** Codes alternatifs acceptés (refus 403 avec @RequireAnyPermission). */
+  anyOf?: string[]
 
-  constructor(status: number, code: string, message: string, details?: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: string,
+    missing?: string[],
+    anyOf?: string[],
+  ) {
     super(message)
     this.name = "ApiError"
     this.status = status
     this.code = code
     this.details = details
+    this.missing = missing
+    this.anyOf = anyOf
   }
 }
 
@@ -159,11 +172,14 @@ export async function apiRequest<T>(
   if (isEnvelope(payload)) {
     const envelope = payload as ApiEnvelope<T>
     if (envelope.error) {
+      const envAny = envelope as { missing?: string[]; any_of?: string[] }
       throw new ApiError(
         envelope.status ?? response.status,
         envelope.error.code,
         envelope.message,
         envelope.error.details,
+        envAny.missing ?? (envelope.error as { missing?: string[] }).missing,
+        envAny.any_of ?? (envelope.error as { any_of?: string[] }).any_of,
       )
     }
     return envelope
@@ -184,8 +200,22 @@ export async function apiRequest<T>(
     }
   }
 
-  // Réponse d'erreur hors contrat (proxy, HTML d'erreur…)
-  throw new ApiError(response.status, "HTTP_ERROR", `Erreur HTTP ${response.status}`)
+  // Réponse d'erreur hors contrat (proxy, HTML d'erreur…). On tente quand
+  // même d'extraire les champs de refus de permission (missing / any_of).
+  const errPayload = (payload ?? {}) as {
+    message?: string
+    code?: string
+    missing?: string[]
+    any_of?: string[]
+  }
+  throw new ApiError(
+    response.status,
+    errPayload.code ?? "HTTP_ERROR",
+    errPayload.message ?? `Erreur HTTP ${response.status}`,
+    undefined,
+    errPayload.missing,
+    errPayload.any_of,
+  )
 }
 
 /** Les routes d'auth publiques gèrent elles-mêmes leurs 401 (pas de replay). */
@@ -227,7 +257,20 @@ export async function apiFetchBinary(
         payload.error.details
       )
     }
-    throw new ApiError(response.status, "HTTP_ERROR", `Erreur HTTP ${response.status}`)
+    const binPayload = (payload ?? {}) as {
+      message?: string
+      code?: string
+      missing?: string[]
+      any_of?: string[]
+    }
+    throw new ApiError(
+      response.status,
+      binPayload.code ?? "HTTP_ERROR",
+      binPayload.message ?? `Erreur HTTP ${response.status}`,
+      undefined,
+      binPayload.missing,
+      binPayload.any_of,
+    )
   }
 
   return { response, blob: await response.blob() }

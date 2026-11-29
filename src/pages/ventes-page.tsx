@@ -21,6 +21,7 @@ import {
   AtomTextarea,
 } from "@/components/atoms"
 import {
+  MDatePicker,
   MField,
   MPagination,
   MSelectField,
@@ -2478,13 +2479,14 @@ export default function VentesPage() {
                 </p>
               </div>
             )}
-            <MField
-              label="Date de facture"
-              type="date"
-              value={factureInvoiceDate}
-              onChange={(event) => setFactureInvoiceDate(event.target.value)}
-              disabled={factureSaving}
-            />
+            <div className="grid gap-1.5">
+              <AtomLabel>Date de facture</AtomLabel>
+              <MDatePicker
+                value={factureInvoiceDate}
+                onChange={setFactureInvoiceDate}
+                disabled={factureSaving}
+              />
+            </div>
             <div className="grid gap-1.5">
               <AtomLabel htmlFor="facture-vente-notes">Notes</AtomLabel>
               <AtomTextarea
@@ -2756,20 +2758,14 @@ export default function VentesPage() {
                   aria-label="Rechercher une facture"
                   className="w-52"
                 />
-                <AtomInput
-                  type="date"
+                <MDatePicker
                   value={dateFrom}
-                  onChange={(event) => setDateFrom(event.target.value)}
-                  aria-label="Date de début"
-                  title="Du"
+                  onChange={setDateFrom}
                   className="w-40"
                 />
-                <AtomInput
-                  type="date"
+                <MDatePicker
                   value={dateTo}
-                  onChange={(event) => setDateTo(event.target.value)}
-                  aria-label="Date de fin"
-                  title="Au"
+                  onChange={setDateTo}
                   className="w-40"
                 />
                 <Select
@@ -2792,20 +2788,14 @@ export default function VentesPage() {
             ) : null}
             {activeTab === "rapports" ? (
               <>
-                <AtomInput
-                  type="date"
+                <MDatePicker
                   value={dateFrom}
-                  onChange={(event) => setDateFrom(event.target.value)}
-                  aria-label="Date de début"
-                  title="Du"
+                  onChange={setDateFrom}
                   className="w-40"
                 />
-                <AtomInput
-                  type="date"
+                <MDatePicker
                   value={dateTo}
-                  onChange={(event) => setDateTo(event.target.value)}
-                  aria-label="Date de fin"
-                  title="Au"
+                  onChange={setDateTo}
                   className="w-40"
                 />
                 <Select value={familyFilter} onValueChange={setFamilyFilter}>

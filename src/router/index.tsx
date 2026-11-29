@@ -12,6 +12,7 @@ import {
   ProfilePage,
   SuppliersPage,
   UserPermissionsPage,
+  UsersPage,
   ValidationPage,
   StocksPage,
   StatsPage,
@@ -43,6 +44,7 @@ const POS_PERMISSIONS = {
 
 const allRoles: AppRole[] = ["superadmin", "admin", "cashier"]
 const managementRoles: AppRole[] = ["superadmin", "admin"]
+const adminOnlyRoles: AppRole[] = ["admin"]
 
 export const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
@@ -69,33 +71,33 @@ export const router = createBrowserRouter([
           {
             path: "/validation",
             element: <ValidationPage />,
-            handle: { roles: managementRoles },
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/suppliers",
             element: <SuppliersPage />,
-            handle: { roles: managementRoles },
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/article-families",
             element: <ArticleFamiliesPage />,
-            handle: { roles: managementRoles },
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/articles",
             element: <ArticlesPage />,
-            handle: { roles: managementRoles },
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/depots",
             element: <DepotsPage />,
-            handle: { roles: managementRoles },
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/stocks",
             element: <StocksPage />,
             handle: {
-              roles: managementRoles,
+              roles: adminOnlyRoles,
               permissions: [...POS_PERMISSIONS.stocks],
             },
           },
@@ -103,7 +105,7 @@ export const router = createBrowserRouter([
             path: "/transferts",
             element: <TransfertsPage />,
             handle: {
-              roles: managementRoles,
+              roles: adminOnlyRoles,
               permissions: [...POS_PERMISSIONS.transfers],
             },
           },
@@ -111,7 +113,7 @@ export const router = createBrowserRouter([
             path: "/inventaires",
             element: <InventairesPage />,
             handle: {
-              roles: managementRoles,
+              roles: adminOnlyRoles,
               permissions: [...POS_PERMISSIONS.inventory],
             },
           },
@@ -119,20 +121,20 @@ export const router = createBrowserRouter([
             path: "/achats",
             element: <AchatsPage />,
             handle: {
-              roles: managementRoles,
+              roles: adminOnlyRoles,
               permissions: [...POS_PERMISSIONS.purchases],
             },
           },
           {
             path: "/caisse",
             element: <CaissePage />,
-            handle: { roles: allRoles },
+            handle: { roles: ["admin", "cashier"] },
           },
           {
             path: "/split-articles",
             element: <SplitArticlesPage />,
             handle: {
-              roles: managementRoles,
+              roles: adminOnlyRoles,
               permissions: [...POS_PERMISSIONS.dataImport],
             },
           },
@@ -140,7 +142,7 @@ export const router = createBrowserRouter([
             path: "/ventes",
             element: <VentesPage />,
             handle: {
-              roles: managementRoles,
+              roles: adminOnlyRoles,
               permissions: [...POS_PERMISSIONS.sales],
             },
           },
@@ -148,24 +150,29 @@ export const router = createBrowserRouter([
             path: "/clients",
             element: <ClientsPage />,
             handle: {
-              roles: managementRoles,
+              roles: adminOnlyRoles,
               permissions: [...POS_PERMISSIONS.clients],
             },
           },
           {
             path: "/point-of-sales",
             element: <PointOfSalesPage />,
-            handle: { roles: managementRoles },
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/user-permissions",
             element: <UserPermissionsPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/users",
+            element: <UsersPage />,
             handle: { roles: managementRoles },
           },
           {
             path: "/palettes",
             element: <PalettesPage />,
-            handle: { roles: managementRoles },
+            handle: { roles: adminOnlyRoles },
           },
         ],
       },

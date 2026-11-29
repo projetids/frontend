@@ -158,3 +158,4 @@ export {
   type MVenteDetailLine,
   type MVenteDocumentDetailsProps,
 } from "./m-vente-document-details"
+export { MDatePicker, type MDatePickerProps } from "./m-date-picker"

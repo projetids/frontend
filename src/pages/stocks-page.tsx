@@ -18,6 +18,7 @@ import {
   type MStockBonLineError,
   type MStockBonMode,
 } from "@/components/molecules"
+import { MDatePicker } from "@/components/molecules/m-date-picker"
 import { OStockMovementsTable, OStockStateTable } from "@/components/organisms"
 import {
   Card,
@@ -702,26 +703,20 @@ export function StocksPage() {
                   </SelectContent>
                 </Select>
 
-                <AtomInput
-                  type="date"
+                <MDatePicker
                   value={dateFrom}
-                  onChange={(event) => {
-                    setDateFrom(event.target.value)
+                  onChange={(v) => {
+                    setDateFrom(v)
                     setMovementsPage(1)
                   }}
-                  aria-label="Date de début"
-                  title="Du"
                   className="w-40"
                 />
-                <AtomInput
-                  type="date"
+                <MDatePicker
                   value={dateTo}
-                  onChange={(event) => {
-                    setDateTo(event.target.value)
+                  onChange={(v) => {
+                    setDateTo(v)
                     setMovementsPage(1)
                   }}
-                  aria-label="Date de fin"
-                  title="Au"
                   className="w-40"
                 />
               </>

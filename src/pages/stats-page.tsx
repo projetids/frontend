@@ -8,8 +8,8 @@ import {
   WalletIcon,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import { AtomBadge, AtomButton, AtomInput } from "@/components/atoms"
-import { MSelectField } from "@/components/molecules"
+import { AtomBadge, AtomButton } from "@/components/atoms"
+import { MDatePicker, MSelectField } from "@/components/molecules"
 import {
   Card,
   CardContent,
@@ -28,6 +28,7 @@ import { modePaiementLabel } from "@/lib/ventes"
 import { listPointOfSaleOptions } from "@/services/point-of-sale.service"
 import {
   getDashboardStats,
+  getSuperadminDashboard,
   getStockStats,
   getUtilisateursStats,
   getVentesStats,
@@ -35,6 +36,7 @@ import {
 import type {
   ApiRole,
   ApiStatsDashboard,
+  ApiSuperadminDashboard,
   ApiStatsStock,
   ApiStatsUtilisateurs,
   ApiStatsVentes,
@@ -115,6 +117,7 @@ export function StatsPage() {
   const [filters, setFilters] = useState<StatsFilters>(EMPTY_FILTERS)
   const [applied, setApplied] = useState<StatsQuery>({})
   const [dashboard, setDashboard] = useState<ApiStatsDashboard | null>(null)
+  const [superadmin, setSuperadmin] = useState<ApiSuperadminDashboard | null>(null)
   const [ventes, setVentes] = useState<ApiStatsVentes | null>(null)
   const [stock, setStock] = useState<ApiStatsStock | null>(null)
   const [utilisateurs, setUtilisateurs] = useState<ApiStatsUtilisateurs | null>(
@@ -151,16 +154,19 @@ export function StatsPage() {
     setLoading(true)
     setError(null)
     try {
-      const [dashboardRes, ventesRes, stockRes, usersRes] = await Promise.all([
-        getDashboardStats(query),
-        getVentesStats(query),
-        getStockStats(query),
-        getUtilisateursStats(query),
-      ])
+      const [dashboardRes, ventesRes, stockRes, usersRes, superadminRes] =
+        await Promise.all([
+          getDashboardStats(query),
+          getVentesStats(query),
+          getStockStats(query),
+          getUtilisateursStats(query),
+          isSuperadmin ? getSuperadminDashboard(query) : Promise.resolve(null),
+        ])
       setDashboard(dashboardRes.stats)
       setVentes(ventesRes.stats)
       setStock(stockRes.stats)
       setUtilisateurs(usersRes.stats)
+      if (superadminRes) setSuperadmin(superadminRes.stats)
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erreur inattendue"
       setError(message)
@@ -168,7 +174,7 @@ export function StatsPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [isSuperadmin])
 
   useEffect(() => {
     // Diffère le chargement pour éviter un setState synchrone dans l'effet.
@@ -212,21 +218,78 @@ export function StatsPage() {
         </AtomButton>
       </section>
 
+      {isSuperadmin && superadmin ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Tableau de bord superadmin</CardTitle>
+            <CardDescription>
+              Synthèse plateforme — {superadmin.period.date_from} →{" "}
+              {superadmin.period.date_to}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Points de vente</p>
+              <p className="text-2xl font-semibold">
+                {superadmin.resume.points_de_vente.total}{" "}
+                <span className="text-sm text-muted-foreground">
+                  ({superadmin.resume.points_de_vente.avec_ventes} avec ventes)
+                </span>
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">CA TTC</p>
+              <p className="text-2xl font-semibold">{superadmin.resume.ca_ttc}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Ventes</p>
+              <p className="text-2xl font-semibold">{superadmin.resume.nb_ventes}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Utilisateurs</p>
+              <p className="text-2xl font-semibold">
+                {superadmin.resume.utilisateurs}{" "}
+                <span className="text-sm text-muted-foreground">
+                  ({superadmin.resume.utilisateurs_actifs_7j} actifs 7j)
+                </span>
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Demandes admin en attente</p>
+              <p className="text-2xl font-semibold">
+                {superadmin.resume.demandes_admin_en_attente}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Caisses ouvertes</p>
+              <p className="text-2xl font-semibold">
+                {superadmin.resume.caisses_ouvertes}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Alertes</p>
+              <p className="text-2xl font-semibold">
+                {superadmin.resume.alertes.critique +
+                  superadmin.resume.alertes.attention +
+                  superadmin.resume.alertes.info}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card size="sm">
         <CardContent className="grid gap-4 pt-(--card-spacing) sm:grid-cols-2 lg:grid-cols-4">
           <div className="grid gap-1.5">
             <label className="text-sm font-medium" htmlFor="stats-date-from">
               Du
             </label>
-            <AtomInput
-              id="stats-date-from"
-              type="date"
+            <MDatePicker
               value={filters.date_from}
-              max={filters.date_to || undefined}
-              onChange={(event) =>
+              onChange={(v) =>
                 setFilters((current) => ({
                   ...current,
-                  date_from: event.target.value,
+                  date_from: v,
                 }))
               }
             />
@@ -235,15 +298,12 @@ export function StatsPage() {
             <label className="text-sm font-medium" htmlFor="stats-date-to">
               Au
             </label>
-            <AtomInput
-              id="stats-date-to"
-              type="date"
+            <MDatePicker
               value={filters.date_to}
-              min={filters.date_from || undefined}
-              onChange={(event) =>
+              onChange={(v) =>
                 setFilters((current) => ({
                   ...current,
-                  date_to: event.target.value,
+                  date_to: v,
                 }))
               }
             />

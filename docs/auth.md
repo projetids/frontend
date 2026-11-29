@@ -1,6 +1,7 @@
 # Guide d'intégration Frontend — Auth (IDS API)
 
 > Swagger tags : `Authentification Generale`, `Authentification Admin`, `Authentification caissier` (contrôleur `AuthController`, préfixe `/auth`).
+> **Guide frontend dédié à la création des comptes admin et caissier** (écrans, champs, réponses, erreurs, première connexion) : [`frontend-creation-comptes.md`](frontend-creation-comptes.md) (2026-11-30).
 > Exemples concrets pour chaque endpoint — copier/coller prêts à l'emploi.
 
 ## 1. Base URL
@@ -150,6 +151,14 @@ Réponse `200` :
 
 > `must_change_password` est `true` quand `password_changed_at` est `null` (compte créé avec mot de passe temporaire). Le front doit rediriger vers une page de changement de mot de passe (`POST /auth/change-password`) avant d’autoriser l’accès aux autres fonctionnalités.
 
+> **Suivi des connexions (2026-11-30, migration `1762900000000`)** :
+> - chaque tentative de login, réussie ou refusée, est enregistrée dans `connexions_utilisateurs`, avec le motif, l'IP et le navigateur, mais jamais l'email ;
+> - un login réussi met à jour `users.last_login_at` et `users.last_activity_at` ;
+> - `POST /auth/refresh` met à jour `last_activity_at` ;
+> - ces deux champs figurent dans les objets utilisateur. Dans la réponse du login, `user.last_login_at` est la connexion **précédente**, ce qui permet d'afficher « Dernière connexion le … » ;
+> - le journal ne bloque jamais le login, même s'il échoue ;
+> - ces données alimentent `GET /stats/superadmin` (voir `docs/stats/integration.md`).
+
 > Après login, stocker `session_id` + `refresh_token` (cookie httpOnly ou localStorage selon la politique du front) pour la rotation et la déconnexion.
 
 ### 4.3 POST `/auth/refresh` (public)
@@ -218,6 +227,8 @@ Body :
 
 Erreurs : `BAD_REQUEST`, `INVALID_RESET_TOKEN` (400 — token expiré ou déjà consommé).
 
+Effets (2026-11-29) : token **à usage unique** (consommé avant la mise à jour) ; `password_changed_at` renseigné, donc `must_change_password` passe à `false`, ce qui en fait aussi une alternative à la première connexion d'un caissier qui a perdu son mot de passe temporaire ; **toutes les sessions de l'utilisateur sont révoquées** (`POST /auth/refresh` → `401`) : le front redirige vers le login.
+
 ### 4.9 GET `/auth/users` (auth, rôle `admin` ou `superadmin`)
 
 Query params :
@@ -251,10 +262,12 @@ Erreurs : `401` (non authentifié), `403` (rôle requis : admin ou superadmin).
 
 Header : `Authorization: Bearer <access_token>`. Aucun paramètre : l'utilisateur est **toujours** celui du token (`sub`), impossible de lire le profil d'un autre compte.
 
-Réponse `200` : utilisateur courant (jamais de `user_password`) + 2 champs calculés :
+Réponse `200` : utilisateur courant (jamais de `user_password`) + champs calculés :
 
 - `must_change_password` : `true` si `password_changed_at` est `null` (mot de passe temporaire jamais changé) — même règle que la réponse de login ; rediriger alors vers `POST /auth/change-password`.
 - `point_of_sale` : résumé du point de vente rattaché `{ id, point_of_sale_code, name }`, ou `null` (superadmin, ou PO introuvable).
+- `permissions` (depuis le 2026-11-29) : permissions effectives `{ "A01": true, "A02": false, … }`, **tous les codes du catalogue** (même calcul que `GET /auth/profile/permissions`). Permet de conditionner l'interface (boutons, menus) avec le seul appel au profil.
+- `permissions_bypass` : `true` pour un `SUPERADMIN` (le `PermissionGuard` ne vérifie pas ses flags : tout lui est autorisé, même si un flag vaut `false`) ; `false` sinon.
 
 ```json
 {
@@ -271,6 +284,8 @@ Réponse `200` : utilisateur courant (jamais de `user_password`) + 2 champs calc
     "password_changed_at": "2026-01-01T00:00:00.000Z",
     "must_change_password": false,
     "point_of_sale": { "id": "<uuid>", "point_of_sale_code": "POS-1A2B3C4D5E6F", "name": "Boutique Centre" },
+    "permissions": { "A01": true, "A02": false, "A04": false, "A11": false, "A31": true, "A40": true },
+    "permissions_bypass": false,
     "created_at": "2025-12-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -284,7 +299,7 @@ Réponse `200` : utilisateur courant (jamais de `user_password`) + 2 champs calc
 
 Erreurs : `401` (token absent/invalide/expiré), `404 NOT_FOUND` « Utilisateur introuvable » (compte supprimé alors que le token est encore valide → déconnecter côté front).
 
-Lecture seule, aucune transaction. Implémentation : `AuthController.getProfile` (`src/auth/auth.controller.ts`) → `UsersService.getProfile` (`src/users/users.service.ts`). Permissions POS de l'utilisateur : `GET /auth/profile/permissions` (module user-permissions).
+Lecture seule, aucune transaction. Implémentation : `AuthController.getProfile` (`src/auth/auth.controller.ts`) → `UsersService.getProfile` (`src/users/users.service.ts`). Permissions : incluses dans `permissions` ; `GET /auth/profile/permissions` (module user-permissions) reste disponible et renvoie les mêmes flags.
 
 ### 4.11 PATCH `/auth/profile` (auth)
 
@@ -304,7 +319,9 @@ Ces deux endpoints ont été **fusionnés dans `POST /auth/register`** (section 
 
 Crée un compte caissier rattaché au point de vente de l’admin. **Réservé au rôle `ADMIN`** (Bearer requis). Le mot de passe est généré aléatoirement côté backend, envoyé par email au caissier, et le compte est créé avec `password_changed_at = null` (changement obligatoire à la première connexion).
 
-**Flux :** Auth JWT → rôle `ADMIN` → résolution du `point_of_sale_id` de l’admin → génération mot de passe temporaire (12 chars) → création compte (actif, `created_by`=admin) → envoi email (sujet "IDS API — Vos identifiants caissier", lien de connexion) → réponse IDS `201` contenant `temporary_password` (une seule fois, jamais renvoyé ensuite).
+**Flux :** Auth JWT → rôle `ADMIN` → PO = celui de l’admin (**toujours imposé** ; `point_of_sale_id` d’un autre PO → `403`) → génération mot de passe temporaire (12 chars, générateur cryptographique, sans 0/O/1/I) → création compte (actif, `created_by`=admin) → envoi email (sujet "IDS API — Vos identifiants caissier", lien de connexion) → réponse IDS `201` contenant `temporary_password` (une seule fois, jamais renvoyé ensuite), `must_change_password: true` et **`email_sent`**.
+
+> `email_sent=false` (2026-11-29) : SMTP non configuré ou en échec. Le compte est **quand même créé** (auparavant : `500` et mot de passe temporaire perdu, puis `409` en réessayant). Le front affiche alors le mot de passe temporaire à l’admin pour qu’il le transmette au caissier.
 
 Body `CreateCashierByAdminDto` :
 
@@ -313,11 +330,19 @@ Body `CreateCashierByAdminDto` :
   "user_name": "Caissier Nouveau",
   "user_mail": "caissier.nouveau@ids.local",
   "user_phone": "+2250700000000",
-  "point_of_sale_id": "<uuid optionnel — défaut = PO de l'admin créateur>"
+  "point_of_sale_id": "<uuid facultatif — seul le PO de l'admin est accepté>"
 }
 ```
 
-Erreurs : `401` (non authentifié), `403` (rôle requis : admin), `400` (validation), `404` (point de vente introuvable ou admin sans PO), `409` (email ou nom déjà utilisé).
+Erreurs : `401` (non authentifié), `403` (rôle requis : admin, ou `point_of_sale_id` ≠ PO de l’admin), `400` (validation, admin sans PO), `409` (email ou nom déjà utilisé).
+
+**Première connexion du caissier (vérifiée E2E le 2026-11-29)** :
+1. `POST /auth/login` avec le mot de passe temporaire → `must_change_password: true` (idem dans `GET /auth/profile`).
+2. Le front redirige vers l’écran de changement → `POST /auth/change-password` `{ temporary_password, new_password }` (mot de passe fort exigé).
+3. `must_change_password` passe à `false` ; l’ancien mot de passe temporaire est refusé au login (`401`).
+4. Mot de passe temporaire perdu : `POST /auth/forgot-password` puis `POST /auth/reset-password` (§4.7–4.8).
+
+> ⚠️ Le blocage tant que `must_change_password=true` est **côté front uniquement** : l’API ne refuse pas les autres endpoints à un compte qui n’a pas encore changé son mot de passe temporaire.
 
 > **Remplacement** : l’ancien endpoint public `POST /auth/caisiers` (`CreateCashierDto` avec mot de passe fourni) a été supprimé. Toute création de caissier passe désormais par cet endpoint réservé `ADMIN`.
 

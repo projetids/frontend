@@ -1,4 +1,5 @@
 import { AtomButton, AtomLabel, AtomTextarea } from "@/components/atoms"
+import { MDatePicker } from "./m-date-picker"
 import { MField } from "./m-field"
 import { MSelectField } from "./m-select-field"
 import {
@@ -113,16 +114,17 @@ export function MCommandeAchatForm({
             required
             searchPlaceholder="Rechercher un fournisseur…"
           />
-          <MField
-            label="Date de livraison prévue"
-            type="date"
-            value={values.expected_date}
-            error={errors.expected_date}
-            onChange={(event) =>
-              onChange({ expected_date: event.target.value })
-            }
-            disabled={disabled}
-          />
+          <div className="grid gap-1.5">
+            <label className="text-sm font-medium">Date de livraison prévue</label>
+            <MDatePicker
+              value={values.expected_date}
+              onChange={(v) => onChange({ expected_date: v })}
+              disabled={disabled}
+            />
+            {errors.expected_date ? (
+              <p className="text-sm text-destructive">{errors.expected_date}</p>
+            ) : null}
+          </div>
           {isSuperadmin ? (
             <MField
               label="Point de vente (UUID)"

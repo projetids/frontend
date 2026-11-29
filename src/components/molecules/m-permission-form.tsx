@@ -117,7 +117,7 @@ export function MPermissionForm({
             id="permissionCode"
             value={values.code}
             error={errors.code}
-            description="Ex. A61 — lettres majuscules, chiffres, tiret ou underscore."
+            description="Ex. A61 — 2 à 16 caractères : lettre majuscule puis chiffres/underscore (tiret interdit)."
             onChange={(event) =>
               onChange({ code: event.target.value.toUpperCase() })
             }

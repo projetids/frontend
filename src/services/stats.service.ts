@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/api-client"
 import type {
   ApiStatsDashboard,
+  ApiSuperadminDashboard,
   ApiStatsStock,
   ApiStatsUtilisateurs,
   ApiStatsVentes,
@@ -12,6 +13,13 @@ import type {
 
 export async function getDashboardStats(query: StatsQuery = {}) {
   const envelope = await apiRequest<ApiStatsDashboard>("/stats/dashboard", {
+    query,
+  })
+  return { envelope, stats: envelope.data }
+}
+
+export async function getSuperadminDashboard(query: StatsQuery = {}) {
+  const envelope = await apiRequest<ApiSuperadminDashboard>("/stats/superadmin", {
     query,
   })
   return { envelope, stats: envelope.data }

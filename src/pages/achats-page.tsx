@@ -30,6 +30,7 @@ import {
   type MReceptionAchatFormErrors,
   type MReceptionAchatFormValues,
 } from "@/components/molecules"
+import { MDatePicker } from "@/components/molecules/m-date-picker"
 import {
   OAchatsReportTable,
   OCommandesAchatTable,
@@ -1726,20 +1727,14 @@ export function AchatsPage() {
               </Select>
             ) : (
               <>
-                <AtomInput
-                  type="date"
+                <MDatePicker
                   value={dateFrom}
-                  onChange={(event) => setDateFrom(event.target.value)}
-                  aria-label="Date de début"
-                  title="Du"
+                  onChange={setDateFrom}
                   className="w-40"
                 />
-                <AtomInput
-                  type="date"
+                <MDatePicker
                   value={dateTo}
-                  onChange={(event) => setDateTo(event.target.value)}
-                  aria-label="Date de fin"
-                  title="Au"
+                  onChange={setDateTo}
                   className="w-40"
                 />
                 <Select

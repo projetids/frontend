@@ -65,6 +65,10 @@ export type ApiUser = {
   password_changed_at?: string | null
   /** Indique si l'utilisateur doit changer son mot de passe (première connexion). */
   must_change_password?: boolean
+  /** Flags POS effectifs (renvoyés par GET /auth/profile). */
+  permissions?: Record<string, boolean>
+  /** true si le rôle bypass les permissions (superadmin), sauf A42. */
+  permissions_bypass?: boolean
 }
 
 // ——— Payloads ———
@@ -75,6 +79,11 @@ export type RegisterPayload = {
   /** ≥ 8 caractères, casse variée, chiffre, caractère spécial */
   user_password: string
   user_phone: string
+  role?: "admin" | "superadmin"
+  point_of_sale_code?: string
+  point_of_sale_name?: string
+  point_of_sale_address?: string
+  point_of_sale_description?: string
 }
 
 export type LoginPayload = {
@@ -1399,6 +1408,42 @@ export type ApiStatsDashboard = {
     par_role: { role: ApiRole; count: number }[]
   }
   period: ApiStatsPeriod
+}
+
+export type ApiSuperadminDashboard = {
+  period: {
+    date_from: string
+    date_to: string
+    jours: number
+    granularite: string
+    point_of_sale_id: string | null
+  }
+  resume: {
+    points_de_vente: { total: number; avec_ventes: number }
+    ca_ttc: number
+    ca_ht: number
+    nb_ventes: number
+    panier_moyen_ttc: number
+    ca_ttc_precedent: number
+    evolution_pct: number | null
+    utilisateurs: number
+    utilisateurs_actifs_7j: number
+    demandes_admin_en_attente: number
+    caisses_ouvertes: number
+    alertes: { critique: number; attention: number; info: number }
+  }
+  utilisateurs: unknown
+  activite: unknown
+  points_de_vente: unknown[]
+  evolution: unknown
+  caisses_et_alertes: {
+    alertes: { type: string; niveau: string; nb: number; message: string }[]
+    ouvertes: unknown[]
+    ecarts: unknown
+    stock_negatif: { nb: number; items: unknown[] }
+    connexions_echouees: unknown
+    ventes_annulees: { nb: number; montant_ttc: number }
+  }
 }
 
 export type ApiStatsVentes = {
