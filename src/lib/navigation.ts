@@ -10,7 +10,6 @@ import {
   ShoppingCartIcon,
   StoreIcon,
   TruckIcon,
-  UploadIcon,
   UserRoundIcon,
   UsersIcon,
   WarehouseIcon,
@@ -130,6 +129,7 @@ export const appNavigation: TAppSidebarGroup[] = [
         href: "/users",
         roles: ["superadmin", "admin"],
       },
+      /* Entrée masquée à la demande du client ; à réactiver si nécessaire.
       {
         label: "Séparation Articles.xls",
         icon: UploadIcon,
@@ -137,6 +137,7 @@ export const appNavigation: TAppSidebarGroup[] = [
         roles: ["admin"],
         permissions: ["A33"],
       },
+      */
       {
         label: "Palettes de couleurs",
         icon: PaletteIcon,

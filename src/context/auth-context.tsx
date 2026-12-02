@@ -19,7 +19,6 @@ import {
 } from "@/lib/token-store"
 import { refreshAccessToken } from "@/lib/api-client"
 import type {
-  ApiOpenCashSession,
   ApiUser,
   LoginPayload,
   RegisterPayload,
@@ -32,13 +31,8 @@ type AuthContextValue = {
   status: AuthStatus
   login: (payload: LoginPayload) => Promise<void>
   register: (payload: RegisterPayload) => Promise<void>
-  /**
-   * Déconnecte l'utilisateur. Le callback reçoit la caisse encore ouverte
-   * renvoyée par l'API et peut la fermer avant le nettoyage local du token.
-   */
-  logout: (
-    onOpenCashSession?: (session: ApiOpenCashSession) => Promise<void>
-  ) => Promise<void>
+  /** Déconnecte l'utilisateur sans modifier l'état de sa caisse ouverte. */
+  logout: () => Promise<void>
   /** Met à jour l'utilisateur courant (après PATCH /auth/profile). */
   updateUser: (next: ApiUser | null) => void
 }
@@ -127,18 +121,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(
-    async (
-      onOpenCashSession?: (session: ApiOpenCashSession) => Promise<void>
-    ) => {
+    async () => {
       const session = getSession()
       try {
         if (session) {
-          const { open_cash_session } = await authService.logout(
-            session.session_id
-          )
-          if (open_cash_session && onOpenCashSession) {
-            await onOpenCashSession(open_cash_session)
-          }
+          await authService.logout(session.session_id)
         }
       } finally {
         clearSession()

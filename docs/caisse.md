@@ -78,9 +78,12 @@ POST /api/v1/caisses/fermeture
 ## Intégration front (caissier)
 
 1. Au chargement de l'écran de vente : `GET /caisses/session-courante`. `null` → proposer l'ouverture ; `is_previous_day: true` → imposer la fermeture.
-2. Vente : `POST /ventes/comptant` (voir `docs/ventes/integration.md`) ; `409` « Caisse fermée » si la caisse n'est pas ouverte.
-3. **Déconnexion** : `POST /auth/logout` renvoie `data.open_cash_session` (`{ session_id, session_code, business_date, opened_at }` ou `null`). Si non nul, afficher « Fermer la caisse ? » puis `POST /caisses/fermeture`. La déconnexion n'est **pas** bloquée ; pour fermer après la déconnexion, se reconnecter (ou un admin utilise `POST /caisses/:id/fermeture`).
-4. Le caissier doit avoir les permissions `A40` et `A31` (`PUT /users/:id/permissions`, par l'admin) pour vendre.
+2. L'ajout d'un article au panier diminue immédiatement le stock affiché dans le catalogue. Cette projection reste locale au panier ; le stock réel est sorti par `POST /ventes/comptant` après validation de la vente. Retirer l'article du panier rétablit l'affichage.
+3. Vente : `POST /ventes/comptant` (voir `docs/ventes/integration.md`) ; `409` « Caisse fermée » si la caisse n'est pas ouverte.
+4. **Déconnexion** : `POST /auth/logout` peut renvoyer `data.open_cash_session`, mais la déconnexion ne ferme jamais la caisse et ne demande pas son montant compté. À la reconnexion, `GET /caisses/session-courante` retrouve la session ouverte. La clôture se fait explicitement depuis l'écran de caisse (ou par un admin via `POST /caisses/:id/fermeture`).
+5. Le caissier doit avoir les permissions `A40` et `A31` (`PUT /users/:id/permissions`, par l'admin) pour vendre.
+
+À la clôture, le champ demandé est le **total d'espèces réellement compté dans le tiroir** afin de calculer l'écart. Il est prérempli avec le montant théorique calculé par la caisse (ou le fond d'ouverture si ce total n'est pas disponible), et reste modifiable. Le fond d'ouverture, saisi une seule fois à l'ouverture, ne doit pas être ressaisi séparément.
 
 ## Transaction / concurrence
 

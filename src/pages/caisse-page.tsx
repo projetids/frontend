@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
 import {
   FileTextIcon,
   PlusIcon,
@@ -90,6 +91,10 @@ function parseAmount(value: string): number | null {
 }
 
 export function CaissePage() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const closeActionHandled = useRef(false)
+  const closeAmountInitializedSessionRef = useRef<string | null>(null)
   const { user } = useAuth()
   const { hasAllPermissions, hasPermission } = usePermissions()
   const isCashier = user?.role === "cashier"
@@ -222,6 +227,31 @@ export function CaissePage() {
       cancelled = true
     }
   }, [isCashier, reloadSession])
+
+  useEffect(() => {
+    if (
+      !session ||
+      closeAmountInitializedSessionRef.current === session.session_id
+    ) {
+      return
+    }
+    closeAmountInitializedSessionRef.current = session.session_id
+    const suggestedAmount =
+      session.montant_theorique_especes ?? session.fond_ouverture
+    setMontantCompte(String(suggestedAmount))
+  }, [session])
+
+  useEffect(() => {
+    if (
+      !closeActionHandled.current &&
+      location.state?.caisseAction === "close" &&
+      !sessionLoading &&
+      session
+    ) {
+      closeActionHandled.current = true
+      setConfirmCloseOpen(true)
+    }
+  }, [location.state, session, sessionLoading])
 
   // Listes de référence (clients, dépôts, familles) chargées une seule fois
   // dès que la vente est autorisée.
@@ -426,8 +456,8 @@ export function CaissePage() {
   async function handleCloseRegister() {
     const montant = parseAmount(montantCompte)
     if (montant === null) {
-      toast.error("Montant compté invalide", {
-        description: "Saisissez le montant compté (fond de caisse inclus).",
+      toast.error("Montant des espèces invalide", {
+        description: "Saisissez le total des espèces présentes dans le tiroir.",
       })
       return
     }
@@ -442,6 +472,7 @@ export function CaissePage() {
       setMontantCompte("")
       setNotesFermeture("")
       setConfirmCloseOpen(false)
+      navigate("/", { replace: true })
       toast.success(`Caisse ${closed.session_code} fermée`, {
         description:
           closed.ecart !== undefined && closed.ecart !== null
@@ -660,7 +691,7 @@ export function CaissePage() {
           <CardContent className="grid gap-4">
             <div className="grid gap-1.5">
               <label htmlFor="caissePreviousAmount" className="text-sm font-medium">
-                Montant compté (fond inclus)
+                Total des espèces présentes dans le tiroir (Ariary)
               </label>
               <input
                 id="caissePreviousAmount"
@@ -671,6 +702,10 @@ export function CaissePage() {
                 onChange={(event) => setMontantCompte(event.target.value)}
                 className="rounded-md border px-3 py-2 text-sm"
               />
+              <p className="text-xs text-muted-foreground">
+                Le fond d&apos;ouverture est déjà enregistré. Saisissez seulement
+                le total réellement compté dans le tiroir.
+              </p>
             </div>
             <div className="grid gap-1.5">
               <label htmlFor="caissePreviousNotes" className="text-sm font-medium">
@@ -715,12 +750,14 @@ export function CaissePage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Caisse</h1>
-          <p className="text-sm text-muted-foreground">
-            {user?.user_name} ·{" "}
-            {session
-              ? `Session ${session.session_code} · ${session.business_date}`
-              : "Vente sans caisse (administrateur)"}
-          </p>
+          {!isCashier ? (
+            <p className="text-sm text-muted-foreground">
+              {user?.user_name} ·{" "}
+              {session
+                ? `Session ${session.session_code} · ${session.business_date}`
+                : "Vente sans caisse (administrateur)"}
+            </p>
+          ) : null}
         </div>
         <div className="flex gap-2">
           {lastVente && canPrintTicket ? (
@@ -750,7 +787,7 @@ export function CaissePage() {
         </div>
       </header>
 
-      {session ? (
+      {session && !isCashier ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="pb-2">
@@ -779,7 +816,7 @@ export function CaissePage() {
         </div>
       ) : null}
 
-      {session?.totaux_par_mode && Object.keys(session.totaux_par_mode).length > 0 ? (
+      {!isCashier && session?.totaux_par_mode && Object.keys(session.totaux_par_mode).length > 0 ? (
         <div className="flex flex-wrap gap-2 text-xs">
           {Object.entries(session.totaux_par_mode).map(([key, total]) => (
             <span
@@ -806,10 +843,12 @@ export function CaissePage() {
           <CardHeader className="flex flex-col gap-3">
             <div>
               <CardTitle>Produits</CardTitle>
-              <CardDescription>
-                Recherche et pagination serveur — cliquez sur « Ajouter » pour
-                alimenter le panier.
-              </CardDescription>
+              {!isCashier ? (
+                <CardDescription>
+                  Recherche et pagination serveur — cliquez sur « Ajouter » pour
+                  alimenter le panier.
+                </CardDescription>
+              ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <div className="relative min-w-52 flex-1">
@@ -847,18 +886,20 @@ export function CaissePage() {
                   </SelectContent>
                 </Select>
               ) : null}
-              <Select value={articleStatus} onValueChange={(v) => handleStatusChange(v as ArticleStatusFilter)}>
-                <SelectTrigger className="w-40" aria-label="Statut">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {ARTICLE_STATUS_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {!isCashier ? (
+                <Select value={articleStatus} onValueChange={(v) => handleStatusChange(v as ArticleStatusFilter)}>
+                  <SelectTrigger className="w-40" aria-label="Statut">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ARTICLE_STATUS_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : null}
               <Select
                 value={articleQuery.sort_by ?? "created_at"}
                 onValueChange={(v) => handleSortChange(v as ArticleSortField)}
@@ -872,31 +913,35 @@ export function CaissePage() {
                   <SelectItem value="created_at">Tri : plus récents</SelectItem>
                 </SelectContent>
               </Select>
-              <Select
-                value={articleQuery.sort_order ?? "ASC"}
-                onValueChange={(v) => handleSortOrderChange(v as "ASC" | "DESC")}
-              >
-                <SelectTrigger className="w-24" aria-label="Ordre de tri">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ASC">ASC</SelectItem>
-                  <SelectItem value="DESC">DESC</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select
-                value={articleQuery.limit === 10 ? "10" : articleQuery.limit === 50 ? "50" : "20"}
-                onValueChange={(v) => handleLimitChange(Number(v))}
-              >
-                <SelectTrigger className="w-24" aria-label="Nombre par page">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="10">10</SelectItem>
-                  <SelectItem value="20">20</SelectItem>
-                  <SelectItem value="50">50</SelectItem>
-                </SelectContent>
-              </Select>
+              {!isCashier ? (
+                <>
+                  <Select
+                    value={articleQuery.sort_order ?? "ASC"}
+                    onValueChange={(v) => handleSortOrderChange(v as "ASC" | "DESC")}
+                  >
+                    <SelectTrigger className="w-24" aria-label="Ordre de tri">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ASC">ASC</SelectItem>
+                      <SelectItem value="DESC">DESC</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={articleQuery.limit === 10 ? "10" : articleQuery.limit === 50 ? "50" : "20"}
+                    onValueChange={(v) => handleLimitChange(Number(v))}
+                  >
+                    <SelectTrigger className="w-24" aria-label="Nombre par page">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="20">20</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </>
+              ) : null}
             </div>
           </CardHeader>
           <CardContent className="grid gap-4">
@@ -929,7 +974,13 @@ export function CaissePage() {
                     </TableRow>
                   ) : (
                     articles.map((article) => {
-                      const available = Number(article.article_available_qty)
+                      const stockInitial = Number(article.article_available_qty)
+                      const quantityInCart = cart.find(
+                        (line) => line.article.article_id === article.article_id
+                      )?.qty ?? 0
+                      const available = Number.isFinite(stockInitial)
+                        ? stockInitial - quantityInCart
+                        : Number.NaN
                       const inStock = Number.isFinite(available) && available > 0
                       const disabled =
                         !canSell || (!inStock && !allowNegativeStock)
@@ -961,7 +1012,9 @@ export function CaissePage() {
                           </TableCell>
                           <TableCell className="text-right">
                             <AtomBadge variant={inStock ? "secondary" : "outline"}>
-                              {formatArticleQuantity(article.article_available_qty)}
+                              {Number.isFinite(available)
+                                ? formatArticleQuantity(available)
+                                : formatArticleQuantity(article.article_available_qty)}
                             </AtomBadge>
                           </TableCell>
                           <TableCell className="text-right">
@@ -999,6 +1052,39 @@ export function CaissePage() {
             <CardDescription>{cart.length} article(s)</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            <div className="grid gap-2">
+              <label className="text-xs font-medium">Client</label>
+              <Select value={selectedClient} onValueChange={setSelectedClient}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Client (optionnel)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Aucun</SelectItem>
+                  {clients.map((c) => (
+                    <SelectItem key={c.client_id} value={c.client_id}>
+                      {c.client_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid gap-2">
+              <label className="text-xs font-medium">Dépôt</label>
+              <Select value={selectedDepot} onValueChange={setSelectedDepot}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Dépôt" />
+                </SelectTrigger>
+                <SelectContent>
+                  {depots.map((d) => (
+                    <SelectItem key={d.depot_id} value={d.depot_id}>
+                      {d.depot_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="flex flex-col gap-2">
               {cart.map((l) => (
                 <div key={l.article.article_id} className="flex items-center gap-2 text-sm">
@@ -1039,39 +1125,6 @@ export function CaissePage() {
                 <span>Total TTC</span>
                 <span>{money(totalTtc)}</span>
               </div>
-            </div>
-
-            <div className="grid gap-2">
-              <label className="text-xs font-medium">Client</label>
-              <Select value={selectedClient} onValueChange={setSelectedClient}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Client (optionnel)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">Aucun</SelectItem>
-                  {clients.map((c) => (
-                    <SelectItem key={c.client_id} value={c.client_id}>
-                      {c.client_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid gap-2">
-              <label className="text-xs font-medium">Dépôt</label>
-              <Select value={selectedDepot} onValueChange={setSelectedDepot}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Dépôt" />
-                </SelectTrigger>
-                <SelectContent>
-                  {depots.map((d) => (
-                    <SelectItem key={d.depot_id} value={d.depot_id}>
-                      {d.depot_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
 
             <div className="grid gap-2">
@@ -1127,7 +1180,7 @@ export function CaissePage() {
           open={confirmCloseOpen}
           onOpenChange={setConfirmCloseOpen}
           title="Fermer la caisse ?"
-          description={`Session ${session.session_code} · théorique espèces ${money(session.montant_theorique_especes)}. Saisissez le montant compté (fond inclus).`}
+          description={`Session ${session.session_code} · théorique espèces ${money(session.montant_theorique_especes)}. Saisissez le total réellement présent dans le tiroir. Le fond d'ouverture est déjà enregistré et ne doit pas être saisi séparément.`}
           confirmLabel="Fermer la caisse"
           destructive
           confirmDisabled={parseAmount(montantCompte) === null}
@@ -1136,7 +1189,7 @@ export function CaissePage() {
           <div className="grid gap-3">
             <div className="grid gap-1.5">
               <label htmlFor="caisseCloseAmount" className="text-sm font-medium">
-                Montant compté (Ariary, fond inclus)
+                Total des espèces présentes dans le tiroir (Ariary)
               </label>
               <input
                 id="caisseCloseAmount"
@@ -1145,7 +1198,7 @@ export function CaissePage() {
                 step="0.01"
                 value={montantCompte}
                 onChange={(event) => setMontantCompte(event.target.value)}
-                placeholder={money(session.montant_theorique_especes ?? session.total_encaisse)}
+                placeholder={money(session.montant_theorique_especes ?? session.fond_ouverture)}
                 className="rounded-md border px-3 py-2 text-sm"
               />
             </div>

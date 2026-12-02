@@ -179,7 +179,7 @@ Réponse `200` : liste des IDs de sessions actives de l'utilisateur.
 
 Body : `{ "session_id": "<uuid>" }` (session courante, reçue au login) → `{ "data": { "open_cash_session": null }, "message": "Déconnexion réussie" }`. Toujours `200`, même si la session était déjà inactive. Seule une session appartenant à l'utilisateur du token est révoquée (voir 4.6).
 
-**Caisse encore ouverte (caissier, 2026-11-27)** : `data.open_cash_session` = `{ session_id, session_code, business_date, opened_at }` et message « Déconnexion réussie — caisse encore ouverte ». La déconnexion est faite quand même ; le front propose alors de fermer la caisse (`POST /caisses/fermeture`, voir `docs/caisses/integration.md`). ⚠️ Contrat : `data` n'est plus `null`.
+**Caisse encore ouverte (caissier, 2026-11-27)** : `data.open_cash_session` = `{ session_id, session_code, business_date, opened_at }` et message « Déconnexion réussie — caisse encore ouverte ». La déconnexion laisse la caisse ouverte et le front ne propose pas de la clôturer. À la reconnexion, le caissier retrouve sa session ouverte. ⚠️ Contrat : `data` n'est plus `null`.
 
 ### 4.6 POST `/auth/logout-session` (auth, tout rôle)
 
