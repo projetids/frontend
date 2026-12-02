@@ -201,7 +201,9 @@ export function ArticleFamiliesPage() {
     }
 
     const payload = {
-      article_families_name: form.values.article_families_name.trim(),
+      article_families_name: form.values.article_families_name
+        .trim()
+        .toUpperCase(),
     }
 
     setSaving(true)

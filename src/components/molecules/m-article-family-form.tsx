@@ -64,7 +64,9 @@ export function MArticleFamilyForm({
           value={values.article_families_name}
           error={errors.article_families_name}
           onChange={(event) =>
-            onChange({ article_families_name: event.target.value })
+            onChange({
+              article_families_name: event.target.value.toUpperCase(),
+            })
           }
           autoComplete="off"
           disabled={submitting}
