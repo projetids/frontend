@@ -45,8 +45,7 @@ export function TAuthenticatedLayout() {
     }
   }
 
-  // L'accueil caissier est un menu dédié : il ne doit pas être encombré par
-  // les entrées du back office et du compte présentes dans la barre latérale.
+  // Le caissier garde son écran d'accueil dédié, sans les entrées du back office.
   if (user?.role === "cashier" && location.pathname === "/") {
     return <Outlet />
   }

@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider } from "react-router-dom"
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom"
 import {
   ArticleFamiliesPage,
   ArticlesPage,
@@ -8,7 +8,6 @@ import {
   PointOfSalesPage,
   PalettesPage,
   DepotsPage,
-  HomePage,
   ProfilePage,
   SuppliersPage,
   UserPermissionsPage,
@@ -20,6 +19,7 @@ import {
   TransfertsPage,
   InventairesPage,
   VentesPage,
+  HomePage,
 } from "@/pages"
 import Login from "@/components/shadcn-studio/blocks/login-page-01/login-page-01"
 import Register from "@/components/shadcn-studio/blocks/register-page-01/register-page-01"
@@ -27,6 +27,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from "@/pages"
 import { TAuthenticatedLayout } from "@/components/templates"
 import { ProtectedRoute } from "./protected-route"
 import type { ApiRole } from "@/types/api"
+import { useAuth } from "@/context/auth-context"
 
 export type AppRole = ApiRole
 
@@ -46,6 +47,12 @@ const allRoles: AppRole[] = ["superadmin", "admin", "cashier"]
 const managementRoles: AppRole[] = ["superadmin", "admin"]
 const adminOnlyRoles: AppRole[] = ["admin"]
 
+function AppHomeRoute() {
+  const { user } = useAuth()
+  if (user?.role === "cashier") return <HomePage />
+  return <Navigate to="/dashboard" replace />
+}
+
 export const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
   { path: "/register", element: <Register /> },
@@ -57,7 +64,7 @@ export const router = createBrowserRouter([
       {
         element: <TAuthenticatedLayout />,
         children: [
-          { path: "/", element: <HomePage />, handle: { roles: allRoles } },
+          { path: "/", element: <AppHomeRoute />, handle: { roles: allRoles } },
           {
             path: "/dashboard",
             element: <StatsPage />,

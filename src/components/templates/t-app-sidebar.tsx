@@ -18,11 +18,10 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar"
 
-// Coquille applicative pour les pages authentifiées : barre latérale de
-// navigation, en-tête avec déclencheur responsive, contenu et pied de page.
-// Inspirée du bloc shadcn « dashboard-sidebar-01 », adaptée au design IDS.
+// Coquille applicative des pages authentifiées : navigation, en-tête et contenu.
 
 export type TAppSidebarItem = {
   label: string
@@ -59,7 +58,17 @@ function initials(name: string): string {
     .join("")
 }
 
-export function TAppSidebar({
+export function TAppSidebar(props: TAppSidebarProps) {
+  return (
+    <div className="flex min-h-dvh w-full">
+      <SidebarProvider>
+        <TAppSidebarContent {...props} />
+      </SidebarProvider>
+    </div>
+  )
+}
+
+function TAppSidebarContent({
   brand,
   groups,
   children,
@@ -68,6 +77,16 @@ export function TAppSidebar({
   onLogout,
 }: TAppSidebarProps) {
   const { pathname } = useLocation()
+  const { isMobile, setOpenMobile } = useSidebar()
+
+  function closeMobileSidebar() {
+    if (isMobile) setOpenMobile(false)
+  }
+
+  function isActive(href: string): boolean {
+    if (href === "/dashboard") return pathname === "/dashboard"
+    return href === pathname
+  }
 
   const userSummary = user ? (
     <>
@@ -81,109 +100,114 @@ export function TAppSidebar({
     </>
   ) : null
 
-  function isActive(href: string): boolean {
-    if (href === "/dashboard")
-      return pathname === "/" || pathname === "/dashboard"
-    return href === pathname
-  }
-
   return (
-    <div className="flex min-h-dvh w-full">
-      <SidebarProvider>
-        <Sidebar>
-          <SidebarHeader>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton size="lg" asChild>
-                  <Link to="/dashboard">
-                    <AtomIcon name="layers" className="size-5 text-primary" />
-                    <span className="font-medium">{brand}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarHeader>
-
-          <SidebarContent>
-            {groups.map((group, index) => (
-              <SidebarGroup key={group.label ?? `group-${index}`}>
-                {group.label ? (
-                  <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-                ) : null}
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {group.items.map((item) => {
-                      const Icon = item.icon
-                      const content = (
-                        <>
-                          <Icon />
-                          <span>{item.label}</span>
-                        </>
-                      )
-
-                      return (
-                        <SidebarMenuItem key={item.label}>
-                          <SidebarMenuButton
-                            asChild
-                            isActive={isActive(item.href)}
-                          >
-                            {item.href.startsWith("/") ? (
-                              <Link to={item.href}>{content}</Link>
-                            ) : (
-                              <a href={item.href}>{content}</a>
-                            )}
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      )
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            ))}
-          </SidebarContent>
-
-          {user || onLogout ? (
-            <SidebarFooter>
-              {user?.href ? (
-                <Link
-                  to={user.href}
-                  className="flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                >
-                  {userSummary}
+    <>
+      <Sidebar>
+        <SidebarHeader className="border-b border-sidebar-border px-4 py-3">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" asChild>
+                <Link to="/" onClick={closeMobileSidebar}>
+                  <AtomIcon name="layers" className="size-5 text-primary" />
+                  <span className="font-medium">{brand}</span>
                 </Link>
-              ) : user ? (
-                <div className="flex items-center gap-2 px-2 py-1.5">
-                  {userSummary}
-                </div>
-              ) : null}
-              {onLogout ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full justify-start gap-2"
-                  onClick={onLogout}
-                >
-                  <LogOutIcon className="size-4" />
-                  Déconnexion
-                </Button>
-              ) : null}
-            </SidebarFooter>
-          ) : null}
-        </Sidebar>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
 
-        <div className="flex flex-1 flex-col">
-          <header className="sticky top-0 z-50 flex h-13.75 items-center justify-between gap-6 border-b bg-card px-4 py-2 sm:px-6">
-            <SidebarTrigger className="[&_svg]:size-5!" />
-            <MThemeToggle />
-          </header>
-          <main className="size-full flex-1 px-4 py-6 sm:px-6">{children}</main>
-          {footer ? (
-            <footer className="h-10 border-t bg-card px-4 text-sm text-muted-foreground sm:px-6">
-              <div className="flex h-full items-center">{footer}</div>
-            </footer>
-          ) : null}
-        </div>
-      </SidebarProvider>
-    </div>
+        <SidebarContent className="gap-1 px-2 py-3">
+          {groups.map((group, index) => (
+            <SidebarGroup
+              className="px-2 py-1.5"
+              key={group.label ?? `group-${index}`}
+            >
+              {group.label ? (
+                <SidebarGroupLabel className="px-2 text-[0.7rem] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {group.label}
+                </SidebarGroupLabel>
+              ) : null}
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-1">
+                  {group.items.map((item) => {
+                    const Icon = item.icon
+                    const content = (
+                      <>
+                        <Icon />
+                        <span>{item.label}</span>
+                      </>
+                    )
+
+                    return (
+                      <SidebarMenuItem key={item.label}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={isActive(item.href)}
+                          className={isMobile ? "h-11" : undefined}
+                        >
+                          {item.href.startsWith("/") ? (
+                            <Link to={item.href} onClick={closeMobileSidebar}>
+                              {content}
+                            </Link>
+                          ) : (
+                            <a href={item.href} onClick={closeMobileSidebar}>
+                              {content}
+                            </a>
+                          )}
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
+        </SidebarContent>
+
+        {user || onLogout ? (
+          <SidebarFooter className="border-t border-sidebar-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {user?.href ? (
+              <Link
+                to={user.href}
+                onClick={closeMobileSidebar}
+                className="flex min-h-11 items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              >
+                {userSummary}
+              </Link>
+            ) : user ? (
+              <div className="flex items-center gap-2 px-2 py-1.5">
+                {userSummary}
+              </div>
+            ) : null}
+            {onLogout ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-10 w-full justify-start gap-2"
+                onClick={onLogout}
+              >
+                <LogOutIcon className="size-4" />
+                Déconnexion
+              </Button>
+            ) : null}
+          </SidebarFooter>
+        ) : null}
+      </Sidebar>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-40 flex h-13.75 items-center justify-between gap-4 border-b bg-card px-3 py-2 sm:px-6">
+          <SidebarTrigger className="shrink-0 [&_svg]:size-5!" />
+          <MThemeToggle />
+        </header>
+        <main className="min-w-0 flex-1 px-3 py-5 sm:px-6 sm:py-6">
+          {children}
+        </main>
+        {footer ? (
+          <footer className="min-h-10 border-t bg-card px-3 text-sm text-muted-foreground sm:px-6">
+            <div className="flex min-h-10 items-center">{footer}</div>
+          </footer>
+        ) : null}
+      </div>
+    </>
   )
 }
