@@ -470,7 +470,7 @@ export function ArticlesPage() {
     // `article_code` n'est jamais envoyé : il est généré par le serveur.
     const payload: CreateArticlePayload = {
       is_publish: values.is_publish,
-      article_name: values.article_name.trim(),
+      article_name: values.article_name.trim().toUpperCase(),
       article_unit: values.article_unit,
       article_families_id: Number(values.article_families_id),
       article_barcode: values.article_barcode.trim() || null,

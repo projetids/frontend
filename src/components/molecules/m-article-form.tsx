@@ -166,7 +166,9 @@ export function MArticleForm({
             value={values.article_name}
             error={errors.article_name}
             placeholder="Ex. Eau minérale 1L"
-            onChange={(event) => onChange({ article_name: event.target.value })}
+            onChange={(event) =>
+              onChange({ article_name: event.target.value.toUpperCase() })
+            }
             autoComplete="off"
             maxLength={255}
             disabled={submitting}
