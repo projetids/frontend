@@ -11,6 +11,7 @@ import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { MConfirmDialog, MPagination } from "@/components/molecules"
 import { OCaisseAdminPanel } from "@/components/organisms"
+import { OCashierDailyInvoices } from "@/components/organisms/o-cashier-daily-invoices"
 import {
   Card,
   CardContent,
@@ -71,6 +72,14 @@ import type {
 
 type CartLine = { article: ApiArticle; qty: number }
 
+const DEFAULT_ARTICLE_QUERY: ArticlesQuery = {
+  page: 1,
+  limit: 20,
+  is_publish: true,
+  sort_by: "article_name",
+  sort_order: "ASC",
+}
+
 const MODES: ApiModePaiement[] = [
   "ESPECES",
   "MOBILE_MONEY",
@@ -116,11 +125,7 @@ export function CaissePage() {
   // Paramètres envoyés à GET /articles. Publiés par défaut (comportement de
   // l'ancien /articles/select), tri par nom pour retrouver un article vite.
   const [articleQuery, setArticleQuery] = useState<ArticlesQuery>({
-    page: 1,
-    limit: 20,
-    is_publish: true,
-    sort_by: "article_name",
-    sort_order: "ASC",
+    ...DEFAULT_ARTICLE_QUERY,
   })
   const [searchInput, setSearchInput] = useState("")
   const [articleStatus, setArticleStatus] = useState<ArticleStatusFilter>("published")
@@ -144,6 +149,7 @@ export function CaissePage() {
     facture_id?: string | null
   } | null>(null)
   const [facturationLoading, setFacturationLoading] = useState(false)
+  const [dailyInvoicesRefreshToken, setDailyInvoicesRefreshToken] = useState(0)
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false)
   const [confirmOpenRegister, setConfirmOpenRegister] = useState(false)
@@ -535,10 +541,7 @@ export function CaissePage() {
       if (canPrintTicket) await printTicket(vente.vente_id)
       setCart([])
       setMontantEncaisse("")
-      // La vente a décrémenté le stock : recharge la page courante du catalogue.
-      // On renouvelle l'objet de requête (mêmes filtres) plutôt que d'ajouter
-      // une dépendance à l'effet, ce qui garde la liste de dépendances stable.
-      setArticleQuery((previous) => ({ ...previous }))
+      resetSalesCatalog()
       if (isCashier) await reloadSession()
     } catch (err) {
       toast.error("Vente impossible", {
@@ -548,6 +551,13 @@ export function CaissePage() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  function resetSalesCatalog() {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+    setSearchInput("")
+    setArticleStatus("published")
+    setArticleQuery({ ...DEFAULT_ARTICLE_QUERY })
   }
 
   /**
@@ -588,6 +598,8 @@ export function CaissePage() {
       setLastVente((previous) =>
         previous ? { ...previous, facture_id: facture.facture_id } : null
       )
+      setDailyInvoicesRefreshToken((previous) => previous + 1)
+      resetSalesCatalog()
       toast.success(`Facture ${facture.facture_code} créée`)
       await venteService.downloadFactureVentePdf(facture)
     } catch (err) {
@@ -663,6 +675,10 @@ export function CaissePage() {
           </CardContent>
         </Card>
 
+        {canInvoice ? (
+          <OCashierDailyInvoices key={dailyInvoicesRefreshToken} />
+        ) : null}
+
         <MConfirmDialog
           open={confirmOpenRegister}
           onOpenChange={setConfirmOpenRegister}
@@ -729,6 +745,10 @@ export function CaissePage() {
           </CardContent>
         </Card>
 
+        {canInvoice ? (
+          <OCashierDailyInvoices key={dailyInvoicesRefreshToken} />
+        ) : null}
+
         <MConfirmDialog
           open={confirmCloseOpen}
           onOpenChange={setConfirmCloseOpen}
@@ -786,6 +806,10 @@ export function CaissePage() {
           ) : null}
         </div>
       </header>
+
+      {isCashier && canInvoice ? (
+        <OCashierDailyInvoices key={dailyInvoicesRefreshToken} />
+      ) : null}
 
       {session && !isCashier ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
