@@ -1,4 +1,4 @@
-# Articles — Intégration API
+# Articles - Intégration API
 
 Base URL : `/api/v1` (préfixe global). Réponses enveloppe IDS (`ok/fail/paginated`, `signature: "IDS"`). Auth : Bearer JWT (`JwtAuthGuard` + `RolesGuard`).
 
@@ -100,7 +100,7 @@ Pour n'afficher que les valeurs par défaut au chargement du formulaire, utilise
 - Migration : `src/database/migrations/1760700000000-CreateArticles.ts`
 - Exemple d'import : `docs/articles/exemple-import-articles.xlsx`
 
-## Import Excel — `POST /api/v1/articles/import`
+## Import Excel - `POST /api/v1/articles/import`
 
 Rôles `ADMIN`, `SUPERADMIN`. `multipart/form-data` :
 

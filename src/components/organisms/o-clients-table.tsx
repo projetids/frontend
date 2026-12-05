@@ -97,7 +97,7 @@ export function OClientsTable({
                   </span>
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
-                  {client.client_telephone?.trim() || "—"}
+                  {client.client_telephone?.trim() || "-"}
                 </TableCell>
                 <TableCell>
                   {client.client_matricule?.trim() ? (
@@ -105,14 +105,14 @@ export function OClientsTable({
                       {client.client_matricule}
                     </AtomBadge>
                   ) : (
-                    "—"
+                    "-"
                   )}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
-                  {client.client_corps?.trim() || "—"}
+                  {client.client_corps?.trim() || "-"}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
-                  {client.client_grade?.trim() || "—"}
+                  {client.client_grade?.trim() || "-"}
                 </TableCell>
                 {showPointOfSale ? (
                   <TableCell>

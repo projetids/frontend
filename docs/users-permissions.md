@@ -1,4 +1,4 @@
-# Guide d'intégration Frontend — Permissions utilisateur POS (catalogue dynamique) (IDS API)
+# Guide d'intégration Frontend - Permissions utilisateur POS (catalogue dynamique) (IDS API)
 
 > Module `user-permissions`. Flags POS/caisse **par utilisateur** (EAV) + **catalogue de permissions CRUD** (DB, dynamique). Attributs JSON/DB en **anglais, snake_case**. Enveloppe IDS `{ data, message, status, error, meta?, signature: "IDS" }`.
 
@@ -45,24 +45,24 @@
 | `GET` | `/users/:id/permissions` | `SUPERADMIN, ADMIN` | Flags effectifs d’un utilisateur cible |
 | `PUT` | `/users/:id/permissions` | `SUPERADMIN, ADMIN` | Merge partiel des flags (retourne flags effectifs complets) |
 
-### 3.1 GET `/permissions/catalog` — `200`
+### 3.1 GET `/permissions/catalog` - `200`
 ```json
 { "data": [{ "code":"A01","label_fr":"Impression du ticket commande","reserved":false,"default_enabled":false,"is_active":true,"created_at":"...","updated_at":"..." }], "message":"Catalogue des permissions", "status":200, "error":null, "signature":"IDS" }
 ```
 
-### 3.2 POST `/permissions/catalog` — `201` (SUPERADMIN)
+### 3.2 POST `/permissions/catalog` - `201` (SUPERADMIN)
 ```json
 { "code": "A61", "label_fr": "Autoriser remise exceptionnelle", "reserved": false, "default_enabled": false }
 ```
 → crée l’entrée et **matérialise** un flag `default_enabled` pour tous les utilisateurs existants (idempotent). `409 CONFLICT` si code existe, `400` si code invalide.
 
-### 3.3 PATCH `/permissions/catalog/:code` — `200` (SUPERADMIN)
+### 3.3 PATCH `/permissions/catalog/:code` - `200` (SUPERADMIN)
 Body partiel : `{"label_fr":"...", "reserved":false, "default_enabled":false, "is_active":true}`.
 
-### 3.4 DELETE `/permissions/catalog/:code` — `200` (SUPERADMIN)
+### 3.4 DELETE `/permissions/catalog/:code` - `200` (SUPERADMIN)
 Supprime l’entrée catalogue **et** les `user_permission_flags` du code. `404` si absent.
 
-### 3.5 GET `/auth/profile/permissions` — `200`
+### 3.5 GET `/auth/profile/permissions` - `200`
 ```json
 { "data": { "user_id": "<uuid>", "flags": { "A01": false, "A61": true, "...": false } }, "message":"Permissions récupérées", "status":200, "error":null, "signature":"IDS" }
 ```
@@ -96,7 +96,7 @@ Codes inconnus (hors catalogue) ou valeurs non booléennes → `400`. Réponse `
 
 ## 6. Enforcement (aligné sur le frontend, 2026-11-30)
 
-L'API applique les **mêmes codes que le frontend** (document « Catalogue des permissions — Frontend IDS » du 2026-11-30). Le front masque les écrans et les boutons, et l'API refuse l'action si le droit manque : le front n'est plus la seule barrière.
+L'API applique les **mêmes codes que le frontend** (document « Catalogue des permissions - Frontend IDS » du 2026-11-30). Le front masque les écrans et les boutons, et l'API refuse l'action si le droit manque : le front n'est plus la seule barrière.
 
 **Mécanisme :**
 - **Route** : `@RequirePermission(P.X, …)` exige **tous** les codes. `@RequireAnyPermission(P.X, P.Y)` en exige **au moins un**.
@@ -176,7 +176,7 @@ Avec `@RequireAnyPermission`, le message devient `Permission requise : A05 ou A2
 
 - **Contrôle d’accès** : JWT + rôles ; CRUD catalogue **SUPERADMIN only** ; gestion flags ADMIN scopée PO.
 - **Validation stricte** : code format/longueur/unique, booléens, merge strict, `ParseUUIDPipe`.
-- **Traçabilité (minimisation)** : `logger.warn` — création/MAJ/suppression catalogue (actor, code) ; merge flags (actor, target, **codes modifiés uniquement**). Aucun corps/secret/PII sensible, aucun dump complet. `AuditInterceptor` global inchangé.
+- **Traçabilité (minimisation)** : `logger.warn` - création/MAJ/suppression catalogue (actor, code) ; merge flags (actor, target, **codes modifiés uniquement**). Aucun corps/secret/PII sensible, aucun dump complet. `AuditInterceptor` global inchangé.
 - **RGPD** : minimisation (flags d’habilitation fonctionnels), pas de PII sensible ajoutée ; rétention logs selon politique.
 - **NC** : `reserved` informatif/éditable (confirmé). Suppression catalogue supprime les flags associés (intégrité).
 ## Transaction / atomicité

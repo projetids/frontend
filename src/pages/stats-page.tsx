@@ -223,7 +223,7 @@ export function StatsPage() {
           <CardHeader>
             <CardTitle>Tableau de bord superadmin</CardTitle>
             <CardDescription>
-              Synthèse plateforme — {superadmin.period.date_from} →{" "}
+              Synthèse plateforme - {superadmin.period.date_from} →{" "}
               {superadmin.period.date_to}
             </CardDescription>
           </CardHeader>
@@ -350,7 +350,7 @@ export function StatsPage() {
 
       {dashboard ? (
         <p className="text-muted-foreground text-sm">
-          Période&nbsp;: {formatArticleDate(dashboard.period.date_from ?? undefined)} —{" "}
+          Période&nbsp;: {formatArticleDate(dashboard.period.date_from ?? undefined)} -{" "}
           {formatArticleDate(dashboard.period.date_to ?? undefined)}
         </p>
       ) : null}

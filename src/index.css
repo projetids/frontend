@@ -80,7 +80,7 @@
     @apply font-sans;
   }
 
-  /* ————————————————— Curseurs —————————————————
+  /* ----------------- Curseurs -----------------
      Tous les éléments réellement interactifs (liens, boutons, options,
      onglets, déclencheurs Radix…) affichent une main, y compris ceux rendus
      par des bibliothèques qui imposent `cursor-default`. */
@@ -110,7 +110,7 @@
     cursor: not-allowed;
   }
 
-  /* ————————————————— Barres de défilement —————————————————
+  /* ----------------- Barres de défilement -----------------
      Même langage visuel que les surfaces : piste transparente,
      pouce arrondi discret qui s'accentue au survol. */
 

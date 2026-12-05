@@ -115,7 +115,7 @@ export function OInventairesTable({
                     className="block truncate text-sm text-muted-foreground"
                     title={inventaire.commentaire ?? undefined}
                   >
-                    {inventaire.commentaire?.trim() || "—"}
+                    {inventaire.commentaire?.trim() || "-"}
                   </span>
                 </TableCell>
                 {showPointOfSale ? (

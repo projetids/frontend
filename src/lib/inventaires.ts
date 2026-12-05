@@ -28,7 +28,7 @@ export const INVENTAIRE_STATUS_OPTIONS = (
 
 /** Libellé d'un statut d'inventaire (repli sur la valeur brute). */
 export function inventaireStatusLabel(status?: string): string {
-  if (!status) return "—"
+  if (!status) return "-"
   return INVENTAIRE_STATUS_LABELS[status as ApiInventaireStatus] ?? status
 }
 
@@ -47,7 +47,7 @@ export function inventaireStatusBadgeVariant(
   }
 }
 
-/** Quantité lisible (jusqu'à 3 décimales), « — » si absente ou invalide. */
+/** Quantité lisible (jusqu'à 3 décimales), « - » si absente ou invalide. */
 export function formatInventaireQuantity(
   value?: string | number | null
 ): string {
@@ -62,7 +62,7 @@ export function formatInventaireGap(value?: string | number | null): string {
   return formatSignedStockQuantity(value)
 }
 
-/** Date et heure françaises, « — » si la valeur est absente ou invalide. */
+/** Date et heure françaises, « - » si la valeur est absente ou invalide. */
 export function formatInventaireDateTime(value?: string | null): string {
   return formatStockDateTime(value ?? undefined)
 }

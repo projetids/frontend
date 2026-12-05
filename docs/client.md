@@ -1,4 +1,4 @@
-# Clients — Intégration API
+# Clients - Intégration API
 
 Base URL : `/api/v1` (préfixe global). Réponses enveloppe IDS (`ok/fail/paginated`, `signature: "IDS"`). Auth : Bearer JWT (`JwtAuthGuard` + `RolesGuard`).
 

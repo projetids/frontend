@@ -19,7 +19,7 @@ export function roleLabel(role: string): string {
 }
 
 export function statusLabel(status?: string): string {
-  if (!status) return "—"
+  if (!status) return "-"
   return STATUS_LABELS[status as ApiUserStatus] ?? status
 }
 

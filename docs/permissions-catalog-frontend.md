@@ -1,4 +1,4 @@
-# Catalogue des permissions — Frontend IDS
+# Catalogue des permissions - Frontend IDS
 
 > Document destiné à l'équipe backend. Recense l'intégralité des permissions du catalogue API (`A01` → `A60`), leur gestion au niveau API et leur exploitation réelle dans le frontend.
 
@@ -14,8 +14,8 @@ Le frontend IDS consomme un catalogue dynamique de permissions POS/caisse expos�
 
 Deux niveaux de gestion coexistent :
 
-1. **Niveau API** — le catalogue (`/permissions/catalog`) est la source de vérité. L'API expose la création, la modification, la suppression d'entrées de catalogue ainsi que l'assignation des flags à un utilisateur (`/users/:id/permissions`). L'API doit valider les codes connus, fusionner partiellement et rejeter les codes inconnus.
-2. **Niveau frontend** — une page d'administration (`/user-permissions`) permet au superadmin/admin de gérer le catalogue et d'assigner les flags. Le frontend applique ensuite un sous-ensemble de ces flags pour gater la navigation, les routes et les boutons. Les permissions non référencées dans le code frontend sont assignables mais n'ont **aucun effet UI** dans cette version.
+1. **Niveau API** - le catalogue (`/permissions/catalog`) est la source de vérité. L'API expose la création, la modification, la suppression d'entrées de catalogue ainsi que l'assignation des flags à un utilisateur (`/users/:id/permissions`). L'API doit valider les codes connus, fusionner partiellement et rejeter les codes inconnus.
+2. **Niveau frontend** - une page d'administration (`/user-permissions`) permet au superadmin/admin de gérer le catalogue et d'assigner les flags. Le frontend applique ensuite un sous-ensemble de ces flags pour gater la navigation, les routes et les boutons. Les permissions non référencées dans le code frontend sont assignables mais n'ont **aucun effet UI** dans cette version.
 
 ### Totaux
 
@@ -44,7 +44,7 @@ Deux niveaux de gestion coexistent :
 ### Règles de validation attendues côté API
 
 - Le `code` est immuable après création.
-- `PUT /users/:id/permissions` : **merge partiel strict** — seuls les codes présents dans le catalogue sont acceptés ; les codes inconnus doivent être rejetés.
+- `PUT /users/:id/permissions` : **merge partiel strict** - seuls les codes présents dans le catalogue sont acceptés ; les codes inconnus doivent être rejetés.
 - `DELETE /permissions/catalog/:code` : doit purger le flag correspondant chez tous les utilisateurs.
 - `reserved = true` : les entrées réservées sont créées par défaut et ne devraient pas être supprimables par l'admin (à confirmer avec le backend).
 - `default_enabled` : valeur appliquée à la création d'un nouvel utilisateur pour cette permission (à confirmer).
@@ -86,31 +86,31 @@ Ces 18 codes sont réellement consommés par le frontend pour conditionner l'aff
 
 | Code | Libellé (API) | Réservé | Défaut | Usage frontend (fichier) |
 |------|---------------|---------|--------|--------------------------|
-| A01 | Impression du ticket commande | non | oui | Impression ticket commande — `caisse-page.tsx`, `ventes-page.tsx` (`canPrintTicket`) |
-| A05 | Gestion des stocks | non | non | Accès modules Stocks/Inventaires/Transferts + gestion stock — `navigation.ts`, `router/index.tsx`, `stocks-page.tsx` (`canManageStock`) |
-| A06 | Bouton <Annulation> activé | non | non | Annulation de vente — `ventes-page.tsx` (`canAnnulerVente`) |
-| A08 | Bouton <Supprimer> activé | non | non | Boutons Supprimer — tables (`o-*-table.tsx`), pages (`canDelete`) |
-| A09 | Gestion de compte client | non | non | Accès module Clients — `navigation.ts`, `router/index.tsx`, `clients-page.tsx` |
-| A10 | Saisie de la monnaie du client | non | non | Saisie monnaie client — `caisse-page.tsx`, `ventes-page.tsx` (`canInputAmount`) |
-| A11 | Saisie des ventes | non | non | Création de vente — `ventes-page.tsx` (`canCreateSales`) |
-| A13 | Paiement via Mobile activé | non | non | Mode paiement Mobile — `caisse-page.tsx`, `ventes-page.tsx` |
-| A14 | Paiement par chèque activé | non | non | Mode paiement Chèque — `caisse-page.tsx`, `ventes-page.tsx` |
-| A15 | Paiement en devises activé | non | non | Mode paiement Devises — `caisse-page.tsx`, `ventes-page.tsx` |
-| A16 | Paiement en compte activé | non | non | Mode paiement Compte — `caisse-page.tsx`, `ventes-page.tsx` |
-| A17 | Paiement VISA activé | non | non | Mode paiement VISA — `caisse-page.tsx`, `ventes-page.tsx` |
-| A24 | Activation appro. interne | non | non | Accès module Achats — `navigation.ts`, `router/index.tsx` |
-| A25 | Visualisation situation stock | non | non | Visualisation situation stock (avec A05) — `navigation.ts`, `router/index.tsx` |
-| A31 | NC | **oui** | **oui** | Annulation réservée aux admins disposant de A40 + A31 — `caisse-page.tsx`, `ventes-page.tsx` |
-| A33 | Importation des données | non | non | Import/séparation Articles.xls — `navigation.ts`, `router/index.tsx`, tables (`canImport`) |
-| A40 | NC | **oui** | **oui** | Ventes/caisse : impression autorisée par l'API, facture — `caisse-page.tsx`, `ventes-page.tsx` (`canInvoice`, `canDownloadInvoice`) |
-| A42 | Vente avec stock négatif | non | non | Autorisation vente avec stock négatif — `caisse-page.tsx` (`allowNegativeStock`) |
+| A01 | Impression du ticket commande | non | oui | Impression ticket commande - `caisse-page.tsx`, `ventes-page.tsx` (`canPrintTicket`) |
+| A05 | Gestion des stocks | non | non | Accès modules Stocks/Inventaires/Transferts + gestion stock - `navigation.ts`, `router/index.tsx`, `stocks-page.tsx` (`canManageStock`) |
+| A06 | Bouton <Annulation> activé | non | non | Annulation de vente - `ventes-page.tsx` (`canAnnulerVente`) |
+| A08 | Bouton <Supprimer> activé | non | non | Boutons Supprimer - tables (`o-*-table.tsx`), pages (`canDelete`) |
+| A09 | Gestion de compte client | non | non | Accès module Clients - `navigation.ts`, `router/index.tsx`, `clients-page.tsx` |
+| A10 | Saisie de la monnaie du client | non | non | Saisie monnaie client - `caisse-page.tsx`, `ventes-page.tsx` (`canInputAmount`) |
+| A11 | Saisie des ventes | non | non | Création de vente - `ventes-page.tsx` (`canCreateSales`) |
+| A13 | Paiement via Mobile activé | non | non | Mode paiement Mobile - `caisse-page.tsx`, `ventes-page.tsx` |
+| A14 | Paiement par chèque activé | non | non | Mode paiement Chèque - `caisse-page.tsx`, `ventes-page.tsx` |
+| A15 | Paiement en devises activé | non | non | Mode paiement Devises - `caisse-page.tsx`, `ventes-page.tsx` |
+| A16 | Paiement en compte activé | non | non | Mode paiement Compte - `caisse-page.tsx`, `ventes-page.tsx` |
+| A17 | Paiement VISA activé | non | non | Mode paiement VISA - `caisse-page.tsx`, `ventes-page.tsx` |
+| A24 | Activation appro. interne | non | non | Accès module Achats - `navigation.ts`, `router/index.tsx` |
+| A25 | Visualisation situation stock | non | non | Visualisation situation stock (avec A05) - `navigation.ts`, `router/index.tsx` |
+| A31 | NC | **oui** | **oui** | Annulation réservée aux admins disposant de A40 + A31 - `caisse-page.tsx`, `ventes-page.tsx` |
+| A33 | Importation des données | non | non | Import/séparation Articles.xls - `navigation.ts`, `router/index.tsx`, tables (`canImport`) |
+| A40 | NC | **oui** | **oui** | Ventes/caisse : impression autorisée par l'API, facture - `caisse-page.tsx`, `ventes-page.tsx` (`canInvoice`, `canDownloadInvoice`) |
+| A42 | Vente avec stock négatif | non | non | Autorisation vente avec stock négatif - `caisse-page.tsx` (`allowNegativeStock`) |
 
 ### Détail de l'enforcement frontend
 
 - **Navigation latérale** (`src/lib/navigation.ts`) : masque les entrées selon `roles` et `permissions` (au moins une permission requise).
 - **Garde de routes** (`src/router/protected-route.tsx`) : redirige vers `/profile` si l'utilisateur n'a aucune des permissions requises pour la route (`hasAnyPermission`).
 - **Niveau page** : `hasPermission(code)` / `hasAllPermissions([...])` pour activer/désactiver boutons (supprimer, importer, annuler, modes de paiement, saisie monnaie, impression, etc.).
-- **Caisse** : `missingPermissions = ["A40", "A31"]` — la caisse requiert A40 + A31 pour certaines actions ; `canPrintTicket = hasAllPermissions(["A40", "A01"])`.
+- **Caisse** : `missingPermissions = ["A40", "A31"]` - la caisse requiert A40 + A31 pour certaines actions ; `canPrintTicket = hasAllPermissions(["A40", "A01"])`.
 
 ---
 

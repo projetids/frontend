@@ -42,7 +42,7 @@ export type ApiRole = "superadmin" | "admin" | "cashier"
 /** Cycle de vie d'un compte : validation par le rôle supérieur. */
 export type ApiUserStatus = "pending" | "active" | "rejected"
 
-/** Utilisateur renvoyé par l'API — jamais de `user_password`. */
+/** Utilisateur renvoyé par l'API - jamais de `user_password`. */
 export type ApiUser = {
   user_id: string
   user_name: string
@@ -71,7 +71,7 @@ export type ApiUser = {
   permissions_bypass?: boolean
 }
 
-// ——— Payloads ———
+// --- Payloads ---
 
 export type RegisterPayload = {
   user_name: string
@@ -129,7 +129,7 @@ export type UsersQuery = {
 }
 
 /**
- * POST /auth/admins (superadmin) — crée un admin `pending` rattaché à un point
+ * POST /auth/admins (superadmin) - crée un admin `pending` rattaché à un point
  * de vente : soit existant (`point_of_sale_id`), soit créé à la volée
  * (`point_of_sale_nom`).
  */
@@ -149,7 +149,7 @@ export type ProfileUpdatePayload = {
   user_phone?: string
 }
 
-// ——— Fournisseurs (module /suppliers) ———
+// --- Fournisseurs (module /suppliers) ---
 
 /** Enum `suppliers_civility_enum` de l'API. */
 export const SUPPLIER_CIVILITIES = ["Mr", "Mme", "Mdlle"] as const
@@ -200,7 +200,7 @@ export type CreateSupplierPayload = {
 /** Le numéro est généré par le backend : il n'est jamais modifiable. */
 export type UpdateSupplierPayload = Partial<CreateSupplierPayload>
 
-// ——— Familles d'articles (module /article-families) ———
+// --- Familles d'articles (module /article-families) ---
 
 /** Famille d'articles renvoyée par l'API (colonnes préfixées). */
 export type ApiArticleFamily = {
@@ -225,7 +225,7 @@ export type CreateArticleFamilyPayload = {
 
 export type UpdateArticleFamilyPayload = Partial<CreateArticleFamilyPayload>
 
-// ——— Dépôts (module /depots) ———
+// --- Dépôts (module /depots) ---
 
 /**
  * Dépôt = lieu de stockage logistique rattaché à un point de vente. Le
@@ -280,7 +280,7 @@ export type CreateDepotPayload = {
 
 export type UpdateDepotPayload = Partial<CreateDepotPayload>
 
-// ——— Points de vente (module /point-of-sales) ———
+// --- Points de vente (module /point-of-sales) ---
 
 /** Point de vente renvoyé par l'API (le détail inclut les réglages ticket). */
 export type ApiPointOfSale = {
@@ -317,7 +317,7 @@ export type CreatePointOfSalePayload = {
 
 export type UpdatePointOfSalePayload = Partial<CreatePointOfSalePayload>
 
-// ——— Clients (module /clients) ———
+// --- Clients (module /clients) ---
 
 /** Client rattaché à un point de vente (scopé pour les admins). */
 export type ApiClient = {
@@ -366,7 +366,7 @@ export type CreateClientPayload = {
 
 export type UpdateClientPayload = Partial<CreateClientPayload>
 
-// ——— Articles (module /articles) ———
+// --- Articles (module /articles) ---
 
 /** Unité de vente d'un article (enum `article_unit_enum` côté API). */
 export type ApiArticleUnit =
@@ -547,7 +547,7 @@ export type UpdatePointOfSaleSettingsPayload = {
   ticket_footer?: string | null
 }
 
-// ——— Stock (module /stock) ———
+// --- Stock (module /stock) ---
 
 /** Enum `mouvement_stock_type_enum` de l'API. */
 export const MOUVEMENT_STOCK_TYPES = [
@@ -652,7 +652,7 @@ export type CreateStockBonResponse = {
   movements: ApiStockMovement[]
 }
 
-// ——— Achats (module /achats) ———
+// --- Achats (module /achats) ---
 
 /** Enum `commande_achat_status_enum` de l'API. */
 export const COMMANDE_ACHAT_STATUSES = [
@@ -687,15 +687,15 @@ export type ApiCommandeAchatLigne = {
   ligne_id: string
   commande_id: string
   article_id: string
-  /** numeric(12,3) — quantité commandée. */
+  /** numeric(12,3) - quantité commandée. */
   qty_ordered: string
-  /** numeric(12,3) — quantité déjà reçue. */
+  /** numeric(12,3) - quantité déjà reçue. */
   qty_received: string
-  /** numeric(12,2) — prix unitaire HT. */
+  /** numeric(12,2) - prix unitaire HT. */
   unit_price_ht: string
 }
 
-/** Bon de commande achat (BCA) — engagement fournisseur, sans impact stock. */
+/** Bon de commande achat (BCA) - engagement fournisseur, sans impact stock. */
 export type ApiCommandeAchat = {
   commande_id: string
   commande_code: string
@@ -712,20 +712,20 @@ export type ApiCommandeAchat = {
   lignes?: ApiCommandeAchatLigne[]
 }
 
-/** Ligne d'un bon de réception (BR) — chaque ligne génère une ENTRÉE stock. */
+/** Ligne d'un bon de réception (BR) - chaque ligne génère une ENTRÉE stock. */
 export type ApiBonReceptionLigne = {
   ligne_id: string
   reception_id: string
   article_id: string
   /** Ligne du bon de commande source (suivi des réceptions partielles). */
   commande_ligne_id?: string | null
-  /** numeric(12,3) — quantité reçue. */
+  /** numeric(12,3) - quantité reçue. */
   qty_received: string
-  /** numeric(12,2) — prix unitaire HT. */
+  /** numeric(12,2) - prix unitaire HT. */
   unit_price_ht: string
 }
 
-/** Bon de réception achat — alimente le stock du dépôt choisi. */
+/** Bon de réception achat - alimente le stock du dépôt choisi. */
 export type ApiBonReception = {
   reception_id: string
   reception_code: string
@@ -746,13 +746,13 @@ export type ApiFactureAchatLigne = {
   ligne_id: string
   facture_id: string
   article_id: string
-  /** numeric(12,3) — quantité facturée. */
+  /** numeric(12,3) - quantité facturée. */
   qty: string
-  /** numeric(12,2) — prix unitaire HT. */
+  /** numeric(12,2) - prix unitaire HT. */
   unit_price_ht: string
 }
 
-/** Facture d'achat (FAA) — rapprochement optionnel BC/BR. */
+/** Facture d'achat (FAA) - rapprochement optionnel BC/BR. */
 export type ApiFactureAchat = {
   facture_id: string
   facture_code: string
@@ -791,7 +791,7 @@ export type AchatsReportQuery = {
 }
 
 
-// ——— Transferts (module /transferts) ———
+// --- Transferts (module /transferts) ---
 
 export const TRANSFERT_STATUSES = ["VALIDE", "ANNULE"] as const
 export type ApiTransfertStatus = (typeof TRANSFERT_STATUSES)[number]
@@ -840,7 +840,7 @@ export type CreateTransfertPayload = {
   lines: CreateTransfertLinePayload[]
 }
 
-// ——— Inventaires (module /inventaires) ———
+// --- Inventaires (module /inventaires) ---
 
 
 export const INVENTAIRE_STATUSES = ["BROUILLON", "VALIDE", "ANNULE"] as const
@@ -953,7 +953,7 @@ export type ApiAchatReportRow = {
   total_ht: string | number
 }
 
-// ——— Permissions utilisateur (module /permissions) ———
+// --- Permissions utilisateur (module /permissions) ---
 
 /**
  * Entrée du catalogue dynamique `permission_catalog`. `code` est la clé
@@ -984,7 +984,7 @@ export type PermissionsCatalogQuery = {
   sort_order?: "ASC" | "DESC"
 }
 
-/** POST /permissions/catalog — `is_active` démarre à `true` côté API. */
+/** POST /permissions/catalog - `is_active` démarre à `true` côté API. */
 export type CreatePermissionPayload = {
   code: string
   label_fr: string
@@ -992,7 +992,7 @@ export type CreatePermissionPayload = {
   default_enabled?: boolean
 }
 
-/** PATCH /permissions/catalog/:code — le code est immuable. */
+/** PATCH /permissions/catalog/:code - le code est immuable. */
 export type UpdatePermissionPayload = Partial<{
   label_fr: string
   reserved: boolean
@@ -1000,12 +1000,12 @@ export type UpdatePermissionPayload = Partial<{
   is_active: boolean
 }>
 
-/** PUT /users/:id/permissions — merge partiel strict (codes connus uniquement). */
+/** PUT /users/:id/permissions - merge partiel strict (codes connus uniquement). */
 export type UpdateUserPermissionsPayload = {
   flags: Record<string, boolean>
 }
 
-// ——— Ventes (module /ventes) ———
+// --- Ventes (module /ventes) ---
 
 /** Enum `commande_vente_status_enum` de l'API. */
 export const COMMANDE_VENTE_STATUSES = [
@@ -1051,7 +1051,7 @@ export type ApiCommandeVenteLigne = {
   unit_price_ht: string
 }
 
-/** Bon de commande vente — engagement, sans impact stock. */
+/** Bon de commande vente - engagement, sans impact stock. */
 export type ApiCommandeVente = {
   commande_id: string
   commande_code: string
@@ -1078,7 +1078,7 @@ export type ApiBonLivraisonLigne = {
   unit_price_ht: string
 }
 
-/** Bon de livraison — SORTIE stock dépôt source. */
+/** Bon de livraison - SORTIE stock dépôt source. */
 export type ApiBonLivraison = {
   livraison_id: string
   livraison_code: string
@@ -1109,7 +1109,7 @@ export type ApiVenteComptantLigne = {
   montant_ttc: string
 }
 
-/** Vente au comptant — encaissement + SORTIE stock à validation. */
+/** Vente au comptant - encaissement + SORTIE stock à validation. */
 export type ApiVenteComptant = {
   vente_id: string
   vente_code: string
@@ -1241,7 +1241,7 @@ export type ApiFactureVenteLigne = {
 /** Format du PDF d'une facture (`?format=` sur GET /ventes/factures/:id/pdf). */
 export type FacturePdfFormat = "a4" | "ticket"
 
-/** Facture de vente (FAV) — numérotation par POS et par année. */
+/** Facture de vente (FAV) - numérotation par POS et par année. */
 export type ApiFactureVente = {
   facture_id: string
   facture_code: string
@@ -1378,7 +1378,7 @@ export type ApiVenteReportRow = {
   total_ht: string | number
 }
 
-// ——— Stats / tableau de bord (module /stats) ———
+// --- Stats / tableau de bord (module /stats) ---
 
 /** Filtres partagés par les endpoints `/stats/*`. */
 export type StatsQuery = {
@@ -1478,7 +1478,7 @@ export type ApiStatsUtilisateurs = {
   point_of_sale_id: string | null
 }
 
-// ——— Caisses (module /caisses) ———
+// --- Caisses (module /caisses) ---
 
 export const CAISSE_SESSION_STATUSES = ["OUVERTE", "FERMEE"] as const
 export type ApiCaisseSessionStatus = (typeof CAISSE_SESSION_STATUSES)[number]

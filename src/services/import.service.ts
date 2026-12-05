@@ -6,7 +6,7 @@ export type ImportResult = {
   entity: string
 }
 
-/** POST /import/:entity — import général depuis un fichier Excel. */
+/** POST /import/:entity - import général depuis un fichier Excel. */
 export async function importEntity(
   entity: string,
   file: File,

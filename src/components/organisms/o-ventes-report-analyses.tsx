@@ -50,7 +50,7 @@ function reportSkeleton(columns: number) {
 function parModeLabel(
   parMode?: Record<string, { nb_ventes: number; total_ttc: string }>
 ): string {
-  if (!parMode || Object.keys(parMode).length === 0) return "—"
+  if (!parMode || Object.keys(parMode).length === 0) return "-"
   return Object.entries(parMode)
     .map(
       ([mode, value]) =>
@@ -210,13 +210,13 @@ export function OVentesReportCaissiers({
                 <TableCell className="text-xs text-muted-foreground">
                   {caissier.annulations
                     ? `${caissier.annulations.nb} · ${formatVenteMoney(caissier.annulations.total_ttc)}`
-                    : "—"}
+                    : "-"}
                 </TableCell>
                 <TableCell className="max-w-72 text-xs text-muted-foreground">
                   <span className="block">
                     {caissier.caisses
                       ? `${caissier.caisses.nb_sessions} session(s), ${caissier.caisses.sessions_ouvertes} ouverte(s), écart ${formatVenteMoney(caissier.caisses.ecart_total)}`
-                      : "—"}
+                      : "-"}
                   </span>
                   <span className="block">{parModeLabel(caissier.par_mode)}</span>
                 </TableCell>

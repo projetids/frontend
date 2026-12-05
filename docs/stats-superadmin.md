@@ -1,4 +1,4 @@
-# Stats / Tableau de bord — Intégration API (IDS API)
+# Stats / Tableau de bord - Intégration API (IDS API)
 
 Base URL : `/api/v1` (préfixe global). Réponses enveloppe IDS (`ok/fail`, `signature: "IDS"`). Auth : Bearer JWT (`JwtAuthGuard` + `RolesGuard`). Tag Swagger : `Stats / Tableau de bord`. Contrôleur : `StatsController`, préfixe `/stats`.
 
@@ -7,7 +7,7 @@ Base URL : `/api/v1` (préfixe global). Réponses enveloppe IDS (`ok/fail`, `sig
 | Rôle | Accès |
 |---|---|
 | `SUPERADMIN` | global (tous les points de vente) ; peut filtrer par `point_of_sale_id` optionnel |
-| `ADMIN` | limité à son propre `point_of_sale_id` (du JWT) — `403` si aucun PO associé |
+| `ADMIN` | limité à son propre `point_of_sale_id` (du JWT) - `403` si aucun PO associé |
 | `CASHIER` | **aucun accès** au tableau de bord : tous les endpoints `/stats/*` → `403`. Effectif depuis le correctif `@Roles` du 2026-11-27 (avant, les `@Roles` de méthode n'étaient pas appliqués et le caissier recevait `200`). Le caissier suit ses ventes via `GET /caisses/session-courante`. |
 
 Le paramètre `point_of_sale_id` est ignoré (ou forcé à `null` = tous) pour un `SUPERADMIN` qui ne le précise pas ; pour un `ADMIN`, il est toujours forcé à son propre PO.
@@ -128,7 +128,7 @@ Réponse `200` :
 }
 ```
 
-## Tableau de bord superadmin — `GET /stats/superadmin` (2026-11-30)
+## Tableau de bord superadmin - `GET /stats/superadmin` (2026-11-30)
 
 **Accès :** rôle `SUPERADMIN` uniquement (`ADMIN` et `CASHIER` → `403`). C'est un seul appel en lecture seule, pour l'écran d'accueil du superadmin.
 
@@ -276,10 +276,10 @@ Depuis le 2026-11-28, les agrégats de ventes (`/stats/dashboard`, `/stats/vente
 ## Fichiers
 - `src/stats/superadmin-dashboard.service.ts`, `src/stats/dto/superadmin-dashboard.dto.ts` (tableau de bord superadmin) ; `src/users/connexion-utilisateur.entity.ts` + migration `1762900000000-SuiviConnexions` (suivi des connexions)
 
-- `src/stats/stats.controller.ts` — contrôleur, endpoints, décorateurs Swagger.
-- `src/stats/stats.service.ts` — service d’agrégation (SQL via QueryBuilder, scoping POS).
-- `src/stats/dto/stats-query.dto.ts` — DTO de requête (`date_from`, `date_to`, `point_of_sale_id`).
-- `src/stats/stats.module.ts` — module, câblé dans `src/app.module.ts`.
+- `src/stats/stats.controller.ts` - contrôleur, endpoints, décorateurs Swagger.
+- `src/stats/stats.service.ts` - service d’agrégation (SQL via QueryBuilder, scoping POS).
+- `src/stats/dto/stats-query.dto.ts` - DTO de requête (`date_from`, `date_to`, `point_of_sale_id`).
+- `src/stats/stats.module.ts` - module, câblé dans `src/app.module.ts`.
 
 ## Transaction / atomicité
 

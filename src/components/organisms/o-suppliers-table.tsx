@@ -99,15 +99,15 @@ export function OSuppliersTable({
                     {civilityLabel(supplier.suppliers_civility)}
                   </AtomBadge>
                 </TableCell>
-                <TableCell>{supplier.suppliers_contact_name || "—"}</TableCell>
+                <TableCell>{supplier.suppliers_contact_name || "-"}</TableCell>
                 <TableCell className="max-w-[16rem] truncate text-xs text-muted-foreground">
-                  {supplier.suppliers_address || "—"}
+                  {supplier.suppliers_address || "-"}
                 </TableCell>
                 <TableCell className="max-w-[16rem] truncate text-xs text-muted-foreground">
-                  {supplier.suppliers_telephone || "—"}
+                  {supplier.suppliers_telephone || "-"}
                 </TableCell>
                 <TableCell className="max-w-[16rem] truncate text-xs text-muted-foreground">
-                  {supplier.suppliers_email || "—"}
+                  {supplier.suppliers_email || "-"}
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground">
                   {formatSupplierDate(supplier.created_at)}

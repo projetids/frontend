@@ -17,7 +17,7 @@ import type {
 // `article_code` est généré par le serveur et immuable : il n'est jamais envoyé.
 // Un `409` ne survient que si le serveur ne parvient pas à générer un code unique.
 
-/** GET /articles (admin, superadmin) — liste paginée + filtres. */
+/** GET /articles (admin, superadmin) - liste paginée + filtres. */
 export async function listArticles(query: ArticlesQuery = {}) {
   const envelope = await apiRequest<ApiArticle[]>("/articles", { query })
   return {
@@ -31,14 +31,14 @@ export async function listArticles(query: ArticlesQuery = {}) {
   }
 }
 
-/** GET /articles/select — liste légère des articles publiés. */
+/** GET /articles/select - liste légère des articles publiés. */
 export async function listArticleOptions() {
   const envelope = await apiRequest<ApiArticleOption[]>("/articles/select")
   return { envelope, options: envelope.data }
 }
 
 /**
- * POST /articles/pricing/preview — calcule les prix sans écriture pour
+ * POST /articles/pricing/preview - calcule les prix sans écriture pour
  * pré-remplir le formulaire de création.
  */
 export async function previewArticlePricing(
@@ -51,7 +51,7 @@ export async function previewArticlePricing(
   return { envelope, preview: envelope.data, prices: envelope.data.prices }
 }
 
-/** GET /articles/:id — détail d'un article (404 hors périmètre PO). */
+/** GET /articles/:id - détail d'un article (404 hors périmètre PO). */
 export async function getArticle(article_id: string) {
   const envelope = await apiRequest<ApiArticle>(
     `/articles/${encodeURIComponent(article_id)}`
@@ -59,7 +59,7 @@ export async function getArticle(article_id: string) {
   return { envelope, article: envelope.data }
 }
 
-/** POST /articles — crée un article dans le catalogue. */
+/** POST /articles - crée un article dans le catalogue. */
 export async function createArticle(payload: CreateArticlePayload) {
   const envelope = await apiRequest<ApiArticle>("/articles", {
     method: "POST",
@@ -68,7 +68,7 @@ export async function createArticle(payload: CreateArticlePayload) {
   return { envelope, article: envelope.data }
 }
 
-/** PATCH /articles/:id — met à jour partiellement un article. */
+/** PATCH /articles/:id - met à jour partiellement un article. */
 export async function updateArticle(
   article_id: string,
   payload: UpdateArticlePayload
@@ -80,7 +80,7 @@ export async function updateArticle(
   return { envelope, article: envelope.data }
 }
 
-/** DELETE /articles/:id — supprime définitivement un article. */
+/** DELETE /articles/:id - supprime définitivement un article. */
 export async function deleteArticle(article_id: string) {
   const envelope = await apiRequest<{ article_id: string }>(
     `/articles/${encodeURIComponent(article_id)}`,
@@ -89,7 +89,7 @@ export async function deleteArticle(article_id: string) {
   return { envelope, article_id: envelope.data.article_id }
 }
 
-/** POST /articles/import — importe des articles depuis un fichier Excel. */
+/** POST /articles/import - importe des articles depuis un fichier Excel. */
 export async function importArticles(
   file: File,
   point_of_sale_id?: string

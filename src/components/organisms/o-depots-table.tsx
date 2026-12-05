@@ -108,7 +108,7 @@ export function ODepotsTable({
                     className="block truncate text-sm text-muted-foreground"
                     title={depot.depot_address ?? undefined}
                   >
-                    {depot.depot_address?.trim() || "—"}
+                    {depot.depot_address?.trim() || "-"}
                   </span>
                 </TableCell>
                 {showPointOfSale ? (

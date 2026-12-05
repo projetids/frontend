@@ -48,7 +48,7 @@ export function validatePhone(phone: string, required = true): string | null {
   return PHONE_REGEX.test(phone.trim()) ? null : "Numéro de téléphone invalide."
 }
 
-// ——— Règles composables pour `useFormValidation` ———
+// --- Règles composables pour `useFormValidation` ---
 
 type Rule = (value: unknown) => string | null
 

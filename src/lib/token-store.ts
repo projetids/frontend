@@ -24,7 +24,7 @@ function safeSet(key: string, value: string) {
   try {
     localStorage.setItem(key, value)
   } catch {
-    // Stockage indisponible (mode privé…) — la session vivra uniquement en mémoire.
+    // Stockage indisponible (mode privé…) - la session vivra uniquement en mémoire.
   }
 }
 
@@ -36,7 +36,7 @@ function safeRemove(key: string) {
   }
 }
 
-// ——— Access token ———
+// --- Access token ---
 
 export function getAccessToken(): string | null {
   return safeGet(ACCESS_TOKEN_KEY)
@@ -46,7 +46,7 @@ export function setAccessToken(token: string) {
   safeSet(ACCESS_TOKEN_KEY, token)
 }
 
-// ——— Refresh + session (rotation / logout) ———
+// --- Refresh + session (rotation / logout) ---
 
 export function getSession(): StoredSession | null {
   const session_id = safeGet(SESSION_ID_KEY)
@@ -60,7 +60,7 @@ export function setSession(session: StoredSession) {
   safeSet(REFRESH_TOKEN_KEY, session.refresh_token)
 }
 
-// ——— Utilisateur courant (persistance d'affichage entre rechargements) ———
+// --- Utilisateur courant (persistance d'affichage entre rechargements) ---
 
 export function getUser(): unknown {
   const raw = safeGet(USER_KEY)
@@ -76,7 +76,7 @@ export function setUser(user: unknown) {
   safeSet(USER_KEY, JSON.stringify(user))
 }
 
-// ——— Nettoyage complet ———
+// --- Nettoyage complet ---
 
 export function clearSession() {
   safeRemove(ACCESS_TOKEN_KEY)

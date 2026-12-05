@@ -105,7 +105,7 @@ export async function logoutSession(session_id: string) {
 }
 
 /**
- * POST /auth/forgot-password (public) — réponse identique que le compte
+ * POST /auth/forgot-password (public) - réponse identique que le compte
  * existe ou non (l'API envoie l'email avec un lien valable 15 min).
  */
 export async function forgotPassword(user_mail: string) {
@@ -117,7 +117,7 @@ export async function forgotPassword(user_mail: string) {
   return { envelope, message: envelope.message }
 }
 
-/** POST /auth/reset-password (public) — `INVALID_RESET_TOKEN` si token périmé. */
+/** POST /auth/reset-password (public) - `INVALID_RESET_TOKEN` si token périmé. */
 export async function resetPassword(token: string, new_password: string) {
   const envelope = await apiRequest<null>("/auth/reset-password", {
     method: "POST",
@@ -127,7 +127,7 @@ export async function resetPassword(token: string, new_password: string) {
   return { envelope, message: envelope.message }
 }
 
-/** GET /auth/users (auth, admin/superadmin) — liste paginée (meta remplie). */
+/** GET /auth/users (auth, admin/superadmin) - liste paginée (meta remplie). */
 export async function getUsers(query: UsersQuery = {}) {
   const envelope = await apiRequest<ApiUser[]>("/auth/users", { query })
   return {
@@ -137,13 +137,13 @@ export async function getUsers(query: UsersQuery = {}) {
   }
 }
 
-/** GET /auth/profile (auth) — utilisateur courant (sans user_password). */
+/** GET /auth/profile (auth) - utilisateur courant (sans user_password). */
 export async function getProfile() {
   const envelope = await apiRequest<ApiUser>("/auth/profile")
   return { envelope, user: envelope.data }
 }
 
-/** PATCH /auth/profile (auth) — champs optionnels, utilisateur mis à jour. */
+/** PATCH /auth/profile (auth) - champs optionnels, utilisateur mis à jour. */
 export async function updateProfile(payload: ProfileUpdatePayload) {
   const envelope = await apiRequest<ApiUser>("/auth/profile", {
     method: "PATCH",
@@ -152,16 +152,16 @@ export async function updateProfile(payload: ProfileUpdatePayload) {
   return { envelope, user: envelope.data }
 }
 
-/** DELETE /auth/profile (auth) — suppression définitive du compte. */
+/** DELETE /auth/profile (auth) - suppression définitive du compte. */
 export async function deleteProfile() {
   const envelope = await apiRequest<null>("/auth/profile", { method: "DELETE" })
   return { envelope, message: envelope.message }
 }
 
-// ——— Gestion et validation des comptes (superadmin / admin) ———
+// --- Gestion et validation des comptes (superadmin / admin) ---
 
 /**
- * POST /auth/admins (superadmin) — crée un admin au statut `pending`.
+ * POST /auth/admins (superadmin) - crée un admin au statut `pending`.
  * Le point de vente est soit existant (`point_of_sale_id`), soit créé à la
  * volée à partir de `point_of_sale_nom`.
  */
@@ -173,19 +173,19 @@ export async function createAdmin(payload: CreateAdminPayload) {
   return { envelope, user: envelope.data }
 }
 
-/** GET /auth/admins/pending (superadmin) — admins en attente de validation. */
+/** GET /auth/admins/pending (superadmin) - admins en attente de validation. */
 export async function getPendingAdmins() {
   const envelope = await apiRequest<ApiUser[]>("/auth/admins/pending")
   return { envelope, users: envelope.data }
 }
 
-/** GET /auth/caisiers/pending (admin) — caissiers en attente du point de vente. */
+/** GET /auth/caisiers/pending (admin) - caissiers en attente du point de vente. */
 export async function getPendingCaisiers() {
   const envelope = await apiRequest<ApiUser[]>("/auth/caisiers/pending")
   return { envelope, users: envelope.data }
 }
 
-/** PUT /auth/admins/:id/validate (superadmin) — active un admin en attente (§4.16). */
+/** PUT /auth/admins/:id/validate (superadmin) - active un admin en attente (§4.16). */
 export async function validateAdmin(user_id: string) {
   const envelope = await apiRequest<ApiUser>(
     `/auth/admins/${encodeURIComponent(user_id)}/validate`,
@@ -194,7 +194,7 @@ export async function validateAdmin(user_id: string) {
   return { envelope, user: envelope.data }
 }
 
-/** PUT /auth/caisiers/:id/validate (admin) — active un caissier en attente (§4.17). */
+/** PUT /auth/caisiers/:id/validate (admin) - active un caissier en attente (§4.17). */
 export async function validateCaisier(user_id: string) {
   const envelope = await apiRequest<ApiUser>(
     `/auth/caisiers/${encodeURIComponent(user_id)}/validate`,
@@ -203,7 +203,7 @@ export async function validateCaisier(user_id: string) {
   return { envelope, user: envelope.data }
 }
 
-/** PUT /auth/admins/:id/reactivate (superadmin) — réactive un admin rejeté (§4.19). */
+/** PUT /auth/admins/:id/reactivate (superadmin) - réactive un admin rejeté (§4.19). */
 export async function reactivateAdmin(user_id: string) {
   const envelope = await apiRequest<ApiUser>(
     `/auth/admins/${encodeURIComponent(user_id)}/reactivate`,
@@ -212,7 +212,7 @@ export async function reactivateAdmin(user_id: string) {
   return { envelope, user: envelope.data }
 }
 
-/** PUT /auth/caisiers/:id/reactivate (admin) — réactive un caissier rejeté (§4.18). */
+/** PUT /auth/caisiers/:id/reactivate (admin) - réactive un caissier rejeté (§4.18). */
 export async function reactivateCaisier(user_id: string) {
   const envelope = await apiRequest<ApiUser>(
     `/auth/caisiers/${encodeURIComponent(user_id)}/reactivate`,
@@ -221,7 +221,7 @@ export async function reactivateCaisier(user_id: string) {
   return { envelope, user: envelope.data }
 }
 
-/** POST /auth/caisiers (admin) — crée un caissier avec mot de passe temporaire. */
+/** POST /auth/caisiers (admin) - crée un caissier avec mot de passe temporaire. */
 export async function createCashier(payload: {
   user_name: string
   user_mail: string
@@ -235,7 +235,7 @@ export async function createCashier(payload: {
   return { envelope, user: envelope.data, temporary_password: envelope.data.temporary_password }
 }
 
-/** POST /auth/change-password (auth) — change le mot de passe temporaire/actuel. */
+/** POST /auth/change-password (auth) - change le mot de passe temporaire/actuel. */
 export async function changePassword(temporary_password: string, new_password: string) {
   const envelope = await apiRequest<null>("/auth/change-password", {
     method: "POST",
@@ -244,7 +244,7 @@ export async function changePassword(temporary_password: string, new_password: s
   return { envelope, message: envelope.message }
 }
 
-/** PUT /auth/admins/:id/reject (superadmin) — rejette une demande admin. */
+/** PUT /auth/admins/:id/reject (superadmin) - rejette une demande admin. */
 export async function rejectAdmin(user_id: string) {
   const envelope = await apiRequest<ApiUser>(
     `/auth/admins/${encodeURIComponent(user_id)}/reject`,
@@ -253,7 +253,7 @@ export async function rejectAdmin(user_id: string) {
   return { envelope, user: envelope.data }
 }
 
-/** PUT /auth/caisiers/:id/reject (admin) — rejette un caissier. */
+/** PUT /auth/caisiers/:id/reject (admin) - rejette un caissier. */
 export async function rejectCaisier(user_id: string) {
   const envelope = await apiRequest<ApiUser>(
     `/auth/caisiers/${encodeURIComponent(user_id)}/reject`,
@@ -262,7 +262,7 @@ export async function rejectCaisier(user_id: string) {
   return { envelope, user: envelope.data }
 }
 
-/** GET /auth/admins (superadmin) — liste paginée des admins. */
+/** GET /auth/admins (superadmin) - liste paginée des admins. */
 export async function getAdmins(query: { page?: number; limit?: number; status?: string; search?: string } = {}) {
   const envelope = await apiRequest<ApiUser[]>("/auth/admins", { query })
   return {

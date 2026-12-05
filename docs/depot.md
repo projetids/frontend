@@ -1,10 +1,10 @@
-# Dépôts — Intégration API
+# Dépôts - Intégration API
 
 Base URL : `/api/v1` (préfixe global). Réponses enveloppe IDS (`ok/fail/paginated`, `signature: "IDS"`). Auth : Bearer JWT (`JwtAuthGuard` + `RolesGuard`).
 
 ## Rôle métier
 
-Dépôt = **lieu de stockage logistique** (entrepôt/réserve), distinct du point de vente (POS, lieu commercial/caisse). Un dépôt est rattaché à **un seul POS** (`point_of_sale_id` NOT NULL) ; **N dépôts par POS**. Le stock (futur module) sera suivi **par article × dépôt**. Le bon de transfert inter-POS (prévu) est autorisé **SUPERADMIN uniquement** (option A) ; `ADMIN` limité à l’intra-POS — cf. plan `.kilo/plans/1794047957771-ids-depot-stock-flux-dev.md`.
+Dépôt = **lieu de stockage logistique** (entrepôt/réserve), distinct du point de vente (POS, lieu commercial/caisse). Un dépôt est rattaché à **un seul POS** (`point_of_sale_id` NOT NULL) ; **N dépôts par POS**. Le stock (futur module) sera suivi **par article × dépôt**. Le bon de transfert inter-POS (prévu) est autorisé **SUPERADMIN uniquement** (option A) ; `ADMIN` limité à l’intra-POS - cf. plan `.kilo/plans/1794047957771-ids-depot-stock-flux-dev.md`.
 
 ## Entité
 

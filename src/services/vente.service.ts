@@ -33,7 +33,7 @@ function fallbackMeta<T>(data: T[], query: VentesListQuery) {
   }
 }
 
-// ——— Commandes vente (BCV, 0 impact stock) ———
+// --- Commandes vente (BCV, 0 impact stock) ---
 
 export async function createCommandeVente(payload: CreateCommandeVentePayload) {
   const envelope = await apiRequest<ApiCommandeVente>("/ventes/commandes", {
@@ -61,7 +61,7 @@ export async function getCommandeVente(commande_id: string) {
   return { envelope, commande: envelope.data }
 }
 
-// ——— Bons de livraison (BL → SORTIE stock) ———
+// --- Bons de livraison (BL → SORTIE stock) ---
 
 export async function createBonLivraison(payload: CreateBonLivraisonPayload) {
   const envelope = await apiRequest<ApiBonLivraison>("/ventes/livraisons", {
@@ -89,7 +89,7 @@ export async function getBonLivraison(livraison_id: string) {
   return { envelope, livraison: envelope.data }
 }
 
-// ——— Ventes au comptant (VC → SORTIE stock, BL implicite) ———
+// --- Ventes au comptant (VC → SORTIE stock, BL implicite) ---
 
 export async function createVenteComptant(payload: CreateVenteComptantPayload) {
   const envelope = await apiRequest<ApiVenteComptant>("/ventes/comptant", {
@@ -117,7 +117,7 @@ export async function getVenteComptant(vente_id: string) {
   return { envelope, vente: envelope.data }
 }
 
-// ——— Ticket de caisse (PDF 80 mm) ———
+// --- Ticket de caisse (PDF 80 mm) ---
 
 export type VenteTicketPdf = {
   blob: Blob
@@ -128,7 +128,7 @@ export type VenteTicketPdf = {
 }
 
 /**
- * GET /ventes/comptant/:id/ticket — A40 + A01. Chaque appel incrémente le
+ * GET /ventes/comptant/:id/ticket - A40 + A01. Chaque appel incrémente le
  * compteur d'impression côté API : n'appeler qu'au moment d'imprimer.
  */
 export async function getVenteTicketPdf(vente_id: string): Promise<VenteTicketPdf> {
@@ -156,7 +156,7 @@ export async function printVenteTicket(vente_id: string): Promise<VenteTicketPdf
   return ticket
 }
 
-/** POST /ventes/comptant/:id/annulation — admin/superadmin, A40 + A31. */
+/** POST /ventes/comptant/:id/annulation - admin/superadmin, A40 + A31. */
 export async function annulerVenteComptant(
   vente_id: string,
   payload: AnnulerVenteComptantPayload
@@ -168,9 +168,9 @@ export async function annulerVenteComptant(
   return { envelope, vente: envelope.data }
 }
 
-// ——— Factures de vente (FAV) ———
+// --- Factures de vente (FAV) ---
 
-/** POST /ventes/factures — exactement un de `vente_id` ou `livraison_ids`. */
+/** POST /ventes/factures - exactement un de `vente_id` ou `livraison_ids`. */
 export async function createFactureVente(payload: CreateFactureVentePayload) {
   const envelope = await apiRequest<ApiFactureVente>("/ventes/factures", {
     method: "POST",
@@ -202,7 +202,7 @@ export async function getFactureVente(facture_id: string) {
 }
 
 /**
- * GET /ventes/factures/:id/pdf?format=a4|ticket — télécharge la facture.
+ * GET /ventes/factures/:id/pdf?format=a4|ticket - télécharge la facture.
  * `a4` (défaut) ou `ticket` (rouleau 80 mm). A01 n'est pas requis (A40 suffit).
  */
 export async function downloadFactureVentePdf(
@@ -217,7 +217,7 @@ export async function downloadFactureVentePdf(
   )
 }
 
-// ——— Rapports (CA par article / famille) ———
+// --- Rapports (CA par article / famille) ---
 
 export async function reportParArticle(query: VentesReportQuery = {}) {
   const envelope = await apiRequest<ApiVenteReportRow[]>(
@@ -235,7 +235,7 @@ export async function reportParFamille(query: VentesReportQuery = {}) {
   return { envelope, rows: envelope.data }
 }
 
-/** GET /ventes/report/periodes — série temporelle (admin/superadmin, A40). */
+/** GET /ventes/report/periodes - série temporelle (admin/superadmin, A40). */
 export async function reportPeriodes(query: VenteReportPeriodeQuery = {}) {
   const envelope = await apiRequest<ApiVentesReportPeriodes>(
     "/ventes/report/periodes",
@@ -244,7 +244,7 @@ export async function reportPeriodes(query: VenteReportPeriodeQuery = {}) {
   return { envelope, report: envelope.data }
 }
 
-/** GET /ventes/report/par-caissier — CA par vendeur (admin/superadmin, A40). */
+/** GET /ventes/report/par-caissier - CA par vendeur (admin/superadmin, A40). */
 export async function reportParCaissier(query: VenteReportParCaissierQuery = {}) {
   const envelope = await apiRequest<ApiVentesReportParCaissier>(
     "/ventes/report/par-caissier",

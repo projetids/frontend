@@ -427,7 +427,7 @@ function BonLivraisonForm({
       label: `${c.commande_code} (${
         c.client_id
           ? clients.find((x) => x.client_id === c.client_id)?.client_name
-          : "—"
+          : "-"
       })`,
     })),
   ]
@@ -862,14 +862,14 @@ export default function VentesPage() {
 
   const [activeTab, setActiveTab] = useState<VentesTab>("commandes")
 
-  // ——— Référentiels (sélecteurs et libellés) ———
+  // --- Référentiels (sélecteurs et libellés) ---
   const [clients, setClients] = useState<ApiClientOptionVente[]>([])
   const [depots, setDepots] = useState<ApiDepotOption[]>([])
   const [articles, setArticles] = useState<ApiArticleOption[]>([])
   const [families, setFamilies] = useState<ApiArticleFamily[]>([])
   const [commandeOptions, setCommandeOptions] = useState<ApiCommandeVente[]>([])
 
-  // ——— Filtres ———
+  // --- Filtres ---
   const [clientFilter, setClientFilter] = useState("all")
   const [posFilter, setPosFilter] = useState("")
   const [appliedPosFilter, setAppliedPosFilter] = useState("")
@@ -877,21 +877,21 @@ export default function VentesPage() {
   const [dateTo, setDateTo] = useState("")
   const [familyFilter, setFamilyFilter] = useState("all")
 
-  // ——— Commandes ———
+  // --- Commandes ---
   const [commandes, setCommandes] = useState<ApiCommandeVente[]>([])
   const [commandesPage, setCommandesPage] = useState(1)
   const [commandesTotal, setCommandesTotal] = useState(0)
   const [commandesLoading, setCommandesLoading] = useState(false)
   const [commandesError, setCommandesError] = useState<string | null>(null)
 
-  // ——— Livraisons ———
+  // --- Livraisons ---
   const [livraisons, setLivraisons] = useState<ApiBonLivraison[]>([])
   const [livraisonsPage, setLivraisonsPage] = useState(1)
   const [livraisonsTotal, setLivraisonsTotal] = useState(0)
   const [livraisonsLoading, setLivraisonsLoading] = useState(false)
   const [livraisonsError, setLivraisonsError] = useState<string | null>(null)
 
-  // ——— Ventes comptant ———
+  // --- Ventes comptant ---
   const [ventesComptant, setVentesComptant] = useState<ApiVenteComptant[]>([])
   const [ventesComptantPage, setVentesComptantPage] = useState(1)
   const [ventesComptantTotal, setVentesComptantTotal] = useState(0)
@@ -900,7 +900,7 @@ export default function VentesPage() {
     null
   )
 
-  // ——— Rapports ———
+  // --- Rapports ---
   const [reportParArticle, setReportParArticle] = useState<ApiVenteReportRow[]>(
     []
   )
@@ -910,7 +910,7 @@ export default function VentesPage() {
   const [reportLoading, setReportLoading] = useState(false)
   const [reportError, setReportError] = useState<string | null>(null)
 
-  // ——— Nouveaux rapports (périodes / par caissier) ———
+  // --- Nouveaux rapports (périodes / par caissier) ---
   const [reportGranularite, setReportGranularite] =
     useState<VenteReportGranularite>("semaine")
   const [reportSource, setReportSource] = useState<VenteReportSource>("tous")
@@ -927,7 +927,7 @@ export default function VentesPage() {
     string | null
   >(null)
 
-  // ——— Factures de vente ———
+  // --- Factures de vente ---
   const [factures, setFactures] = useState<ApiFactureVente[]>([])
   const [facturesPage, setFacturesPage] = useState(1)
   const [facturesTotal, setFacturesTotal] = useState(0)
@@ -950,14 +950,14 @@ export default function VentesPage() {
   const [factureInvoiceDate, setFactureInvoiceDate] = useState("")
   const [factureNotes, setFactureNotes] = useState("")
 
-  // ——— Annulation d'une vente au comptant ———
+  // --- Annulation d'une vente au comptant ---
   const [annulerVente, setAnnulerVente] = useState<ApiVenteComptant | null>(
     null
   )
   const [annulationMotif, setAnnulationMotif] = useState("")
   const [annulationSaving, setAnnulationSaving] = useState(false)
 
-  // ——— Détails ———
+  // --- Détails ---
   const [viewingCommande, setViewingCommande] =
     useState<ApiCommandeVente | null>(null)
   const [commandeDetailLoading, setCommandeDetailLoading] = useState(false)
@@ -969,7 +969,7 @@ export default function VentesPage() {
   )
   const [venteDetailLoading, setVenteDetailLoading] = useState(false)
 
-  // ——— Modales de création ———
+  // --- Modales de création ---
   const [createCommandeOpen, setCreateCommandeOpen] = useState(false)
   const [commandeSaving, setCommandeSaving] = useState(false)
   const commandeForm = useFormValidation<CommandeVenteFormValues>({
@@ -1033,7 +1033,7 @@ export default function VentesPage() {
     },
   })
 
-  // ——— Chargement des référentiels ———
+  // --- Chargement des référentiels ---
   useEffect(() => {
     let cancelled = false
 
@@ -1106,7 +1106,7 @@ export default function VentesPage() {
     ? "Identifiant de point de vente invalide (UUID attendu)."
     : null
 
-  // ——— Commandes ———
+  // --- Commandes ---
   const loadCommandes = useCallback(async () => {
     if (invalidPosFilter) {
       setCommandes([])
@@ -1155,7 +1155,7 @@ export default function VentesPage() {
     queueMicrotask(() => void loadCommandes())
   }, [activeTab, loadCommandes])
 
-  // ——— Livraisons ———
+  // --- Livraisons ---
   const loadLivraisons = useCallback(async () => {
     if (invalidPosFilter) {
       setLivraisons([])
@@ -1204,7 +1204,7 @@ export default function VentesPage() {
     queueMicrotask(() => void loadLivraisons())
   }, [activeTab, loadLivraisons])
 
-  // ——— Ventes comptant ———
+  // --- Ventes comptant ---
   const loadVentesComptant = useCallback(async () => {
     if (invalidPosFilter) {
       setVentesComptant([])
@@ -1253,7 +1253,7 @@ export default function VentesPage() {
     queueMicrotask(() => void loadVentesComptant())
   }, [activeTab, loadVentesComptant])
 
-  // ——— Rapports ———
+  // --- Rapports ---
   const loadReports = useCallback(async () => {
     if (invalidPosFilter) {
       setReportParArticle([])
@@ -1307,7 +1307,7 @@ export default function VentesPage() {
     queueMicrotask(() => void loadReports())
   }, [activeTab, loadReports])
 
-  // ——— Nouveaux rapports (découpage temporel + par caissier) ———
+  // --- Nouveaux rapports (découpage temporel + par caissier) ---
   const loadAnalyses = useCallback(async () => {
     if (invalidPosFilter) {
       setReportPeriodes(null)
@@ -1374,7 +1374,7 @@ export default function VentesPage() {
     queueMicrotask(() => void loadAnalyses())
   }, [activeTab, loadAnalyses])
 
-  // ——— Factures de vente ———
+  // --- Factures de vente ---
   const loadFactures = useCallback(async () => {
     if (invalidPosFilter) {
       setFactures([])
@@ -1434,7 +1434,7 @@ export default function VentesPage() {
     queueMicrotask(() => void loadFactures())
   }, [activeTab, loadFactures])
 
-  // ——— Détails ———
+  // --- Détails ---
   async function openCommandeDetails(commande: ApiCommandeVente) {
     setViewingCommande(commande)
     setCommandeDetailLoading(true)
@@ -1584,7 +1584,7 @@ export default function VentesPage() {
     }
   }
 
-  // ——— Création ———
+  // --- Création ---
   async function refreshCommandeOptions() {
     try {
       const response = await venteService.listCommandesVente({ limit: 100 })
@@ -1783,7 +1783,7 @@ export default function VentesPage() {
     }
   }
 
-  // ——— Barre d'outils ———
+  // --- Barre d'outils ---
   function refreshCurrent() {
     if (activeTab === "commandes") void loadCommandes()
     else if (activeTab === "livraisons") void loadLivraisons()
@@ -2073,7 +2073,7 @@ export default function VentesPage() {
                   },
                   {
                     label: "Notes",
-                    value: viewingCommande.notes?.trim() || "—",
+                    value: viewingCommande.notes?.trim() || "-",
                   },
                   ...(isSuperadmin
                     ? [
@@ -2176,7 +2176,7 @@ export default function VentesPage() {
                   },
                   {
                     label: "Notes",
-                    value: viewingLivraison.notes?.trim() || "—",
+                    value: viewingLivraison.notes?.trim() || "-",
                   },
                   ...(isSuperadmin
                     ? [
@@ -2293,7 +2293,7 @@ export default function VentesPage() {
                     : []),
                   {
                     label: "Notes",
-                    value: viewingVente.notes?.trim() || "—",
+                    value: viewingVente.notes?.trim() || "-",
                   },
                   ...(isSuperadmin
                     ? [

@@ -137,7 +137,7 @@ export function OCaisseAdminPanel() {
         <div>
           <CardTitle>Rapport journalier des caisses</CardTitle>
           <CardDescription>
-            Sessions du {date} — consultation et fermeture forcée.
+            Sessions du {date} - consultation et fermeture forcée.
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -248,7 +248,7 @@ export function OCaisseAdminPanel() {
                           Fermer
                         </AtomButton>
                       ) : (
-                        "—"
+                        "-"
                       )}
                     </TableCell>
                   </TableRow>

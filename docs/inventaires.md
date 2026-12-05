@@ -1,4 +1,4 @@
-﻿# Inventaires — Intégration API (Étape 4)
+﻿# Inventaires - Intégration API (Étape 4)
 
 Base `/api/v1`, enveloppe IDS. Auth Bearer JWT + `RolesGuard`. Tag Swagger : `Inventaires`. Rôles : `ADMIN|SUPERADMIN`.
 

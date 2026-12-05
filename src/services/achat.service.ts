@@ -30,7 +30,7 @@ function fallbackMeta<T>(data: T[], query: AchatsListQuery) {
   }
 }
 
-/** POST /achats/commandes — crée un bon de commande `BCA` (0 impact stock). */
+/** POST /achats/commandes - crée un bon de commande `BCA` (0 impact stock). */
 export async function createCommande(payload: CreateCommandeAchatPayload) {
   const envelope = await apiRequest<ApiCommandeAchat>("/achats/commandes", {
     method: "POST",
@@ -39,7 +39,7 @@ export async function createCommande(payload: CreateCommandeAchatPayload) {
   return { envelope, commande: envelope.data }
 }
 
-/** GET /achats/commandes — liste paginée, scopée POS. */
+/** GET /achats/commandes - liste paginée, scopée POS. */
 export async function listCommandes(query: AchatsListQuery = {}) {
   const envelope = await apiRequest<ApiCommandeAchat[]>("/achats/commandes", {
     query,
@@ -51,7 +51,7 @@ export async function listCommandes(query: AchatsListQuery = {}) {
   }
 }
 
-/** GET /achats/commandes/:id — détail + lignes (qty_ordered/qty_received). */
+/** GET /achats/commandes/:id - détail + lignes (qty_ordered/qty_received). */
 export async function getCommande(commande_id: string) {
   const envelope = await apiRequest<ApiCommandeAchat>(
     `/achats/commandes/${encodeURIComponent(commande_id)}`
@@ -59,7 +59,7 @@ export async function getCommande(commande_id: string) {
   return { envelope, commande: envelope.data }
 }
 
-/** POST /achats/receptions — crée un BR et les mouvements `ENTREE` associés. */
+/** POST /achats/receptions - crée un BR et les mouvements `ENTREE` associés. */
 export async function createReception(payload: CreateBonReceptionPayload) {
   const envelope = await apiRequest<ApiBonReception>("/achats/receptions", {
     method: "POST",
@@ -68,7 +68,7 @@ export async function createReception(payload: CreateBonReceptionPayload) {
   return { envelope, reception: envelope.data }
 }
 
-/** GET /achats/receptions — liste paginée, scopée POS. */
+/** GET /achats/receptions - liste paginée, scopée POS. */
 export async function listReceptions(query: AchatsListQuery = {}) {
   const envelope = await apiRequest<ApiBonReception[]>("/achats/receptions", {
     query,
@@ -80,7 +80,7 @@ export async function listReceptions(query: AchatsListQuery = {}) {
   }
 }
 
-/** GET /achats/receptions/:id — détail + lignes. */
+/** GET /achats/receptions/:id - détail + lignes. */
 export async function getReception(reception_id: string) {
   const envelope = await apiRequest<ApiBonReception>(
     `/achats/receptions/${encodeURIComponent(reception_id)}`
@@ -88,7 +88,7 @@ export async function getReception(reception_id: string) {
   return { envelope, reception: envelope.data }
 }
 
-/** POST /achats/factures — crée une facture `FAA` (0 impact stock). */
+/** POST /achats/factures - crée une facture `FAA` (0 impact stock). */
 export async function createFacture(payload: CreateFactureAchatPayload) {
   const envelope = await apiRequest<ApiFactureAchat>("/achats/factures", {
     method: "POST",
@@ -97,7 +97,7 @@ export async function createFacture(payload: CreateFactureAchatPayload) {
   return { envelope, facture: envelope.data }
 }
 
-/** GET /achats/factures — liste paginée, scopée POS. */
+/** GET /achats/factures - liste paginée, scopée POS. */
 export async function listFactures(query: AchatsListQuery = {}) {
   const envelope = await apiRequest<ApiFactureAchat[]>("/achats/factures", {
     query,
@@ -109,7 +109,7 @@ export async function listFactures(query: AchatsListQuery = {}) {
   }
 }
 
-/** GET /achats/factures/:id — détail + lignes. */
+/** GET /achats/factures/:id - détail + lignes. */
 export async function getFacture(facture_id: string) {
   const envelope = await apiRequest<ApiFactureAchat>(
     `/achats/factures/${encodeURIComponent(facture_id)}`
@@ -117,7 +117,7 @@ export async function getFacture(facture_id: string) {
   return { envelope, facture: envelope.data }
 }
 
-/** GET /achats/report/par-article — agrégat qty/HT par article. */
+/** GET /achats/report/par-article - agrégat qty/HT par article. */
 export async function reportParArticle(query: AchatsReportQuery = {}) {
   const envelope = await apiRequest<ApiAchatReportRow[]>(
     "/achats/report/par-article",
@@ -126,7 +126,7 @@ export async function reportParArticle(query: AchatsReportQuery = {}) {
   return { envelope, rows: envelope.data }
 }
 
-/** GET /achats/report/par-famille — agrégat qty/HT par famille. */
+/** GET /achats/report/par-famille - agrégat qty/HT par famille. */
 export async function reportParFamille(query: AchatsReportQuery = {}) {
   const envelope = await apiRequest<ApiAchatReportRow[]>(
     "/achats/report/par-famille",

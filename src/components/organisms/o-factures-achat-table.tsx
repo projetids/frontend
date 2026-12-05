@@ -113,7 +113,7 @@ export function OFacturesAchatTable({
                 </TableCell>
                 <TableCell className="max-w-40">
                   <span className="block truncate text-xs text-muted-foreground">
-                    {facture.supplier_invoice_ref || "—"}
+                    {facture.supplier_invoice_ref || "-"}
                   </span>
                 </TableCell>
                 <TableCell className="max-w-52">

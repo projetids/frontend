@@ -1,8 +1,8 @@
-﻿# Transferts (Bon de transfert) — Intégration API (Étape 4, option A)
+﻿# Transferts (Bon de transfert) - Intégration API (Étape 4, option A)
 
 Base `/api/v1`, enveloppe IDS. Auth Bearer JWT + `RolesGuard`. Tag Swagger : `Transferts`. Rôles : `ADMIN|SUPERADMIN`.
 
-> **2026-11-27 — Transfert masqué côté front** (demande client) : le menu Transfert n'est plus affiché dans l'application. L'API reste **inchangée et disponible** (choix validé : masquage front uniquement), pour une réactivation sans développement backend.
+> **2026-11-27 - Transfert masqué côté front** (demande client) : le menu Transfert n'est plus affiché dans l'application. L'API reste **inchangée et disponible** (choix validé : masquage front uniquement), pour une réactivation sans développement backend.
 
 ## Rôle
 Déplacement d’articles d’un **dépôt source** vers un **dépôt cible**. Génère **2 mouvements atomiques** liés (même `ref_type=TRANSFERT`, même `ref_id`) : `TRANSFERT_SORTIE` (source, qty −, garde stock/verrou) puis `TRANSFERT_ENTREE` (cible, qty +), via le moteur `StockService`.
@@ -27,7 +27,7 @@ Corps `POST` : `{ depot_source_id, depot_cible_id (≠ source), commentaire?, li
 
 ## Transaction / atomicité & sécurité
 - **Une seule transaction** `DataSource.transaction` : transfert + lignes + (SORTIE source + ENTRÉE cible) par ligne. **Rollback auto** sur erreur (validation, `403/404` inter-POS, stock insuffisant `409` sur la sortie, FK) → aucune écriture partielle, cohérence des 2 mouvements garantie.
-- Garde stock insuffisant + verrou `pg_advisory_xact_lock` `(article_id,depot_id)` appliqués par `StockService.recordMovement` sur la sortie (et sérialisation entrée). Contrôle de rôle **côté service** (ne pas se fier au front). Audit `warn` (acteur, inter-POS, dépôts/POS source-cible, nb lignes) — sans corps/secrets.
+- Garde stock insuffisant + verrou `pg_advisory_xact_lock` `(article_id,depot_id)` appliqués par `StockService.recordMovement` sur la sortie (et sérialisation entrée). Contrôle de rôle **côté service** (ne pas se fier au front). Audit `warn` (acteur, inter-POS, dépôts/POS source-cible, nb lignes) - sans corps/secrets.
 
 ## Fichiers
 - `src/transferts/*` ; migrations `1761000000000-CreateTransferts.ts`. `AppModule` → `TransfertsModule`.

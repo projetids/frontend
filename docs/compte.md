@@ -1,4 +1,4 @@
-# Comptes Seeder — local uniquement (ne pas committer)
+# Comptes Seeder - local uniquement (ne pas committer)
 
 Comptes créés par `npm run seed` (`src/database/seeds/run-seed.ts`), idempotent.
 

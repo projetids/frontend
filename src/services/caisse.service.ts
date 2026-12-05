@@ -11,7 +11,7 @@ import type {
 // sa propre caisse ; les admins consultent le rapport journalier et peuvent
 // fermer une session restée ouverte.
 
-/** POST /caisses/ouverture (CASHIER) — ouvre la caisse du jour. */
+/** POST /caisses/ouverture (CASHIER) - ouvre la caisse du jour. */
 export async function openCaisseSession(payload: OpenCaisseSessionPayload) {
   const envelope = await apiRequest<ApiCaisseSession>("/caisses/ouverture", {
     method: "POST",
@@ -20,7 +20,7 @@ export async function openCaisseSession(payload: OpenCaisseSessionPayload) {
   return { envelope, session: envelope.data }
 }
 
-/** GET /caisses/session-courante (CASHIER) — `null` si aucune caisse ouverte. */
+/** GET /caisses/session-courante (CASHIER) - `null` si aucune caisse ouverte. */
 export async function getCurrentCaisseSession() {
   const envelope = await apiRequest<ApiCaisseSession | null>(
     "/caisses/session-courante"
@@ -28,7 +28,7 @@ export async function getCurrentCaisseSession() {
   return { envelope, session: envelope.data }
 }
 
-/** POST /caisses/fermeture (CASHIER) — ferme sa caisse courante. */
+/** POST /caisses/fermeture (CASHIER) - ferme sa caisse courante. */
 export async function closeCaisseSession(payload: CloseCaisseSessionPayload) {
   const envelope = await apiRequest<ApiCaisseSession>("/caisses/fermeture", {
     method: "POST",
@@ -37,7 +37,7 @@ export async function closeCaisseSession(payload: CloseCaisseSessionPayload) {
   return { envelope, session: envelope.data }
 }
 
-/** GET /caisses — liste paginée (scope selon le rôle). */
+/** GET /caisses - liste paginée (scope selon le rôle). */
 export async function listCaisseSessions(query: CaisseSessionsQuery = {}) {
   const envelope = await apiRequest<ApiCaisseSession[]>("/caisses", { query })
   return {
@@ -51,7 +51,7 @@ export async function listCaisseSessions(query: CaisseSessionsQuery = {}) {
   }
 }
 
-/** GET /caisses/:id — détail d'une session (ventes incluses côté API). */
+/** GET /caisses/:id - détail d'une session (ventes incluses côté API). */
 export async function getCaisseSession(session_id: string) {
   const envelope = await apiRequest<ApiCaisseSession>(
     `/caisses/${encodeURIComponent(session_id)}`
@@ -59,7 +59,7 @@ export async function getCaisseSession(session_id: string) {
   return { envelope, session: envelope.data }
 }
 
-/** POST /caisses/:id/fermeture (ADMIN/SUPERADMIN) — fermeture forcée. */
+/** POST /caisses/:id/fermeture (ADMIN/SUPERADMIN) - fermeture forcée. */
 export async function forceCloseCaisseSession(
   session_id: string,
   payload?: Partial<CloseCaisseSessionPayload>

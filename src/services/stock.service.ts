@@ -16,7 +16,7 @@ import type {
 // Les bons d'entrée/sortie sont transactionnels : si une ligne échoue (stock
 // insuffisant, dépôt inactif, article introuvable), aucun mouvement n'est écrit.
 
-/** POST /stock/bons-entree — crée des mouvements `ENTREE` (+). */
+/** POST /stock/bons-entree - crée des mouvements `ENTREE` (+). */
 export async function createBonEntree(payload: CreateStockBonPayload) {
   const envelope = await apiRequest<CreateStockBonResponse>(
     "/stock/bons-entree",
@@ -25,7 +25,7 @@ export async function createBonEntree(payload: CreateStockBonPayload) {
   return { envelope, result: envelope.data }
 }
 
-/** POST /stock/bons-sortie — crée des mouvements `SORTIE` (−), 409 si stock insuffisant. */
+/** POST /stock/bons-sortie - crée des mouvements `SORTIE` (−), 409 si stock insuffisant. */
 export async function createBonSortie(payload: CreateStockBonPayload) {
   const envelope = await apiRequest<CreateStockBonResponse>(
     "/stock/bons-sortie",
@@ -34,7 +34,7 @@ export async function createBonSortie(payload: CreateStockBonPayload) {
   return { envelope, result: envelope.data }
 }
 
-/** GET /stock/mouvements — journal paginé, filtres article/dépôt/type/réf/dates. */
+/** GET /stock/mouvements - journal paginé, filtres article/dépôt/type/réf/dates. */
 export async function listMouvements(query: MouvementsQuery = {}) {
   const envelope = await apiRequest<ApiStockMovement[]>("/stock/mouvements", {
     query,
@@ -50,7 +50,7 @@ export async function listMouvements(query: MouvementsQuery = {}) {
   }
 }
 
-/** GET /stock/etat — stock théorique agrégé par article × dépôt. */
+/** GET /stock/etat - stock théorique agrégé par article × dépôt. */
 export async function getStockState(query: StockStateQuery = {}) {
   const envelope = await apiRequest<ApiStockStateRow[]>("/stock/etat", {
     query,

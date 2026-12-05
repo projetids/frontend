@@ -98,7 +98,7 @@ export function OPointOfSalesTable({
                     className="block truncate text-sm text-muted-foreground"
                     title={pos.address ?? undefined}
                   >
-                    {pos.address?.trim() || "—"}
+                    {pos.address?.trim() || "-"}
                   </span>
                 </TableCell>
                 <TableCell className="text-right">

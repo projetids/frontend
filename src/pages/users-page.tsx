@@ -516,13 +516,13 @@ export function UsersPage() {
                           {statusLabel(account.user_status)}
                         </AtomBadge>
                       ) : (
-                        "—"
+                        "-"
                       )}
                     </TableCell>
                     <TableCell>
                       {account.point_of_sale?.name ??
                         account.point_of_sale_id ??
-                        "—"}
+                        "-"}
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-2">

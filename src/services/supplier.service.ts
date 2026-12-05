@@ -10,7 +10,7 @@ import type {
 // automatiquement les admins à leur point de vente ; le superadmin voit tout.
 // `PATCH`/`DELETE` répondent 404 quand le fournisseur est hors périmètre.
 
-/** GET /suppliers (admin, superadmin) — liste paginée + filtres. */
+/** GET /suppliers (admin, superadmin) - liste paginée + filtres. */
 export async function listSuppliers(query: SuppliersQuery = {}) {
   const envelope = await apiRequest<ApiSupplier[]>("/suppliers", { query })
   return {
@@ -20,7 +20,7 @@ export async function listSuppliers(query: SuppliersQuery = {}) {
   }
 }
 
-/** GET /suppliers/:id (admin, superadmin) — fiche d'un fournisseur. */
+/** GET /suppliers/:id (admin, superadmin) - fiche d'un fournisseur. */
 export async function getSupplier(supplier_id: string) {
   const envelope = await apiRequest<ApiSupplier>(
     `/suppliers/${encodeURIComponent(supplier_id)}`,
@@ -28,7 +28,7 @@ export async function getSupplier(supplier_id: string) {
   return { envelope, supplier: envelope.data }
 }
 
-/** POST /suppliers (admin, superadmin) — crée un fournisseur. */
+/** POST /suppliers (admin, superadmin) - crée un fournisseur. */
 export async function createSupplier(payload: CreateSupplierPayload) {
   const envelope = await apiRequest<ApiSupplier>("/suppliers", {
     method: "POST",
@@ -37,7 +37,7 @@ export async function createSupplier(payload: CreateSupplierPayload) {
   return { envelope, supplier: envelope.data }
 }
 
-/** PATCH /suppliers/:id (admin, superadmin) — met à jour une fiche. */
+/** PATCH /suppliers/:id (admin, superadmin) - met à jour une fiche. */
 export async function updateSupplier(
   supplier_id: string,
   payload: UpdateSupplierPayload,
@@ -49,7 +49,7 @@ export async function updateSupplier(
   return { envelope, supplier: envelope.data }
 }
 
-/** DELETE /suppliers/:id (admin, superadmin) — supprime définitivement. */
+/** DELETE /suppliers/:id (admin, superadmin) - supprime définitivement. */
 export async function deleteSupplier(supplier_id: string) {
   const envelope = await apiRequest<{ supplier_id: string }>(
     `/suppliers/${encodeURIComponent(supplier_id)}`,

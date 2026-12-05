@@ -1,6 +1,6 @@
 # Fournisseurs API (IDS)
 
-> Module : `/suppliers` — Gestion des fournisseurs (civility, numéro, nom, contact, adresse, téléphone, email).
+> Module : `/suppliers` - Gestion des fournisseurs (civility, numéro, nom, contact, adresse, téléphone, email).
 > Rôles : `superadmin` (tous les fournisseurs), `admin` (limités à leur point de vente).
 
 ## 1. Base URL
@@ -47,7 +47,7 @@ Liste paginée + filtres tri.
 |---|---|---|---|
 | `page` | int ≥ 1 | 1 | page courante |
 | `limit` | int 1–100 | 10 | éléments par page |
-| `search` | string | — | ILIKE sur `numero`, `name`, `contact_name`, `email`, `telephone` |
+| `search` | string | - | ILIKE sur `numero`, `name`, `contact_name`, `email`, `telephone` |
 | `sort_by` | enum | `created_at` | `numero`, `name`, `contact_name`, `email`, `created_at` |
 | `sort_order` | enum | `DESC` | `ASC`, `DESC` |
 
@@ -196,7 +196,7 @@ L'API applique le scope automatique selon le rôle de l'utilisateur connecté.
 }
 ```
 
-### Mise à jour (PATCH) — seuls les champs fournis sont modifiés :
+### Mise à jour (PATCH) - seuls les champs fournis sont modifiés :
 
 ```json
 {

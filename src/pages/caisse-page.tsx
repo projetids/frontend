@@ -700,7 +700,7 @@ export function CaissePage() {
           <CardHeader>
             <CardTitle>Caisse du {session.business_date} encore ouverte</CardTitle>
             <CardDescription>
-              Session {session.session_code} — fermez-la avant d&apos;ouvrir la
+              Session {session.session_code} - fermez-la avant d&apos;ouvrir la
               caisse du jour. Les ventes sont bloquées.
             </CardDescription>
           </CardHeader>
@@ -869,7 +869,7 @@ export function CaissePage() {
               <CardTitle>Produits</CardTitle>
               {!isCashier ? (
                 <CardDescription>
-                  Recherche et pagination serveur — cliquez sur « Ajouter » pour
+                  Recherche et pagination serveur - cliquez sur « Ajouter » pour
                   alimenter le panier.
                 </CardDescription>
               ) : null}

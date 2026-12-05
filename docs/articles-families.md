@@ -1,4 +1,4 @@
-# Familles d'articles — Intégration API
+# Familles d'articles - Intégration API
 
 Base URL : `/api/v1` (préfixe global). Réponses au format enveloppe standard (`ok/fail/paginated`, `signature: "IDS"`). Auth : Bearer JWT (`JwtAuthGuard` + `RolesGuard`).
 

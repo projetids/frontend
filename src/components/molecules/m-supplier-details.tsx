@@ -37,7 +37,7 @@ function DetailRow({
   href,
   multiline,
 }: DetailRowProps) {
-  const displayed = value?.trim() ? value : "—"
+  const displayed = value?.trim() ? value : "-"
 
   return (
     <div className="flex items-start gap-3">

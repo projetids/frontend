@@ -1,4 +1,4 @@
-﻿# Stock — Intégration API (Étape 3 : moteur stock)
+﻿# Stock - Intégration API (Étape 3 : moteur stock)
 
 Base URL : `/api/v1` (préfixe global). Réponses enveloppe IDS (`ok/fail/paginated`, `signature: "IDS"`). Auth : Bearer JWT (`JwtAuthGuard` + `RolesGuard`). Tag Swagger : `Stock`.
 
@@ -50,8 +50,8 @@ Base URL : `/api/v1` (préfixe global). Réponses enveloppe IDS (`ok/fail/pagina
 `qty` > 0 ; le signe est déduit du type. Réponse 201 : `{ depot_id, count, movements[] }`.
 
 ## Transaction / atomicité
-- `recordMovement(s)`, bons d’entrée/sortie : **transaction TypeORM** (`DataSource.transaction`). En cas d’erreur/exception (validation, stock insuffisant, FK), **rollback automatique** — aucune écriture partielle (mouvements + synchro agrégats article). Journal append-only.
-- **Concurrence (article×dépôt)** : avant le calcul de garde, `pg_advisory_xact_lock(hashtextextended(article_id:depot_id))` sérialise les mouvements concurrents sur la même paire article×dépôt (verrou transactionnel, libéré au commit/rollback) — empêche la survente par courses parallèles. Les paires différentes restent parallèles.
+- `recordMovement(s)`, bons d’entrée/sortie : **transaction TypeORM** (`DataSource.transaction`). En cas d’erreur/exception (validation, stock insuffisant, FK), **rollback automatique** - aucune écriture partielle (mouvements + synchro agrégats article). Journal append-only.
+- **Concurrence (article×dépôt)** : avant le calcul de garde, `pg_advisory_xact_lock(hashtextextended(article_id:depot_id))` sérialise les mouvements concurrents sur la même paire article×dépôt (verrou transactionnel, libéré au commit/rollback) - empêche la survente par courses parallèles. Les paires différentes restent parallèles.
 - Effets externes non transactionnels (logs warn d’audit mouvement) hors garantie de rollback DB.
 
 ## Erreurs notables

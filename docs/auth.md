@@ -1,8 +1,8 @@
-# Guide d'intégration Frontend — Auth (IDS API)
+# Guide d'intégration Frontend - Auth (IDS API)
 
 > Swagger tags : `Authentification Generale`, `Authentification Admin`, `Authentification caissier` (contrôleur `AuthController`, préfixe `/auth`).
 > **Guide frontend dédié à la création des comptes admin et caissier** (écrans, champs, réponses, erreurs, première connexion) : [`frontend-creation-comptes.md`](frontend-creation-comptes.md) (2026-11-30).
-> Exemples concrets pour chaque endpoint — copier/coller prêts à l'emploi.
+> Exemples concrets pour chaque endpoint - copier/coller prêts à l'emploi.
 
 ## 1. Base URL
 
@@ -12,7 +12,7 @@ http://localhost:5000/api/v1
 
 ## 2. Enveloppe de réponse (uniforme)
 
-Toute réponse suit ce format — `data` en succès, `error` en échec, jamais les deux en même temps :
+Toute réponse suit ce format - `data` en succès, `error` en échec, jamais les deux en même temps :
 
 ```json
 // ✅ Succès
@@ -44,7 +44,7 @@ Toute réponse suit ce format — `data` en succès, `error` en échec, jamais l
 | `BAD_REQUEST` | champs invalide (afficher `details` le cas échéant) |
 | `UNAUTHORIZED` | rediriger vers login |
 | `CONFLICT` | doublon (email ou nom déjà utilisé) |
-| `TOO_MANY_ATTEMPTS` | throttle login — afficher message patienter |
+| `TOO_MANY_ATTEMPTS` | throttle login - afficher message patienter |
 | `INVALID_RESET_TOKEN` | lien reset expiré |
 
 ## 3. Récupérer le token depuis le header
@@ -59,21 +59,21 @@ Authorization: Bearer <access_token>
 |---|---|---|
 | `access_token` | réponse login / register / refresh | 15 minutes |
 | `refresh_token` | réponse login | 7 jours |
-| `session_id` | réponse login | — (à renvoyer pour logout / refresh) |
+| `session_id` | réponse login | - (à renvoyer pour logout / refresh) |
 
 > Le `access_token` expire en 15 min. Sur réponse 401 depuis les routes protégées, appeler `POST /auth/refresh` puis rejouer la requête initiale.
 
 ## 4. Endpoints
 
-### 4.1 POST `/auth/register` (public, limité) — UN SEUL endpoint (superadmin OU admin + point de vente)
+### 4.1 POST `/auth/register` (public, limité) - UN SEUL endpoint (superadmin OU admin + point de vente)
 
 **Endpoint unique de création.** Selon `role` (optionnel, défaut `admin`) :
 
-- **`role=admin` (défaut)** — choix du point de vente en **une seule étape**, sans endpoint supplémentaire :
+- **`role=admin` (défaut)** - choix du point de vente en **une seule étape**, sans endpoint supplémentaire :
   - si des points de vente existent déjà → saisir **`point_of_sale_code`** (ce code détermine l'`id` du PO, requis) ;
   - sinon → saisir **`point_of_sale_name`** (+ `point_of_sale_address`/`point_of_sale_description` optionnels) : le PO est créé puis son `id` retourné est utilisé pour l'admin.
   - Compte créé en **`pending`** (validation par superadmin).
-- **`role=superadmin`** — bootstrap, aucun PO requis, compte **actif**.
+- **`role=superadmin`** - bootstrap, aucun PO requis, compte **actif**.
 
 Body `RegisterDto` (les 3 exemples ci-dessous passent tous sur `POST /auth/register`) :
 
@@ -129,9 +129,9 @@ Réponse `201` (cas superadmin) :
 
 Cas admin : réponse `201` avec `data` = l'admin créé (`user_status: "pending"`).
 
-Erreurs : `400 BAD_REQUEST` (validation, ou **mauvais champ PO** : `point_of_sale_code` vs `point_of_sale_name` — un seul des deux est accepté, choisi selon l'existence des PO), `404 NOT_FOUND` (`point_of_sale_code` inconnu), `409 CONFLICT` (email/nom déjà utilisé), `429 TOO_MANY_ATTEMPTS` (limite anti-abus par IP).
+Erreurs : `400 BAD_REQUEST` (validation, ou **mauvais champ PO** : `point_of_sale_code` vs `point_of_sale_name` - un seul des deux est accepté, choisi selon l'existence des PO), `404 NOT_FOUND` (`point_of_sale_code` inconnu), `409 CONFLICT` (email/nom déjà utilisé), `429 TOO_MANY_ATTEMPTS` (limite anti-abus par IP).
 
-> **Note intégration** : `POST /auth/admins` et `GET /auth/admins/body-schema` ont été **supprimés** — tout le flux de création est sur `POST /auth/register`. Pour savoir si des PO existent (formulaire), appeler `GET /auth/points-of-sale` ou gérer l'erreur `400`.
+> **Note intégration** : `POST /auth/admins` et `GET /auth/admins/body-schema` ont été **supprimés** - tout le flux de création est sur `POST /auth/register`. Pour savoir si des PO existent (formulaire), appeler `GET /auth/points-of-sale` ou gérer l'erreur `400`.
 
 > **Sécurité (ISO 27001 / RGPD, accountability)** : endpoint public de création de compte privilégié. Limité par IP (fenêtre glissante via Redis) ; création journalisée côté audit (identité/IP, sans corps ni secret). En production, restreindre l'exposition (réseau, feature flag/bootstrap token) selon la politique d'habilitation.
 
@@ -169,7 +169,7 @@ Body :
 { "session_id": "<uuid>", "refresh_token": "<refresh_token>" }
 ```
 
-Réponse `200` : `{ "data": { "access_token": "..." } }` — nouveau access token uniquement.
+Réponse `200` : `{ "data": { "access_token": "..." } }` - nouveau access token uniquement.
 
 ### 4.4 GET `/auth/session` (auth)
 
@@ -179,7 +179,7 @@ Réponse `200` : liste des IDs de sessions actives de l'utilisateur.
 
 Body : `{ "session_id": "<uuid>" }` (session courante, reçue au login) → `{ "data": { "open_cash_session": null }, "message": "Déconnexion réussie" }`. Toujours `200`, même si la session était déjà inactive. Seule une session appartenant à l'utilisateur du token est révoquée (voir 4.6).
 
-**Caisse encore ouverte (caissier, 2026-11-27)** : `data.open_cash_session` = `{ session_id, session_code, business_date, opened_at }` et message « Déconnexion réussie — caisse encore ouverte ». La déconnexion laisse la caisse ouverte et le front ne propose pas de la clôturer. À la reconnexion, le caissier retrouve sa session ouverte. ⚠️ Contrat : `data` n'est plus `null`.
+**Caisse encore ouverte (caissier, 2026-11-27)** : `data.open_cash_session` = `{ session_id, session_code, business_date, opened_at }` et message « Déconnexion réussie - caisse encore ouverte ». La déconnexion laisse la caisse ouverte et le front ne propose pas de la clôturer. À la reconnexion, le caissier retrouve sa session ouverte. ⚠️ Contrat : `data` n'est plus `null`.
 
 ### 4.6 POST `/auth/logout-session` (auth, tout rôle)
 
@@ -215,7 +215,7 @@ Body :
 { "user_mail": "jean.dupont@example.com" }
 ```
 
-Réponse `200` — **toujours la même réponse** (silence pour ne pas révéler l'existence du compte) : l'email est envoyé côté API avec un lien `APP_URL/reset-password?token=<token>` valable 15 min.
+Réponse `200` - **toujours la même réponse** (silence pour ne pas révéler l'existence du compte) : l'email est envoyé côté API avec un lien `APP_URL/reset-password?token=<token>` valable 15 min.
 
 ### 4.8 POST `/auth/reset-password` (public)
 
@@ -225,7 +225,7 @@ Body :
 { "token": "<token reçu par email>", "new_password": "NouveauMotDePasse123!" }
 ```
 
-Erreurs : `BAD_REQUEST`, `INVALID_RESET_TOKEN` (400 — token expiré ou déjà consommé).
+Erreurs : `BAD_REQUEST`, `INVALID_RESET_TOKEN` (400 - token expiré ou déjà consommé).
 
 Effets (2026-11-29) : token **à usage unique** (consommé avant la mise à jour) ; `password_changed_at` renseigné, donc `must_change_password` passe à `false`, ce qui en fait aussi une alternative à la première connexion d'un caissier qui a perdu son mot de passe temporaire ; **toutes les sessions de l'utilisateur sont révoquées** (`POST /auth/refresh` → `401`) : le front redirige vers le login.
 
@@ -237,7 +237,7 @@ Query params :
 |---|---|---|---|
 | `page` | int ≥ 1 | 1 | page courante |
 | `limit` | int 1–100 | 20 | taille de page |
-| `search` | string | — | ILIKE sur `user_name`, `user_mail`, `user_phone` |
+| `search` | string | - | ILIKE sur `user_name`, `user_mail`, `user_phone` |
 | `sort_by` | enum | `created_at` | `user_name`, `user_mail`, `user_phone`, `role`, `created_at` |
 | `sort_order` | enum | `DESC` | `ASC` / `DESC` |
 
@@ -264,7 +264,7 @@ Header : `Authorization: Bearer <access_token>`. Aucun paramètre : l'utilisateu
 
 Réponse `200` : utilisateur courant (jamais de `user_password`) + champs calculés :
 
-- `must_change_password` : `true` si `password_changed_at` est `null` (mot de passe temporaire jamais changé) — même règle que la réponse de login ; rediriger alors vers `POST /auth/change-password`.
+- `must_change_password` : `true` si `password_changed_at` est `null` (mot de passe temporaire jamais changé) - même règle que la réponse de login ; rediriger alors vers `POST /auth/change-password`.
 - `point_of_sale` : résumé du point de vente rattaché `{ id, point_of_sale_code, name }`, ou `null` (superadmin, ou PO introuvable).
 - `permissions` (depuis le 2026-11-29) : permissions effectives `{ "A01": true, "A02": false, … }`, **tous les codes du catalogue** (même calcul que `GET /auth/profile/permissions`). Permet de conditionner l'interface (boutons, menus) avec le seul appel au profil.
 - `permissions_bypass` : `true` pour un `SUPERADMIN` (le `PermissionGuard` ne vérifie pas ses flags : tout lui est autorisé, même si un flag vaut `false`) ; `false` sinon.
@@ -311,15 +311,15 @@ Body : champs optionnels `{ user_name?, user_mail?, user_password?, user_phone? 
 
 Réponse : `{ "data": null, "message": "Compte supprimé avec succès" }`.
 
-### 4.13 `POST /auth/admins` + `GET /auth/admins/body-schema` — SUPPRIMÉS
+### 4.13 `POST /auth/admins` + `GET /auth/admins/body-schema` - SUPPRIMÉS
 
 Ces deux endpoints ont été **fusionnés dans `POST /auth/register`** (section 4.1) pour ne pas diviser le flux en deux endpoints. Utiliser **`POST /auth/register`** avec `role: "admin"` et `point_of_sale_code` OU `point_of_sale_name`.
 
-### 4.15 POST `/auth/caisiers` (auth, rôle `ADMIN`) — création caissier avec mot de passe temporaire
+### 4.15 POST `/auth/caisiers` (auth, rôle `ADMIN`) - création caissier avec mot de passe temporaire
 
 Crée un compte caissier rattaché au point de vente de l’admin. **Réservé au rôle `ADMIN`** (Bearer requis). Le mot de passe est généré aléatoirement côté backend, envoyé par email au caissier, et le compte est créé avec `password_changed_at = null` (changement obligatoire à la première connexion).
 
-**Flux :** Auth JWT → rôle `ADMIN` → PO = celui de l’admin (**toujours imposé** ; `point_of_sale_id` d’un autre PO → `403`) → génération mot de passe temporaire (12 chars, générateur cryptographique, sans 0/O/1/I) → création compte (actif, `created_by`=admin) → envoi email (sujet "IDS API — Vos identifiants caissier", lien de connexion) → réponse IDS `201` contenant `temporary_password` (une seule fois, jamais renvoyé ensuite), `must_change_password: true` et **`email_sent`**.
+**Flux :** Auth JWT → rôle `ADMIN` → PO = celui de l’admin (**toujours imposé** ; `point_of_sale_id` d’un autre PO → `403`) → génération mot de passe temporaire (12 chars, générateur cryptographique, sans 0/O/1/I) → création compte (actif, `created_by`=admin) → envoi email (sujet "IDS API - Vos identifiants caissier", lien de connexion) → réponse IDS `201` contenant `temporary_password` (une seule fois, jamais renvoyé ensuite), `must_change_password: true` et **`email_sent`**.
 
 > `email_sent=false` (2026-11-29) : SMTP non configuré ou en échec. Le compte est **quand même créé** (auparavant : `500` et mot de passe temporaire perdu, puis `409` en réessayant). Le front affiche alors le mot de passe temporaire à l’admin pour qu’il le transmette au caissier.
 
@@ -330,7 +330,7 @@ Body `CreateCashierByAdminDto` :
   "user_name": "Caissier Nouveau",
   "user_mail": "caissier.nouveau@ids.local",
   "user_phone": "+2250700000000",
-  "point_of_sale_id": "<uuid facultatif — seul le PO de l'admin est accepté>"
+  "point_of_sale_id": "<uuid facultatif - seul le PO de l'admin est accepté>"
 }
 ```
 
@@ -371,8 +371,8 @@ Liste paginée des comptes/demandes admin (gestion admin requests), filtrable pa
 |---|---|---|---|
 | `page` | int ≥ 1 | 1 | page |
 | `limit` | int 1–100 | 20 | taille |
-| `status` | enum | — | `pending` \| `active` \| `rejected` |
-| `search` | string | — | ILIKE sur `user_name`, `user_mail`, `user_phone` |
+| `status` | enum | - | `pending` \| `active` \| `rejected` |
+| `search` | string | - | ILIKE sur `user_name`, `user_mail`, `user_phone` |
 | `sort_by` | enum | `created_at` | `user_name`, `user_mail`, `user_phone`, `user_status`, `created_at` |
 | `sort_order` | enum | `DESC` | `ASC` / `DESC` |
 
@@ -422,9 +422,9 @@ Base : `/api/v1/suppliers`. Attributs anglais/snake_case. Liste scopée par `poi
 |---|---|---|---|
 | `POST` | `/suppliers` | `CreateSupplierDto` | Créer |
 | `GET` | `/suppliers` | query `page,limit,search,sort_by,sort_order` | Lister (paginé) |
-| `GET` | `/suppliers/:id` | — | Détail |
+| `GET` | `/suppliers/:id` | - | Détail |
 | `PATCH` | `/suppliers/:id` | `UpdateSupplierDto` | Mettre à jour |
-| `DELETE` | `/suppliers/:id` | — | Supprimer |
+| `DELETE` | `/suppliers/:id` | - | Supprimer |
 
 Attributs supplier : `supplier_id` (uuid), `supplier_number` (généré backend, norme `SUP-<12 hex MAJ>`, unique), `suppliers_name`, `suppliers_civility` (`Mr|Mme|Mdlle`), `suppliers_contact_name`, `suppliers_address`, `suppliers_telephone`, `suppliers_email`, `point_of_sale_id`, `created_at`, `updated_at`.
 
@@ -438,7 +438,7 @@ Rôles possibles côté API : `superadmin`, `admin`, `cashier`.
 | `admin` | gestion, `GET /auth/users`, validation/réactivation caissiers (scopé PO) |
 | `cashier` | profil (mot de passe seul modifiable) / session ; caisse (`/caisses` ouverture, fermeture, session courante, ses caisses) ; ventes au comptant (`/ventes/comptant`, permissions `A40`/`A31`) ; listes `select` articles, dépôts, clients, fournisseurs ; `GET /point-of-sales/me/settings` (palette). **Pas** de tableau de bord (`/stats/*` → `403`). |
 
-> **Correctif sécurité 2026-11-27 — `@Roles` au niveau méthode.** Le décorateur `Roles` (`src/auth/roles.decorator.ts`) utilisait `Reflect.metadata`, qui pose la métadonnée sur le prototype pour une méthode, alors que `RolesGuard` la lit sur la fonction du handler (`Reflector`). **Aucun `@Roles(...)` déclaré sur une méthode n'était appliqué** : 83 routes étaient accessibles à tout utilisateur connecté (seuls les `@Roles` de classe, ex. `ventes`, fonctionnaient). Corrigé avec `SetMetadata`. Effet : les rôles documentés sont désormais réellement imposés ; 69 de ces routes renvoient maintenant `403` au caissier (articles hors `select`, familles, PO, dépôts, clients, fournisseurs hors `select`, stock, inventaires, transferts, stats, administration des comptes/permissions), et les routes `SUPERADMIN` seules refusent l'`ADMIN`. Un front qui appelait ces routes avec un rôle non prévu reçoit désormais `403`.
+> **Correctif sécurité 2026-11-27 - `@Roles` au niveau méthode.** Le décorateur `Roles` (`src/auth/roles.decorator.ts`) utilisait `Reflect.metadata`, qui pose la métadonnée sur le prototype pour une méthode, alors que `RolesGuard` la lit sur la fonction du handler (`Reflector`). **Aucun `@Roles(...)` déclaré sur une méthode n'était appliqué** : 83 routes étaient accessibles à tout utilisateur connecté (seuls les `@Roles` de classe, ex. `ventes`, fonctionnaient). Corrigé avec `SetMetadata`. Effet : les rôles documentés sont désormais réellement imposés ; 69 de ces routes renvoient maintenant `403` au caissier (articles hors `select`, familles, PO, dépôts, clients, fournisseurs hors `select`, stock, inventaires, transferts, stats, administration des comptes/permissions), et les routes `SUPERADMIN` seules refusent l'`ADMIN`. Un front qui appelait ces routes avec un rôle non prévu reçoit désormais `403`.
 
 Création de comptes (endpoints protégés sauf register/login) :
 - `POST /auth/register` → crée un `superadmin` actif (bootstrap) OU un `admin` en `pending` (rattaché à un PO via `point_of_sale_code` ou `point_of_sale_name`) ; activation admin par superadmin (`PUT /auth/admins/:id/validate`).
@@ -475,7 +475,7 @@ flowchart TD
 - **Validation stricte** des entrées (DTOs, `whitelist` + `forbidNonWhitelisted`, `transform`) : `user_mail` e-mail valide, `user_password` ≥ 8 chars avec casse variée/chiffre/spécial.
 - **Secrets** : mot de passe jamais renvoyé ; ne jamais logger de corps de requête ni de tokens.
 - **Anti-abus** : throttle login (5 tentatives / 15 min / email) + throttle créations publiques (`POST /register`, `/caisiers` : 10 / 15 min / IP, Redis) → `429 TOO_MANY_ATTEMPTS`.
-- **Audit/traçabilité (ISO 27001 A.12.4, accountability RGPD art. 5(2)/30)** : `AuditInterceptor` journalise méthode, chemin, statut, durée, `user_id` (ou anonymous), IP — **sans PII sensibles ni secrets**. Créations publiques loguées explicitement (rôle + `user_id` + `point_of_sale_id`, jamais le mot de passe). En production : router vers SIEM/collecteur, définir rétention/archivage/purge conforme RGPD, restreindre l’accès aux logs.
+- **Audit/traçabilité (ISO 27001 A.12.4, accountability RGPD art. 5(2)/30)** : `AuditInterceptor` journalise méthode, chemin, statut, durée, `user_id` (ou anonymous), IP - **sans PII sensibles ni secrets**. Créations publiques loguées explicitement (rôle + `user_id` + `point_of_sale_id`, jamais le mot de passe). En production : router vers SIEM/collecteur, définir rétention/archivage/purge conforme RGPD, restreindre l’accès aux logs.
 - **Minimisation/confidentialité (RGPD)** : exposer uniquement les champs nécessaires ; réponses utilisateur sans `user_password`. Données personnelles limitées au besoin métier.
 - **Habilitation (impact à valider)** : `POST /register` (super-admin **et** admin) et `/caisiers` sont **publics** par demande fonctionnelle. Risque : création de comptes non autorisée. Mitigations en place (rate limit, validation, audit, admin `pending`). Recommandé en production : restreindre l’exposition (réseau/VPN, feature flag/bootstrap token, désactivation post-bootstrap de `/register`) selon la politique d’accès.
 

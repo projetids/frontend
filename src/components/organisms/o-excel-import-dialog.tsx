@@ -266,7 +266,7 @@ export function OExcelImportDialog({
                       {result.errors.map((e, i) => (
                         <tr key={i} className="border-b">
                           <td className="px-2 py-1">{e.row}</td>
-                          <td className="px-2 py-1">{e.field || "—"}</td>
+                          <td className="px-2 py-1">{e.field || "-"}</td>
                           <td className="px-2 py-1">{e.message}</td>
                         </tr>
                       ))}

@@ -20,9 +20,9 @@ import type { ApiUser } from "@/types/api"
 // traçabilité). Affiché dans la carte « Détails du compte » de la page profil.
 
 function formatDateTime(value?: string): string {
-  if (!value) return "—"
+  if (!value) return "-"
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "—"
+  if (Number.isNaN(date.getTime())) return "-"
   return date.toLocaleString("fr-FR", {
     day: "2-digit",
     month: "long",
@@ -49,7 +49,7 @@ function DetailRow({
   mono,
   children,
 }: DetailRowProps) {
-  const displayed = value?.trim() ? value : "—"
+  const displayed = value?.trim() ? value : "-"
 
   return (
     <div className="flex items-start gap-3">
@@ -93,7 +93,7 @@ export function MProfileDetails({ user }: MProfileDetailsProps) {
             {statusLabel(user.user_status)}
           </AtomBadge>
         ) : (
-          "—"
+          "-"
         )}
       </DetailRow>
       <DetailRow icon={Power} label="Compte actif">
@@ -102,7 +102,7 @@ export function MProfileDetails({ user }: MProfileDetailsProps) {
             {user.user_is_active ? "Oui" : "Non"}
           </AtomBadge>
         ) : (
-          "—"
+          "-"
         )}
       </DetailRow>
       <DetailRow
@@ -125,7 +125,7 @@ export function MProfileDetails({ user }: MProfileDetailsProps) {
             {user.must_change_password ? "Oui" : "Non"}
           </AtomBadge>
         ) : (
-          "—"
+          "-"
         )}
       </DetailRow>
       <DetailRow

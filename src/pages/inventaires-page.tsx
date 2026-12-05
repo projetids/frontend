@@ -478,14 +478,14 @@ export function InventairesPage() {
                     <span className="text-xs text-muted-foreground">
                       Commentaire
                     </span>
-                    <p>{viewing.commentaire?.trim() || "—"}</p>
+                    <p>{viewing.commentaire?.trim() || "-"}</p>
                   </div>
                   <div>
                     <span className="text-xs text-muted-foreground">
                       Créé par
                     </span>
                     <span className="font-mono text-xs">
-                      {viewing.created_by || "—"}
+                      {viewing.created_by || "-"}
                     </span>
                   </div>
                   <div>
@@ -509,7 +509,7 @@ export function InventairesPage() {
                       Validé par
                     </span>
                     <span className="font-mono text-xs">
-                      {viewing.validated_by || "—"}
+                      {viewing.validated_by || "-"}
                     </span>
                   </div>
                   {isSuperadmin ? (

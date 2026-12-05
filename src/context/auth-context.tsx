@@ -116,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(async (payload: RegisterPayload) => {
     // L'inscription crée un compte au statut `pending` : la connexion est
     // refusée (ACCOUNT_PENDING) tant qu'un admin ne l'a pas validé, donc on
-    // n'ouvre aucune session ici — l'utilisateur devra se connecter ensuite.
+    // n'ouvre aucune session ici - l'utilisateur devra se connecter ensuite.
     await authService.register(payload)
   }, [])
 

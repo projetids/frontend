@@ -2,11 +2,11 @@ import type { ApiDepot } from "@/types/api"
 
 // Libellés et helpers d'affichage du module Dépôts.
 
-/** Date courte française, « — » si la valeur est absente ou invalide. */
+/** Date courte française, « - » si la valeur est absente ou invalide. */
 export function formatDepotDate(value?: string): string {
-  if (!value) return "—"
+  if (!value) return "-"
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "—"
+  if (Number.isNaN(date.getTime())) return "-"
   return date.toLocaleDateString("fr-FR", {
     day: "2-digit",
     month: "short",

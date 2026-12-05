@@ -1,4 +1,4 @@
-# Caisses (ouverture / fermeture journalière) — Intégration API
+# Caisses (ouverture / fermeture journalière) - Intégration API
 
 Base `/api/v1`, enveloppe IDS (`data`, `message`, `status`, `error`, `signature: "IDS"`). Auth Bearer JWT + `RolesGuard`. Tag Swagger : `Caisses`.
 
@@ -47,7 +47,7 @@ Jour de caisse (`business_date`) = date locale du **serveur** à l'ouverture (YY
 | `GET` | `/caisses/:id` | idem | Détail + `ventes[]` (`vente_code`, `mode_paiement`, `montant_ttc`, `montant_encaisse`, `status`, `created_at`). `404` hors scope. |
 | `POST` | `/caisses/:id/fermeture` | `ADMIN` (son PO), `SUPERADMIN` | Fermeture forcée (caissier parti sans fermer) ; `closed_by` = admin ; `400` si déjà fermée. |
 
-### Exemple — fermeture
+### Exemple - fermeture
 
 ```json
 POST /api/v1/caisses/fermeture

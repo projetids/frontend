@@ -2,7 +2,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
-// Boîte de dialogue modale (non fermable par un clic extérieur) — typiquement
+// Boîte de dialogue modale (non fermable par un clic extérieur) - typiquement
 // une demande de confirmation avant une action importante.
 
 function AlertDialog(

@@ -1,4 +1,4 @@
-# Création des comptes admin et caissier — guide frontend
+# Création des comptes admin et caissier - guide frontend
 
 > À l'attention de l'équipe frontend IDS. État de l'API au 2026-11-30.
 > Référence complète des endpoints : [`integration.md`](integration.md) ; Swagger : `/docs`.
@@ -133,7 +133,7 @@ Réservé au rôle `superadmin`.
 
 | Action | Endpoint | Corps |
 |---|---|---|
-| Lister les demandes | `GET /auth/admins?status=pending&page=1&limit=20` (aussi `status=active` / `rejected`, `search`, `sort_by`, `sort_order`) | — |
+| Lister les demandes | `GET /auth/admins?status=pending&page=1&limit=20` (aussi `status=active` / `rejected`, `search`, `sort_by`, `sort_order`) | - |
 | Valider | `PUT /auth/admins/:id/validate` | vide |
 | Rejeter | `PUT /auth/admins/:id/reject` | vide |
 | Réactiver un admin rejeté | `PUT /auth/admins/:id/reactivate` | vide |
@@ -182,7 +182,7 @@ Content-Type: application/json
     "must_change_password": true,
     "email_sent": true
   },
-  "message": "Caissier créé. Mot de passe temporaire envoyé par email — changement obligatoire à la première connexion.",
+  "message": "Caissier créé. Mot de passe temporaire envoyé par email - changement obligatoire à la première connexion.",
   "status": 201, "error": null, "signature": "IDS"
 }
 ```
@@ -244,7 +244,7 @@ flowchart TD
     B -- 401 / 403 / 429 --> E[Afficher error.code + message]
     B -- 200 --> C{data.must_change_password ?}
     C -- false --> D[Accueil selon le rôle]
-    C -- true --> F[Écran « Choisir mon mot de passe » — rien d'autre accessible]
+    C -- true --> F[Écran « Choisir mon mot de passe » - rien d'autre accessible]
     F -->|POST /auth/change-password| G{status}
     G -- 200 --> D
     G -- 400 / 401 --> F

@@ -14,13 +14,13 @@ import type {
 // `SUPERADMIN` (tout utilisateur). Un caissier ne peut lire que ses propres
 // flags via `/auth/profile/permissions`.
 
-/** GET /permissions/catalog — catalogue complet (tous les rôles authentifiés). */
+/** GET /permissions/catalog - catalogue complet (tous les rôles authentifiés). */
 export async function listPermissionCatalog() {
   const envelope = await apiRequest<ApiPermission[]>("/permissions/catalog")
   return { envelope, permissions: envelope.data }
 }
 
-/** POST /permissions/catalog — crée une permission (SUPERADMIN). */
+/** POST /permissions/catalog - crée une permission (SUPERADMIN). */
 export async function createPermission(payload: CreatePermissionPayload) {
   const envelope = await apiRequest<ApiPermission>("/permissions/catalog", {
     method: "POST",
@@ -29,7 +29,7 @@ export async function createPermission(payload: CreatePermissionPayload) {
   return { envelope, permission: envelope.data }
 }
 
-/** PATCH /permissions/catalog/:code — met à jour une permission (SUPERADMIN). */
+/** PATCH /permissions/catalog/:code - met à jour une permission (SUPERADMIN). */
 export async function updatePermission(
   code: string,
   payload: UpdatePermissionPayload
@@ -41,7 +41,7 @@ export async function updatePermission(
   return { envelope, permission: envelope.data }
 }
 
-/** DELETE /permissions/catalog/:code — supprime la permission et ses flags. */
+/** DELETE /permissions/catalog/:code - supprime la permission et ses flags. */
 export async function deletePermission(code: string) {
   const envelope = await apiRequest<{ code?: string } | null>(
     `/permissions/catalog/${encodeURIComponent(code)}`,
@@ -50,7 +50,7 @@ export async function deletePermission(code: string) {
   return { envelope, code: envelope.data?.code ?? code }
 }
 
-/** GET /auth/profile/permissions — flags effectifs de l'utilisateur connecté. */
+/** GET /auth/profile/permissions - flags effectifs de l'utilisateur connecté. */
 export async function getProfilePermissions() {
   const envelope = await apiRequest<ApiUserPermissions>(
     "/auth/profile/permissions"
@@ -58,7 +58,7 @@ export async function getProfilePermissions() {
   return { envelope, permissions: envelope.data }
 }
 
-/** GET /users/:id/permissions — flags effectifs d'un utilisateur cible. */
+/** GET /users/:id/permissions - flags effectifs d'un utilisateur cible. */
 export async function getUserPermissions(userId: string) {
   const envelope = await apiRequest<ApiUserPermissions>(
     `/users/${encodeURIComponent(userId)}/permissions`
@@ -67,7 +67,7 @@ export async function getUserPermissions(userId: string) {
 }
 
 /**
- * PUT /users/:id/permissions — merge partiel des flags. Seuls les codes
+ * PUT /users/:id/permissions - merge partiel des flags. Seuls les codes
  * transmis sont modifiés ; la réponse contient les flags effectifs complets.
  */
 export async function updateUserPermissions(

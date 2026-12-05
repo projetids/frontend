@@ -14,15 +14,15 @@ export const CIVILITY_OPTIONS = (
 ).map((value) => ({ value, label: CIVILITY_LABELS[value] }))
 
 export function civilityLabel(civility?: string): string {
-  if (!civility) return "—"
+  if (!civility) return "-"
   return CIVILITY_LABELS[civility as ApiCivility] ?? civility
 }
 
-/** Date courte française, « — » si la valeur est absente ou invalide. */
+/** Date courte française, « - » si la valeur est absente ou invalide. */
 export function formatSupplierDate(value?: string): string {
-  if (!value) return "—"
+  if (!value) return "-"
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "—"
+  if (Number.isNaN(date.getTime())) return "-"
   return date.toLocaleDateString("fr-FR", {
     day: "2-digit",
     month: "short",

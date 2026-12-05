@@ -45,21 +45,21 @@ export const FACTURE_ACHAT_STATUS_LABELS: Record<
 }
 
 export function commandeAchatStatusLabel(status?: string): string {
-  if (!status) return "—"
+  if (!status) return "-"
   return (
     COMMANDE_ACHAT_STATUS_LABELS[status as ApiCommandeAchatStatus] ?? status
   )
 }
 
 export function receptionAchatStatusLabel(status?: string): string {
-  if (!status) return "—"
+  if (!status) return "-"
   return (
     BON_RECEPTION_STATUS_LABELS[status as ApiBonReceptionStatus] ?? status
   )
 }
 
 export function factureAchatStatusLabel(status?: string): string {
-  if (!status) return "—"
+  if (!status) return "-"
   return FACTURE_ACHAT_STATUS_LABELS[status as ApiFactureAchatStatus] ?? status
 }
 
@@ -89,30 +89,30 @@ function toNumber(value?: string | number | null): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/** Quantité lisible (jusqu'à 3 décimales), « — » si absente ou invalide. */
+/** Quantité lisible (jusqu'à 3 décimales), « - » si absente ou invalide. */
 export function formatAchatQuantity(value?: string | number | null): string {
   const parsed = toNumber(value)
-  if (parsed === null) return "—"
+  if (parsed === null) return "-"
   return new Intl.NumberFormat("fr-FR", {
     maximumFractionDigits: 3,
   }).format(parsed)
 }
 
-/** Montant lisible avec devise (Ariary), « — » si absent ou invalide. */
+/** Montant lisible avec devise (Ariary), « - » si absent ou invalide. */
 export function formatAchatMoney(value?: string | number | null): string {
   const parsed = toNumber(value)
-  if (parsed === null) return "—"
+  if (parsed === null) return "-"
   return `${new Intl.NumberFormat("fr-FR", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(parsed)} Ariary`
 }
 
-/** Date courte française, « — » si la valeur est absente ou invalide. */
+/** Date courte française, « - » si la valeur est absente ou invalide. */
 export function formatAchatDate(value?: string | null): string {
-  if (!value) return "—"
+  if (!value) return "-"
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "—"
+  if (Number.isNaN(date.getTime())) return "-"
   return date.toLocaleDateString("fr-FR", {
     day: "2-digit",
     month: "short",
@@ -120,11 +120,11 @@ export function formatAchatDate(value?: string | null): string {
   })
 }
 
-/** Date et heure françaises, « — » si la valeur est absente ou invalide. */
+/** Date et heure françaises, « - » si la valeur est absente ou invalide. */
 export function formatAchatDateTime(value?: string | null): string {
-  if (!value) return "—"
+  if (!value) return "-"
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "—"
+  if (Number.isNaN(date.getTime())) return "-"
   return date.toLocaleString("fr-FR", {
     day: "2-digit",
     month: "short",
@@ -136,7 +136,7 @@ export function formatAchatDateTime(value?: string | null): string {
 
 /** Identifiant raccourci pour les références non résolues. */
 export function shortAchatId(value?: string | null): string {
-  if (!value) return "—"
+  if (!value) return "-"
   return value.length > 12 ? `${value.slice(0, 8)}…` : value
 }
 
@@ -145,7 +145,7 @@ export function supplierAchatLabel(
   suppliers: ApiSupplier[],
   supplier_id?: string | null
 ): string {
-  if (!supplier_id) return "—"
+  if (!supplier_id) return "-"
   const supplier = suppliers.find((item) => item.supplier_id === supplier_id)
   return supplier?.suppliers_name ?? `Fournisseur ${shortAchatId(supplier_id)}`
 }
@@ -155,7 +155,7 @@ export function articleAchatLabel(
   articles: ApiArticleOption[],
   article_id?: string | null
 ): string {
-  if (!article_id) return "—"
+  if (!article_id) return "-"
   const article = articles.find((item) => item.article_id === article_id)
   if (!article) return `Article ${shortAchatId(article_id)}`
   return `${article.article_name} · ${article.article_code}`
@@ -166,7 +166,7 @@ export function depotAchatLabel(
   depots: ApiDepotOption[],
   depot_id?: string | null
 ): string {
-  if (!depot_id) return "—"
+  if (!depot_id) return "-"
   const depot = depots.find((item) => item.depot_id === depot_id)
   if (!depot) return `Dépôt ${shortAchatId(depot_id)}`
   return `${depot.depot_name} · ${depot.depot_code}`
@@ -177,7 +177,7 @@ export function commandeAchatLabel(
   commandes: ApiCommandeAchat[],
   commande_id?: string | null
 ): string {
-  if (!commande_id) return "—"
+  if (!commande_id) return "-"
   const commande = commandes.find((item) => item.commande_id === commande_id)
   return commande?.commande_code ?? shortAchatId(commande_id)
 }
@@ -187,7 +187,7 @@ export function receptionAchatLabel(
   receptions: ApiBonReception[],
   reception_id?: string | null
 ): string {
-  if (!reception_id) return "—"
+  if (!reception_id) return "-"
   const reception = receptions.find(
     (item) => item.reception_id === reception_id
   )
@@ -200,7 +200,7 @@ export function familyAchatLabel(
   article_families_id?: number | string | null
 ): string {
   if (article_families_id === undefined || article_families_id === null) {
-    return "—"
+    return "-"
   }
   const family = families.find(
     (item) => String(item.article_families_id) === String(article_families_id)
@@ -240,5 +240,5 @@ export function factureRapprochementLabel(
   if (facture.reception_id) {
     parts.push(receptionAchatLabel(receptions, facture.reception_id))
   }
-  return parts.length > 0 ? parts.join(" · ") : "—"
+  return parts.length > 0 ? parts.join(" · ") : "-"
 }

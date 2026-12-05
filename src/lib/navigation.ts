@@ -23,6 +23,39 @@ import type { TAppSidebarGroup } from "@/components/templates/t-app-sidebar"
 // `roles` masque les entrées réservées à certains rôles (docs/auth.md §5).
 export const appNavigation: TAppSidebarGroup[] = [
   {
+    label: "Opérations principales",
+    items: [
+      {
+        label: "Ventes",
+        icon: WalletIcon,
+        href: "/ventes",
+        roles: ["admin"],
+        permissions: ["A40"],
+      },
+      {
+        label: "Achats",
+        icon: ShoppingCartIcon,
+        href: "/achats",
+        roles: ["admin"],
+        permissions: ["A24"],
+      },
+      {
+        label: "Stocks",
+        icon: BoxesIcon,
+        href: "/stocks",
+        roles: ["admin"],
+        permissions: ["A05", "A25"],
+      },
+      {
+        label: "Caisse",
+        icon: ShoppingCartIcon,
+        href: "/caisse",
+        roles: ["admin", "cashier"],
+      },
+    ],
+  },
+  {
+    label: "Pilotage",
     items: [
       {
         label: "Tableau de bord",
@@ -66,38 +99,11 @@ export const appNavigation: TAppSidebarGroup[] = [
         roles: ["admin"],
       },
       {
-        label: "Stocks",
-        icon: BoxesIcon,
-        href: "/stocks",
-        roles: ["admin"],
-        permissions: ["A05", "A25"],
-      },
-      {
         label: "Inventaires",
         icon: ClipboardCheckIcon,
         href: "/inventaires",
         roles: ["admin"],
         permissions: ["A05"],
-      },
-      {
-        label: "Achats",
-        icon: ShoppingCartIcon,
-        href: "/achats",
-        roles: ["admin"],
-        permissions: ["A24"],
-      },
-      {
-        label: "Ventes",
-        icon: WalletIcon,
-        href: "/ventes",
-        roles: ["admin"],
-        permissions: ["A40"],
-      },
-      {
-        label: "Caisse",
-        icon: ShoppingCartIcon,
-        href: "/caisse",
-        roles: ["admin", "cashier"],
       },
       {
         label: "Clients",

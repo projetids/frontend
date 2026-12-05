@@ -462,14 +462,14 @@ export function TransfertsPage() {
                     <span className="text-xs text-muted-foreground">
                       Commentaire
                     </span>
-                    <p>{viewing.commentaire?.trim() || "—"}</p>
+                    <p>{viewing.commentaire?.trim() || "-"}</p>
                   </div>
                   <div>
                     <span className="text-xs text-muted-foreground">
                       Créé par
                     </span>
                     <span className="font-mono text-xs">
-                      {viewing.created_by || "—"}
+                      {viewing.created_by || "-"}
                     </span>
                   </div>
                   <div>

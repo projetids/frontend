@@ -12,7 +12,7 @@ import type {
 // que le superadmin voit tout et doit fournir `point_of_sale_id` à la création.
 // Les routes `PATCH`/`DELETE` répondent 404 quand le client est hors périmètre.
 
-/** GET /clients (admin, superadmin) — liste paginée + recherche. */
+/** GET /clients (admin, superadmin) - liste paginée + recherche. */
 export async function listClients(query: ClientsQuery = {}) {
   const envelope = await apiRequest<ApiClient[]>("/clients", { query })
   return {
@@ -26,13 +26,13 @@ export async function listClients(query: ClientsQuery = {}) {
   }
 }
 
-/** GET /clients/select — liste légère triée par nom (sélecteurs de vente). */
+/** GET /clients/select - liste légère triée par nom (sélecteurs de vente). */
 export async function listClientOptions() {
   const envelope = await apiRequest<ApiClientOption[]>("/clients/select")
   return { envelope, options: envelope.data }
 }
 
-/** GET /clients/:id — détail d'un client (404 hors périmètre PO). */
+/** GET /clients/:id - détail d'un client (404 hors périmètre PO). */
 export async function getClient(client_id: string) {
   const envelope = await apiRequest<ApiClient>(
     `/clients/${encodeURIComponent(client_id)}`
@@ -40,7 +40,7 @@ export async function getClient(client_id: string) {
   return { envelope, client: envelope.data }
 }
 
-/** POST /clients — crée un client. */
+/** POST /clients - crée un client. */
 export async function createClient(payload: CreateClientPayload) {
   const envelope = await apiRequest<ApiClient>("/clients", {
     method: "POST",
@@ -49,7 +49,7 @@ export async function createClient(payload: CreateClientPayload) {
   return { envelope, client: envelope.data }
 }
 
-/** PATCH /clients/:id — met à jour partiellement un client. */
+/** PATCH /clients/:id - met à jour partiellement un client. */
 export async function updateClient(
   client_id: string,
   payload: UpdateClientPayload
@@ -61,7 +61,7 @@ export async function updateClient(
   return { envelope, client: envelope.data }
 }
 
-/** DELETE /clients/:id — supprime définitivement un client. */
+/** DELETE /clients/:id - supprime définitivement un client. */
 export async function deleteClient(client_id: string) {
   const envelope = await apiRequest<{ client_id: string }>(
     `/clients/${encodeURIComponent(client_id)}`,

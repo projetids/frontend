@@ -40,13 +40,13 @@ export const MOUVEMENT_REF_OPTIONS = (
 
 /** Libellé d'un type de mouvement (repli sur la valeur brute). */
 export function mouvementTypeLabel(type?: string): string {
-  if (!type) return "—"
+  if (!type) return "-"
   return MOUVEMENT_TYPE_LABELS[type as ApiMouvementStockType] ?? type
 }
 
 /** Libellé d'un type de référence (repli sur la valeur brute). */
 export function mouvementRefTypeLabel(refType?: string): string {
-  if (!refType) return "—"
+  if (!refType) return "-"
   return MOUVEMENT_REF_LABELS[refType as ApiMouvementRefType] ?? refType
 }
 
@@ -65,10 +65,10 @@ function toNumber(value?: string | number | null): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/** Quantité lisible (jusqu'à 3 décimales), « — » si absente ou invalide. */
+/** Quantité lisible (jusqu'à 3 décimales), « - » si absente ou invalide. */
 export function formatStockQuantity(value?: string | number | null): string {
   const parsed = toNumber(value)
-  if (parsed === null) return "—"
+  if (parsed === null) return "-"
   return new Intl.NumberFormat("fr-FR", {
     maximumFractionDigits: 3,
   }).format(parsed)
@@ -79,16 +79,16 @@ export function formatSignedStockQuantity(
   value?: string | number | null
 ): string {
   const parsed = toNumber(value)
-  if (parsed === null) return "—"
+  if (parsed === null) return "-"
   const formatted = formatStockQuantity(parsed)
   return parsed > 0 ? `+${formatted}` : formatted
 }
 
-/** Date et heure françaises, « — » si la valeur est absente ou invalide. */
+/** Date et heure françaises, « - » si la valeur est absente ou invalide. */
 export function formatStockDateTime(value?: string): string {
-  if (!value) return "—"
+  if (!value) return "-"
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "—"
+  if (Number.isNaN(date.getTime())) return "-"
   return date.toLocaleString("fr-FR", {
     day: "2-digit",
     month: "short",
@@ -100,7 +100,7 @@ export function formatStockDateTime(value?: string): string {
 
 /** Identifiant raccourci pour les références non résolues. */
 export function shortStockId(value?: string | null): string {
-  if (!value) return "—"
+  if (!value) return "-"
   return value.length > 12 ? `${value.slice(0, 8)}…` : value
 }
 

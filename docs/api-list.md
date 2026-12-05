@@ -206,7 +206,7 @@ Total endpoints: 137
 | GET | `/ventes/report/periodes` | - | - |
 | GET | `/ventes/report/par-caissier` | - | - |
 
-## Ventes — Factures (6)
+## Ventes - Factures (6)
 
 | Méthode | Endpoint | Request body | Response |
 |---|---|---|---|
@@ -217,7 +217,7 @@ Total endpoints: 137
 | GET | `/ventes/factures/{id}/envois` | - | - |
 | GET | `/ventes/factures/{id}` | - | - |
 
-## Ventes — Factures proforma (7)
+## Ventes - Factures proforma (7)
 
 | Méthode | Endpoint | Request body | Response |
 |---|---|---|---|
@@ -352,7 +352,7 @@ Total endpoints: 137
 |---|---|---|---|
 | depot_id | string | oui | Dépôt de réception (doit appartenir au scope acteur) |
 | motif | string | non |  |
-| ref_id | string | non | Référence document (ex. BR achat) — optionnel |
+| ref_id | string | non | Référence document (ex. BR achat) - optionnel |
 | lines | array[] BonMouvementLineDto | oui |  |
 
 ## CreateBonLivraisonDto

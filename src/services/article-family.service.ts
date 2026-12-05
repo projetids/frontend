@@ -26,7 +26,7 @@ function normalizeFamily(raw: RawArticleFamily): ApiArticleFamily {
   }
 }
 
-/** GET /article-families — liste paginée + recherche sur le nom. */
+/** GET /article-families - liste paginée + recherche sur le nom. */
 export async function listArticleFamilies(query: ArticleFamiliesQuery = {}) {
   const envelope = await apiRequest<RawArticleFamily[]>("/article-families", {
     query,
@@ -44,7 +44,7 @@ export async function listArticleFamilies(query: ArticleFamiliesQuery = {}) {
 }
 
 /**
- * GET /article-families/select — liste légère triée par nom.
+ * GET /article-families/select - liste légère triée par nom.
  * Utile pour alimenter les sélecteurs du module Articles.
  */
 export async function listArticleFamilyOptions() {
@@ -54,7 +54,7 @@ export async function listArticleFamilyOptions() {
   return { envelope, options: envelope.data.map(normalizeFamily) }
 }
 
-/** GET /article-families/:id — détail d'une famille. */
+/** GET /article-families/:id - détail d'une famille. */
 export async function getArticleFamily(id: number) {
   const envelope = await apiRequest<RawArticleFamily>(
     `/article-families/${encodeURIComponent(String(id))}`
@@ -62,7 +62,7 @@ export async function getArticleFamily(id: number) {
   return { envelope, family: normalizeFamily(envelope.data) }
 }
 
-/** POST /article-families — crée une famille. */
+/** POST /article-families - crée une famille. */
 export async function createArticleFamily(payload: CreateArticleFamilyPayload) {
   const envelope = await apiRequest<RawArticleFamily>("/article-families", {
     method: "POST",
@@ -71,7 +71,7 @@ export async function createArticleFamily(payload: CreateArticleFamilyPayload) {
   return { envelope, family: normalizeFamily(envelope.data) }
 }
 
-/** PATCH /article-families/:id — met à jour le nom d'une famille. */
+/** PATCH /article-families/:id - met à jour le nom d'une famille. */
 export async function updateArticleFamily(
   id: number,
   payload: UpdateArticleFamilyPayload
@@ -83,7 +83,7 @@ export async function updateArticleFamily(
   return { envelope, family: normalizeFamily(envelope.data) }
 }
 
-/** POST /article-families/import — importe des familles depuis un fichier Excel. */
+/** POST /article-families/import - importe des familles depuis un fichier Excel. */
 export async function importArticleFamilies(file: File) {
   const formData = new FormData()
   formData.append("file", file)
@@ -100,7 +100,7 @@ export async function importArticleFamilies(file: File) {
   }
 }
 
-/** DELETE /article-families/:id — supprime définitivement une famille. */
+/** DELETE /article-families/:id - supprime définitivement une famille. */
 export async function deleteArticleFamily(id: number) {
   const envelope = await apiRequest<{
     article_families_id?: number

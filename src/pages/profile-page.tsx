@@ -284,7 +284,7 @@ export function ProfilePage() {
                     id="profilePhone"
                     value={profileForm.values.phone}
                     error={profileForm.errors.phone}
-                    description="Optionnel — utilisé pour vous contacter."
+                    description="Optionnel - utilisé pour vous contacter."
                     onChange={profileForm.handleChange("phone")}
                     autoComplete="tel"
                     disabled={savingProfile || isCashier}
@@ -403,7 +403,7 @@ export function ProfilePage() {
           <CardHeader>
             <CardTitle>Détails du compte</CardTitle>
             <CardDescription>
-              Métadonnées renvoyées par le serveur — non modifiables.
+              Métadonnées renvoyées par le serveur - non modifiables.
             </CardDescription>
           </CardHeader>
           <CardContent>

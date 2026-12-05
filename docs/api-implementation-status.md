@@ -1,4 +1,4 @@
-# Statut d'implémentation des API — Frontend IDS
+# Statut d'implémentation des API - Frontend IDS
 
 > Croisement entre le catalogue OpenAPI (`docs/docs-json.json`) et le code frontend (`src/`).
 > Un endpoint est considéré **Implémenté** si son chemin (avec paramètre `{id}`) est présent dans le code source (via `apiRequest`, `apiFetchBinary`, `buildUrl` ou `fetch`).
@@ -14,9 +14,9 @@
 
 | Méthode | Endpoint | Note |
 |---------|----------|------|
-| GET | `/health` | Monitoring backend — non nécessaire au frontend |
+| GET | `/health` | Monitoring backend - non nécessaire au frontend |
 | GET | `/point-of-sales/me/settings/logo` | Logo du ticket du PO de l'utilisateur connecté (seule la variante `/{id}` est implémentée) |
-| GET | `/suppliers/select` | Liste select fournisseurs — le frontend utilise `/suppliers` |
+| GET | `/suppliers/select` | Liste select fournisseurs - le frontend utilise `/suppliers` |
 | POST | `/ventes/factures/{id}/email` | Envoi de la facture par email (non implémenté côté UI) |
 | GET | `/ventes/factures/{id}/envois` | Historique des envois email d'une facture (non implémenté) |
 | POST | `/ventes/proformas` | Création de facture proforma (non implémenté) |
@@ -239,7 +239,7 @@ Légende : ✅ Implémenté · ❌ Non implémenté
 | ✅ | GET | `/ventes/report/periodes` |
 | ✅ | GET | `/ventes/report/par-caissier` |
 
-### Ventes — Factures (6)
+### Ventes - Factures (6)
 
 | Statut | Méthode | Endpoint |
 |--------|---------|----------|
@@ -250,7 +250,7 @@ Légende : ✅ Implémenté · ❌ Non implémenté
 | ❌ | POST | `/ventes/factures/{id}/email` |
 | ❌ | GET | `/ventes/factures/{id}/envois` |
 
-### Ventes — Factures proforma (7)
+### Ventes - Factures proforma (7)
 
 | Statut | Méthode | Endpoint |
 |--------|---------|----------|

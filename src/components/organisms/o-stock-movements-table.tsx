@@ -146,7 +146,7 @@ export function OStockMovementsTable({
                       className="block truncate text-sm"
                       title={movement.motif ?? undefined}
                     >
-                      {movement.motif?.trim() || "—"}
+                      {movement.motif?.trim() || "-"}
                     </span>
                   </TableCell>
                   {showPointOfSale ? (

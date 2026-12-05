@@ -20,15 +20,15 @@ export const ARTICLE_UNIT_OPTIONS = (
 ).map((value) => ({ value, label: ARTICLE_UNIT_LABELS[value] }))
 
 export function articleUnitLabel(unit?: string): string {
-  if (!unit) return "—"
+  if (!unit) return "-"
   return ARTICLE_UNIT_LABELS[unit as ApiArticleUnit] ?? unit
 }
 
-/** Date courte française, « — » si la valeur est absente ou invalide. */
+/** Date courte française, « - » si la valeur est absente ou invalide. */
 export function formatArticleDate(value?: string): string {
-  if (!value) return "—"
+  if (!value) return "-"
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "—"
+  if (Number.isNaN(date.getTime())) return "-"
   return date.toLocaleDateString("fr-FR", {
     day: "2-digit",
     month: "short",
@@ -42,19 +42,19 @@ function toNumber(value?: string | number | null): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/** Quantité lisible (jusqu'à 3 décimales), « — » si absente ou invalide. */
+/** Quantité lisible (jusqu'à 3 décimales), « - » si absente ou invalide. */
 export function formatArticleQuantity(value?: string | number | null): string {
   const parsed = toNumber(value)
-  if (parsed === null) return "—"
+  if (parsed === null) return "-"
   return new Intl.NumberFormat("fr-FR", {
     maximumFractionDigits: 3,
   }).format(parsed)
 }
 
-/** Montant lisible avec devise (Ariary), « — » si absent ou invalide. */
+/** Montant lisible avec devise (Ariary), « - » si absent ou invalide. */
 export function formatArticlePrice(value?: string | number | null): string {
   const parsed = toNumber(value)
-  if (parsed === null) return "—"
+  if (parsed === null) return "-"
   return `${new Intl.NumberFormat("fr-FR", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
@@ -64,7 +64,7 @@ export function formatArticlePrice(value?: string | number | null): string {
 /** Taux de TVA lisible : « 18 % ». */
 export function formatArticleRate(value?: string | number | null): string {
   const parsed = toNumber(value)
-  if (parsed === null) return "—"
+  if (parsed === null) return "-"
   return `${new Intl.NumberFormat("fr-FR", {
     maximumFractionDigits: 2,
   }).format(parsed)} %`

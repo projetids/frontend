@@ -1,4 +1,4 @@
-﻿# Achats — Intégration API (Étape 5)
+﻿# Achats - Intégration API (Étape 5)
 
 Base `/api/v1`, enveloppe IDS `{ success, statusCode, code, message, timestamp, data }`. Auth Bearer JWT + `RolesGuard`. Tag Swagger : `Achats`. Rôles : `ADMIN|SUPERADMIN`. `ADMIN` scopé à son `point_of_sale_id` (`applyPointOfSaleScope`, `404` hors scope, `403` sans PO) ; `SUPERADMIN` global (peut cibler `point_of_sale_id`).
 

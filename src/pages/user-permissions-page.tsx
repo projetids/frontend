@@ -93,7 +93,7 @@ export function UserPermissionsPage() {
   const canManageUsers = user?.role === "superadmin" || user?.role === "admin"
   const canManageCatalog = isSuperadmin
 
-  // ——— Catalogue ———
+  // --- Catalogue ---
   const [catalog, setCatalog] = useState<ApiPermission[]>([])
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState<string | null>(null)
@@ -101,7 +101,7 @@ export function UserPermissionsPage() {
   const [catalogSearch, setCatalogSearch] = useState("")
   const [catalogPage, setCatalogPage] = useState(1)
 
-  // ——— Permissions d'un utilisateur ———
+  // --- Permissions d'un utilisateur ---
   const [users, setUsers] = useState<ApiUser[]>([])
   const [usersLoading, setUsersLoading] = useState(false)
   const [usersError, setUsersError] = useState<string | null>(null)
@@ -114,7 +114,7 @@ export function UserPermissionsPage() {
   const [permissionsReloadKey, setPermissionsReloadKey] = useState(0)
   const [savingPermissions, setSavingPermissions] = useState(false)
 
-  // ——— Modales du catalogue ———
+  // --- Modales du catalogue ---
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<ApiPermission | null>(null)
   const form = useFormValidation<MPermissionFormValues>({
@@ -379,7 +379,7 @@ export function UserPermissionsPage() {
     }
   }
 
-  // ——— CRUD catalogue ———
+  // --- CRUD catalogue ---
 
   function openCreate() {
     setEditing(null)
@@ -591,7 +591,7 @@ export function UserPermissionsPage() {
             )
           ) : (
             <p className="text-sm text-muted-foreground">
-              Connecté en tant que {user?.user_name ?? "utilisateur"} — les
+              Connecté en tant que {user?.user_name ?? "utilisateur"} - les
               permissions ci-dessous reflètent votre compte.
             </p>
           )}

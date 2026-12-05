@@ -1303,7 +1303,7 @@ export function AchatsPage() {
                   },
                   {
                     label: "Notes",
-                    value: viewingCommande.notes?.trim() || "—",
+                    value: viewingCommande.notes?.trim() || "-",
                   },
                   ...(isSuperadmin
                     ? [
@@ -1409,7 +1409,7 @@ export function AchatsPage() {
                   },
                   {
                     label: "Notes",
-                    value: viewingReception.notes?.trim() || "—",
+                    value: viewingReception.notes?.trim() || "-",
                   },
                   ...(isSuperadmin
                     ? [
@@ -1490,7 +1490,7 @@ export function AchatsPage() {
                   },
                   {
                     label: "Réf. fournisseur",
-                    value: viewingFacture.supplier_invoice_ref?.trim() || "—",
+                    value: viewingFacture.supplier_invoice_ref?.trim() || "-",
                   },
                   {
                     label: "Rapprochement",
@@ -1522,7 +1522,7 @@ export function AchatsPage() {
                   },
                   {
                     label: "Notes",
-                    value: viewingFacture.notes?.trim() || "—",
+                    value: viewingFacture.notes?.trim() || "-",
                   },
                   ...(isSuperadmin
                     ? [

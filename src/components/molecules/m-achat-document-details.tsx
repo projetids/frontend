@@ -118,7 +118,7 @@ export function MAchatDocumentDetails({
                   ) : null}
                   <TableCell className="max-w-48">
                     <span className="block truncate text-xs text-muted-foreground">
-                      {line.note || "—"}
+                      {line.note || "-"}
                     </span>
                   </TableCell>
                 </TableRow>
