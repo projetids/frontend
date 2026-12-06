@@ -103,7 +103,7 @@ export const appNavigation: TAppSidebarGroup[] = [
         label: "Caisse",
         icon: ShoppingCartIcon,
         href: "/caisse",
-        roles: ["superadmin", "cashier"],
+        roles: ["cashier"],
       },
     ],
   },

@@ -42,6 +42,7 @@ const POS_PERMISSIONS = {
 
 const allRoles: AppRole[] = ["superadmin", "admin", "cashier"]
 const managementRoles: AppRole[] = ["superadmin", "admin"]
+const caisseRoles: AppRole[] = ["cashier"]
 const adminOnlyRoles: AppRole[] = ["admin"]
 
 function AppHomeRoute() {
@@ -136,7 +137,7 @@ export const router = createBrowserRouter([
           {
             path: "/caisse",
             element: <CaissePage />,
-            handle: { roles: allRoles },
+            handle: { roles: caisseRoles },
           },
           {
             path: "/split-articles",
