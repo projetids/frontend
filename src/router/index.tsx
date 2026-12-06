@@ -33,7 +33,6 @@ export type AppRole = ApiRole
 // Codes POS (flags api2) associés aux écrans existants. Les écrans sans
 // équivalent dans la grille restent protégés par leur seul rôle.
 const POS_PERMISSIONS = {
-  inventory: ["A05"],
   transfers: ["A05"],
   sales: ["A40"],
   clients: ["A09"],
@@ -124,10 +123,7 @@ export const router = createBrowserRouter([
           {
             path: "/inventaires",
             element: <InventairesPage />,
-            handle: {
-              roles: adminOnlyRoles,
-              permissions: [...POS_PERMISSIONS.inventory],
-            },
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/achats",

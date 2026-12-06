@@ -12,6 +12,9 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import {
+  Checkbox,
+} from "@/components/ui/checkbox"
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -40,7 +43,7 @@ type CreateAdminFormValues = {
   mail: string
   phone: string
   password: string
-  pointOfSale: string
+  pointOfSales: string[]
   pointOfSaleName: string
 }
 
@@ -49,7 +52,7 @@ const EMPTY_ADMIN_FORM: CreateAdminFormValues = {
   mail: "",
   phone: "",
   password: "",
-  pointOfSale: "",
+  pointOfSales: [],
   pointOfSaleName: "",
 }
 
@@ -59,12 +62,14 @@ type CreateCaisierFormValues = {
   name: string
   mail: string
   phone: string
+  pointOfSale: string
 }
 
 const EMPTY_CAISIER_FORM: CreateCaisierFormValues = {
   name: "",
   mail: "",
   phone: "",
+  pointOfSale: "",
 }
 
 type ValidationTab = "creation" | "validation"
@@ -86,9 +91,10 @@ export function ValidationPage() {
       mail: [requiredRule("L'adresse e-mail est requise."), emailRule()],
       phone: phoneRule(),
       password: passwordRule(),
-      pointOfSale: requiredRule("Le point de vente est requis."),
+      pointOfSales: (values) =>
+        values.length === 0 ? "Sélectionnez au moins un point de vente." : undefined,
       pointOfSaleName: (value, values) =>
-        values.pointOfSale === NEW_POINT_OF_SALE && !value.trim()
+        values.pointOfSales.includes(NEW_POINT_OF_SALE) && !value.trim()
           ? "Le nom du point de vente est requis."
           : undefined,
     },
@@ -100,6 +106,7 @@ export function ValidationPage() {
       name: requiredRule("Le nom est requis."),
       mail: [requiredRule("L'adresse e-mail est requise."), emailRule()],
       phone: phoneRule(),
+      pointOfSale: requiredRule("Le point de vente est requis."),
     },
   })
   const [creatingCaisier, setCreatingCaisier] = useState(false)
@@ -117,7 +124,7 @@ export function ValidationPage() {
         if (cancelled) return
         setPointOfSaleOptions(options)
         if (options.length === 0) {
-          adminForm.setFieldValue("pointOfSale", NEW_POINT_OF_SALE)
+          adminForm.setFieldValue("pointOfSales", [NEW_POINT_OF_SALE])
         }
       })
       .catch((err) => {
@@ -139,24 +146,56 @@ export function ValidationPage() {
     }
   }, [isSuperadmin, adminForm.setFieldValue])
 
+  useEffect(() => {
+    let cancelled = false
+    if (isSuperadmin) return
+
+    setPointOfSaleOptionsLoading(true)
+    void authService.getCashierPointOfSales()
+      .then(({ pointsOfSale }) => {
+        if (cancelled) return
+        setPointOfSaleOptions(pointsOfSale)
+        if (pointsOfSale.length === 1) {
+          caissierForm.setFieldValue("pointOfSale", pointsOfSale[0].id)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          toast.error("Chargement des points de vente impossibles", {
+            description: err instanceof ApiError ? err.details || err.message : "Erreur inattendue",
+          })
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPointOfSaleOptionsLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [isSuperadmin, caissierForm.setFieldValue])
+
   const handleCreateAdmin = adminForm.handleSubmit(
     async (values) => {
       setCreating(true)
       try {
-        const pointOfSale = values.pointOfSale
+        const selectedPointOfSales = values.pointOfSales.filter(
+          (pointOfSale) => pointOfSale !== NEW_POINT_OF_SALE,
+        )
+        const createsNewPointOfSale = values.pointOfSales.includes(NEW_POINT_OF_SALE)
         const phone = values.phone.trim()
         const { envelope } = await authService.createAdmin({
           user_name: values.name.trim(),
           user_mail: values.mail.trim().toLowerCase(),
           user_password: values.password,
           ...(phone ? { user_phone: phone } : {}),
-          ...(pointOfSale === NEW_POINT_OF_SALE
+          ...(createsNewPointOfSale
             ? { point_of_sale_name: values.pointOfSaleName.trim() }
-            : { point_of_sale_code: pointOfSale }),
+            : { point_of_sale_codes: selectedPointOfSales }),
         })
         toast.success(envelope.message)
         adminForm.reset()
-        if (pointOfSale === NEW_POINT_OF_SALE) {
+        if (createsNewPointOfSale) {
           void listPointOfSaleOptions()
             .then(({ options }) => setPointOfSaleOptions(options))
             .catch(() => undefined)
@@ -189,12 +228,6 @@ export function ValidationPage() {
 
   const handleCreateCaisier = caissierForm.handleSubmit(
     async (values) => {
-      if (!user?.point_of_sale_id) {
-        toast.error("Point de vente manquant", {
-          description: "Votre compte n'est rattaché à aucun point de vente.",
-        })
-        return
-      }
       setCreatingCaisier(true)
       try {
         const phone = values.phone.trim()
@@ -202,7 +235,7 @@ export function ValidationPage() {
           user_name: values.name.trim(),
           user_mail: values.mail.trim().toLowerCase(),
           ...(phone ? { user_phone: phone } : {}),
-          point_of_sale_id: user.point_of_sale_id,
+          point_of_sale_id: values.pointOfSale,
         })
         if (email_sent) {
           toast.success("Caissier créé et identifiants envoyés", {
@@ -360,51 +393,58 @@ export function ValidationPage() {
                 />
               </div>
               <div className="grid gap-2">
-                <label htmlFor="adminPointOfSale" className="text-sm font-medium">
-                  Point de vente
-                </label>
-                <Select
-                  value={adminForm.values.pointOfSale}
-                  onValueChange={(value) =>
-                    adminForm.setFieldValue("pointOfSale", value)
-                  }
-                  disabled={creating || pointOfSaleOptionsLoading}
-                >
-                  <SelectTrigger id="adminPointOfSale">
-                    <SelectValue
-                      placeholder={
-                        pointOfSaleOptionsLoading
-                          ? "Chargement des points de vente…"
-                          : "Choisir un point de vente"
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
+                <span className="text-sm font-medium">Points de vente attribués</span>
+                {pointOfSaleOptionsLoading ? (
+                  <p className="text-sm text-muted-foreground">
+                    Chargement des points de vente…
+                  </p>
+                ) : pointOfSaleOptions.length > 0 ? (
+                  <div className="grid gap-2 rounded-md border p-3 sm:grid-cols-2">
                     {pointOfSaleOptions.map((pointOfSale) => (
-                      <SelectItem
+                      <label
                         key={pointOfSale.id}
-                        value={pointOfSale.point_of_sale_code}
+                        className="flex items-center gap-2 text-sm"
                       >
-                        {pointOfSale.name} ({pointOfSale.point_of_sale_code})
-                      </SelectItem>
+                        <Checkbox
+                          checked={adminForm.values.pointOfSales.includes(
+                            pointOfSale.point_of_sale_code,
+                          )}
+                          disabled={creating}
+                          onCheckedChange={(checked) => {
+                            const selected = adminForm.values.pointOfSales.filter(
+                              (value) => value !== NEW_POINT_OF_SALE,
+                            )
+                            adminForm.setFieldValue(
+                              "pointOfSales",
+                              checked
+                                ? [...selected, pointOfSale.point_of_sale_code]
+                                : selected.filter(
+                                    (value) => value !== pointOfSale.point_of_sale_code,
+                                  ),
+                            )
+                          }}
+                        />
+                        <span>
+                          {pointOfSale.name} ({pointOfSale.point_of_sale_code})
+                        </span>
+                      </label>
                     ))}
-                    {pointOfSaleOptions.length === 0 ? (
-                      <SelectItem value={NEW_POINT_OF_SALE}>
-                        Créer un point de vente
-                      </SelectItem>
-                    ) : null}
-                  </SelectContent>
-                </Select>
-                {adminForm.errors.pointOfSale ? (
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Aucun point de vente disponible. Un nouveau sera créé pour cet admin.
+                  </p>
+                )}
+                {adminForm.errors.pointOfSales ? (
                   <p className="text-sm text-destructive">
-                    {adminForm.errors.pointOfSale}
+                    {adminForm.errors.pointOfSales}
                   </p>
                 ) : null}
                 <p className="text-xs text-muted-foreground">
-                  Le compte admin sera rattaché à ce point de vente.
+                  L&apos;admin pourra gérer les caissiers de tous les points de vente sélectionnés.
                 </p>
               </div>
-              {adminForm.values.pointOfSale === NEW_POINT_OF_SALE ? (
+              {adminForm.values.pointOfSales.includes(NEW_POINT_OF_SALE) ? (
                 <MField
                   label="Nom du nouveau point de vente"
                   id="adminPointOfSaleName"
@@ -434,7 +474,7 @@ export function ValidationPage() {
           <CardHeader>
             <CardTitle>Créer un caissier</CardTitle>
             <CardDescription>
-              Le compte est créé actif sur votre point de vente. Les identifiants
+              Le compte est créé actif sur le point de vente choisi. Les identifiants
               temporaires sont envoyés à l'adresse e-mail saisie ; le caissier
               devra changer son mot de passe à sa première connexion.
             </CardDescription>
@@ -474,8 +514,45 @@ export function ValidationPage() {
                   disabled={creatingCaisier}
                 />
               </div>
+              <div className="grid max-w-xl gap-2">
+                <label htmlFor="cashierPointOfSale" className="text-sm font-medium">
+                  Point de vente du caissier
+                </label>
+                <Select
+                  value={caissierForm.values.pointOfSale}
+                  onValueChange={(value) =>
+                    caissierForm.setFieldValue("pointOfSale", value)
+                  }
+                  disabled={creatingCaisier || pointOfSaleOptionsLoading || pointOfSaleOptions.length === 0}
+                >
+                  <SelectTrigger id="cashierPointOfSale">
+                    <SelectValue
+                      placeholder={
+                        pointOfSaleOptionsLoading
+                          ? "Chargement des points de vente…"
+                          : "Choisir un point de vente"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {pointOfSaleOptions.map((pointOfSale) => (
+                      <SelectItem key={pointOfSale.id} value={pointOfSale.id}>
+                        {pointOfSale.name} ({pointOfSale.point_of_sale_code})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {caissierForm.errors.pointOfSale ? (
+                  <p className="text-sm text-destructive">
+                    {caissierForm.errors.pointOfSale}
+                  </p>
+                ) : null}
+              </div>
               <div>
-                <AtomButton type="submit" disabled={creatingCaisier}>
+                <AtomButton
+                  type="submit"
+                  disabled={creatingCaisier || pointOfSaleOptionsLoading || pointOfSaleOptions.length === 0}
+                >
                   {creatingCaisier ? "Création…" : "Créer le caissier"}
                 </AtomButton>
               </div>

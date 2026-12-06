@@ -17,6 +17,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { useAuth } from "@/context/auth-context"
 import {
   formatArticleDate,
@@ -104,10 +112,14 @@ function StatCard({
 
 function RoleRow({ role, count }: { role: ApiRole; count: number }) {
   return (
-    <tr className="border-b last:border-0">
-      <td className="px-2 py-1.5 text-left capitalize">{roleLabel(role)}</td>
-      <td className="px-2 py-1.5 text-right font-medium">{count}</td>
-    </tr>
+    <TableRow>
+      <TableCell className="px-2 py-1.5 text-left capitalize">
+        {roleLabel(role)}
+      </TableCell>
+      <TableCell className="px-2 py-1.5 text-right font-medium">
+        {count}
+      </TableCell>
+    </TableRow>
   )
 }
 
@@ -406,32 +418,30 @@ export function StatsPage() {
           </CardHeader>
           <CardContent>
             {ventes?.par_moyen_paiement.length ? (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-muted-foreground">
-                    <th className="px-2 py-1.5 text-left font-medium">Mode</th>
-                    <th className="px-2 py-1.5 text-right font-medium">
-                      Nombre
-                    </th>
-                    <th className="px-2 py-1.5 text-right font-medium">
-                      CA HT
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table showRowDetails>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Mode</TableHead>
+                    <TableHead className="text-right">Nombre</TableHead>
+                    <TableHead className="text-right">CA HT</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {ventes.par_moyen_paiement.map((row) => (
-                    <tr key={row.mode_paiement} className="border-b last:border-0">
-                      <td className="px-2 py-1.5 text-left">
+                    <TableRow key={row.mode_paiement}>
+                      <TableCell className="px-2 py-1.5 text-left">
                         {modePaiementLabel(row.mode_paiement)}
-                      </td>
-                      <td className="px-2 py-1.5 text-right">{row.count}</td>
-                      <td className="px-2 py-1.5 text-right">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right">
+                        {row.count}
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right">
                         {formatArticlePrice(row.total_ht)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             ) : (
               <p className="text-muted-foreground text-sm">
                 Aucune vente sur cette période.
@@ -450,23 +460,21 @@ export function StatsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="px-2 py-1.5 text-left font-medium">Rôle</th>
-                  <th className="px-2 py-1.5 text-right font-medium">
-                    Effectif
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table showRowDetails={false} className="w-full min-w-0">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Rôle</TableHead>
+                  <TableHead className="text-right">Effectif</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {(utilisateurs?.par_role ?? dashboard?.utilisateurs.par_role ?? []).map(
                   (row) => (
                     <RoleRow key={row.role} role={row.role} count={row.count} />
                   )
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       </section>
@@ -503,32 +511,30 @@ export function StatsPage() {
           <CardContent>
             {ventes?.ventes_recentes.length ? (
               <div className="max-h-64 overflow-auto">
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-card">
-                    <tr className="border-b text-muted-foreground">
-                      <th className="px-2 py-1.5 text-left font-medium">Code</th>
-                      <th className="px-2 py-1.5 text-right font-medium">
-                        Montant TTC
-                      </th>
-                      <th className="px-2 py-1.5 text-right font-medium">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table showRowDetails>
+                  <TableHeader className="sticky top-0 bg-card">
+                    <TableRow>
+                      <TableHead>Code</TableHead>
+                      <TableHead className="text-right">Montant TTC</TableHead>
+                      <TableHead className="text-right">Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {ventes.ventes_recentes.map((row) => (
-                      <tr key={row.vente_id} className="border-b last:border-0">
-                        <td className="px-2 py-1.5 text-left font-medium">
+                      <TableRow key={row.vente_id}>
+                        <TableCell className="px-2 py-1.5 text-left font-medium">
                           {row.vente_code}
-                        </td>
-                        <td className="px-2 py-1.5 text-right">
+                        </TableCell>
+                        <TableCell className="px-2 py-1.5 text-right">
                           {formatArticlePrice(row.montant_ttc)}
-                        </td>
-                        <td className="px-2 py-1.5 text-right">
+                        </TableCell>
+                        <TableCell className="px-2 py-1.5 text-right">
                           {formatArticleDate(row.created_at)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             ) : (
               <p className="text-muted-foreground text-sm">

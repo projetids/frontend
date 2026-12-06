@@ -81,6 +81,7 @@ export type RegisterPayload = {
   user_phone: string
   role?: "admin" | "superadmin"
   point_of_sale_code?: string
+  point_of_sale_codes?: string[]
   point_of_sale_name?: string
   point_of_sale_address?: string
   point_of_sale_description?: string
@@ -135,6 +136,7 @@ export type CreateAdminPayload = {
   user_password: string
   user_phone?: string
   point_of_sale_code?: string
+  point_of_sale_codes?: string[]
   point_of_sale_name?: string
   point_of_sale_address?: string
   point_of_sale_description?: string

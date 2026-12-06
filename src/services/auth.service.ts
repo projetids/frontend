@@ -8,6 +8,7 @@ function readJson(response: Response): Promise<unknown> {
 import type {
   ApiEnvelope,
   ApiOpenCashSession,
+  ApiPointOfSale,
   ApiUser,
   CreateAdminPayload,
   LoginPayload,
@@ -169,6 +170,12 @@ export async function createAdmin(payload: CreateAdminPayload) {
   return { envelope, user: envelope.data }
 }
 
+/** GET /auth/caisiers/point-of-sales - POS attribués à l'admin connecté. */
+export async function getCashierPointOfSales() {
+  const envelope = await apiRequest<ApiPointOfSale[]>("/auth/caisiers/point-of-sales")
+  return { envelope, pointsOfSale: envelope.data }
+}
+
 /** GET /auth/admins/pending (superadmin) - admins en attente de validation. */
 export async function getPendingAdmins() {
   const envelope = await apiRequest<ApiUser[]>("/auth/admins/pending")
@@ -222,7 +229,7 @@ export async function createCashier(payload: {
   user_name: string
   user_mail: string
   user_phone?: string
-  point_of_sale_id?: string
+  point_of_sale_id: string
 }) {
   const envelope = await apiRequest<{
     user: ApiUser

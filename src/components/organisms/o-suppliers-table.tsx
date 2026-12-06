@@ -53,7 +53,7 @@ export function OSuppliersTable({
 
   return (
     <div className="overflow-hidden rounded-lg border">
-      <Table>
+      <Table showRowDetails={false}>
         <TableHeader>
           <TableRow>
             <TableHead>Numéro</TableHead>

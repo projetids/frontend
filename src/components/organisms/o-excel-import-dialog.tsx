@@ -11,6 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { ApiError } from "@/lib/api-client"
 
 // Modal générique d'import Excel (.xls / .xlsx) : sélection du fichier,
@@ -254,24 +262,28 @@ export function OExcelImportDialog({
               ) : null}
               {result.errors.length > 0 ? (
                 <div className="max-h-48 overflow-auto rounded-md border">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b bg-muted/50">
-                        <th className="px-2 py-1 text-left">Ligne</th>
-                        <th className="px-2 py-1 text-left">Champ</th>
-                        <th className="px-2 py-1 text-left">Message</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Ligne</TableHead>
+                        <TableHead>Champ</TableHead>
+                        <TableHead>Message</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {result.errors.map((e, i) => (
-                        <tr key={i} className="border-b">
-                          <td className="px-2 py-1">{e.row}</td>
-                          <td className="px-2 py-1">{e.field || "-"}</td>
-                          <td className="px-2 py-1">{e.message}</td>
-                        </tr>
+                        <TableRow key={i}>
+                          <TableCell className="px-2 py-1">{e.row}</TableCell>
+                          <TableCell className="px-2 py-1">
+                            {e.field || "-"}
+                          </TableCell>
+                          <TableCell className="px-2 py-1">
+                            {e.message}
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               ) : null}
             </div>

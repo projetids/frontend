@@ -57,7 +57,7 @@ export function OClientsTable({
 
   return (
     <div className="overflow-hidden rounded-lg border">
-      <Table>
+      <Table showRowDetails={false}>
         <TableHeader>
           <TableRow>
             <TableHead>Client</TableHead>

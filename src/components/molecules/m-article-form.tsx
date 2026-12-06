@@ -296,7 +296,6 @@ export function MArticleForm({
             value={values.article_margin_rate}
             error={errors.article_margin_rate}
             placeholder="30.00"
-            description="Le montant de marge est calculé par l'API."
             onChange={(event) =>
               onChange({ article_margin_rate: event.target.value })
             }

@@ -57,7 +57,7 @@ export function OInventairesTable({
 
   return (
     <div className="overflow-hidden rounded-lg border">
-      <Table>
+      <Table showRowDetails={false}>
         <TableHeader>
           <TableRow>
             <TableHead className="w-40">Code</TableHead>

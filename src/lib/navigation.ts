@@ -100,6 +100,12 @@ export const appNavigation: TAppSidebarGroup[] = [
         roles: ["admin"],
       },
       {
+        label: "Inventaires",
+        icon: ClipboardCheckIcon,
+        href: "/inventaires",
+        roles: ["admin"],
+      },
+      {
         label: "Caisse",
         icon: ShoppingCartIcon,
         href: "/caisse",
@@ -139,13 +145,6 @@ export const appNavigation: TAppSidebarGroup[] = [
         icon: WarehouseIcon,
         href: "/depots",
         roles: ["admin"],
-      },
-      {
-        label: "Inventaires",
-        icon: ClipboardCheckIcon,
-        href: "/inventaires",
-        roles: ["admin"],
-        permissions: ["A05"],
       },
       {
         label: "Clients",

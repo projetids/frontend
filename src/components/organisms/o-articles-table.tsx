@@ -66,7 +66,7 @@ export function OArticlesTable({
 
   return (
     <div className="overflow-hidden rounded-lg border">
-      <Table>
+      <Table showRowDetails={false}>
         <TableHeader>
           <TableRow>
             <TableHead>Article</TableHead>

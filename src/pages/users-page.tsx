@@ -82,10 +82,14 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
 
   useEffect(() => {
     let cancelled = false
-    if (user?.role !== "superadmin" && !user?.point_of_sale_id) return
+    const loadPointOfSaleNames = user?.role === "superadmin"
+      ? listPointOfSaleOptions().then(({ options }) => options)
+      : user?.role === "admin"
+        ? authService.getCashierPointOfSales().then(({ pointsOfSale }) => pointsOfSale)
+        : Promise.resolve([])
 
-    void listPointOfSaleOptions()
-      .then(({ options }) => {
+    void loadPointOfSaleNames
+      .then((options) => {
         if (!cancelled) {
           setPointOfSaleNames(
             Object.fromEntries(
@@ -98,7 +102,7 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [user?.point_of_sale_id, user?.role])
+  }, [user?.role])
 
   useEffect(() => {
     let cancelled = false
