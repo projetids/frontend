@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import {
   ArrowDownToLineIcon,
   ArrowUpFromLineIcon,
   BoxesIcon,
   HistoryIcon,
+  PlusIcon,
   RefreshCwIcon,
   RotateCcwIcon,
 } from "lucide-react"
@@ -19,7 +21,11 @@ import {
   type MStockBonMode,
 } from "@/components/molecules"
 import { MDatePicker } from "@/components/molecules/m-date-picker"
-import { OStockMovementsTable, OStockStateTable } from "@/components/organisms"
+import {
+  OStockBonsTable,
+  OStockMovementsTable,
+  OStockStateTable,
+} from "@/components/organisms"
 import {
   Card,
   CardAction,
@@ -45,7 +51,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useAuth } from "@/context/auth-context"
-import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { isDecimalInput, normalizeDecimal } from "@/lib/articles"
@@ -60,6 +65,7 @@ import type {
   ApiDepotOption,
   ApiMouvementRefType,
   ApiMouvementStockType,
+  ApiStockBon,
   ApiStockMovement,
   ApiStockStateRow,
   CreateStockBonPayload,
@@ -72,9 +78,11 @@ import { cn } from "cn"
 // peut filtrer l'état par POS.
 
 const PAGE_SIZE = 10
+const BONS_PAGE_SIZE = 10
 const BON_FORM_ID = "stock-bon-form"
 
 type StockTab = "etat" | "mouvements"
+type StocksPageProps = { dedicatedBonMode?: MStockBonMode }
 
 /** Convertit une date de filtre (`YYYY-MM-DD`) en début de journée ISO. */
 function startOfDayIso(value: string): string | undefined {
@@ -90,13 +98,17 @@ function endOfDayIso(value: string): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
 }
 
-export function StocksPage() {
+export function StocksPage({
+  dedicatedBonMode,
+}: StocksPageProps = {}) {
   const { user } = useAuth()
-  const { hasPermission } = usePermissions()
+  const [searchParams, setSearchParams] = useSearchParams()
   const isSuperadmin = user?.role === "superadmin"
-  const canManageStock = hasPermission("A05")
-
-  const [tab, setTab] = useState<StockTab>("etat")
+  const requestedTab: StockTab =
+    dedicatedBonMode || searchParams.get("tab") === "mouvements"
+      ? "mouvements"
+      : "etat"
+  const tab = requestedTab
 
   // Référentiels utilisés par les filtres, les tableaux et le formulaire de bon.
   const [articles, setArticles] = useState<ApiArticleOption[]>([])
@@ -131,7 +143,7 @@ export function StocksPage() {
   const [movementsReloadKey, setMovementsReloadKey] = useState(0)
 
   // Modal de création d'un bon d'entrée ou de sortie.
-  const [bonMode, setBonMode] = useState<MStockBonMode | null>(null)
+  const [bonDialogOpen, setBonDialogOpen] = useState(false)
   const bonForm = useFormValidation<MStockBonFormValues>({
     initialValues: createEmptyStockBonForm,
     rules: {
@@ -140,6 +152,19 @@ export function StocksPage() {
     },
   })
   const [bonSaving, setBonSaving] = useState(false)
+  const [bons, setBons] = useState<ApiStockBon[]>([])
+  const [bonsTotal, setBonsTotal] = useState(0)
+  const [bonsPage, setBonsPage] = useState(1)
+  const [bonsLoading, setBonsLoading] = useState(true)
+  const [bonsError, setBonsError] = useState<string | null>(null)
+  const [bonsReloadKey, setBonsReloadKey] = useState(0)
+
+  function selectStockTab(nextTab: StockTab) {
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set("tab", nextTab)
+    nextParams.delete("bon")
+    setSearchParams(nextParams, { replace: true })
+  }
 
   // Référentiels : articles publiés et dépôts actifs de l'utilisateur.
   useEffect(() => {
@@ -185,6 +210,7 @@ export function StocksPage() {
   }, [posFilter])
 
   useEffect(() => {
+    if (dedicatedBonMode) return
     let cancelled = false
 
     async function load() {
@@ -229,9 +255,11 @@ export function StocksPage() {
     appliedPosFilter,
     isSuperadmin,
     stateReloadKey,
+    dedicatedBonMode,
   ])
 
   useEffect(() => {
+    if (dedicatedBonMode) return
     let cancelled = false
 
     async function load() {
@@ -282,7 +310,45 @@ export function StocksPage() {
     dateFrom,
     dateTo,
     movementsReloadKey,
+    dedicatedBonMode,
   ])
+
+  useEffect(() => {
+    if (!dedicatedBonMode) return
+    let cancelled = false
+
+    async function load() {
+      setBonsLoading(true)
+      setBonsError(null)
+      try {
+        const response = await stockService.listBons({
+          type: dedicatedBonMode === "entree" ? "BON_ENTREE" : "BON_SORTIE",
+          page: bonsPage,
+          limit: BONS_PAGE_SIZE,
+        })
+        if (cancelled) return
+        setBons(response.bons)
+        setBonsTotal(response.meta.total)
+        setBonsError(null)
+      } catch (err) {
+        if (cancelled) return
+        setBons([])
+        setBonsTotal(0)
+        setBonsError(
+          err instanceof ApiError
+            ? err.details || err.message
+            : "Impossible de charger les bons de stock."
+        )
+      } finally {
+        if (!cancelled) setBonsLoading(false)
+      }
+    }
+
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [dedicatedBonMode, bonsPage, bonsReloadKey])
 
   const reloadState = useCallback(() => {
     setStateReloadKey((key) => key + 1)
@@ -291,11 +357,6 @@ export function StocksPage() {
   const reloadMovements = useCallback(() => {
     setMovementsReloadKey((key) => key + 1)
   }, [])
-
-  const reloadAll = useCallback(() => {
-    reloadState()
-    reloadMovements()
-  }, [reloadState, reloadMovements])
 
   function resetFilters() {
     setArticleFilter("all")
@@ -309,18 +370,18 @@ export function StocksPage() {
     setMovementsPage(1)
   }
 
-  function openBon(mode: MStockBonMode) {
-    setBonMode(mode)
+  function openBon() {
+    if (!dedicatedBonMode) return
+    setBonDialogOpen(true)
     bonForm.reset({
       ...createEmptyStockBonForm(),
-      // Un seul dépôt disponible : le présélectionner pour accélérer la saisie.
       depot_id: depots.length === 1 ? depots[0].depot_id : "",
     })
   }
 
   function closeBon() {
     if (bonSaving) return
-    setBonMode(null)
+    setBonDialogOpen(false)
     bonForm.reset()
   }
 
@@ -359,7 +420,8 @@ export function StocksPage() {
   }
 
   async function handleBonSubmit() {
-    if (!bonMode) return
+    const activeBonMode = dedicatedBonMode
+    if (!activeBonMode) return
 
     const nextErrors = validateBon()
     if (hasFormErrors(nextErrors)) {
@@ -384,16 +446,14 @@ export function StocksPage() {
     setBonSaving(true)
     try {
       const { envelope } =
-        bonMode === "entree"
+        activeBonMode === "entree"
           ? await stockService.createBonEntree(payload)
           : await stockService.createBonSortie(payload)
       toast.success(envelope.message)
-      setBonMode(null)
+      setBonDialogOpen(false)
+      setBonsPage(1)
+      setBonsReloadKey((key) => key + 1)
       bonForm.reset()
-      // Le journal est trié par date décroissante : le nouveau bon apparaît en tête.
-      setMovementsPage(1)
-      setTab("mouvements")
-      reloadAll()
     } catch (err) {
       if (err instanceof ApiError && err.code === "CONFLICT") {
         toast.error("Stock insuffisant", {
@@ -405,7 +465,7 @@ export function StocksPage() {
         })
       } else {
         toast.error(
-          bonMode === "entree" ? "Entrée impossible" : "Sortie impossible",
+          activeBonMode === "entree" ? "Entrée impossible" : "Sortie impossible",
           {
             description:
               err instanceof ApiError
@@ -419,6 +479,13 @@ export function StocksPage() {
     }
   }
 
+  const dedicatedBonTitle =
+    dedicatedBonMode === "sortie" ? "Bon de sortie" : "Bon d'entrée"
+  const dedicatedBonDescription =
+    dedicatedBonMode === "sortie"
+      ? "Consultez les bons de sortie enregistrés et créez une nouvelle sortie."
+      : "Consultez les bons d'entrée enregistrés et créez une nouvelle entrée."
+
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <header className="flex flex-col gap-3">
@@ -428,84 +495,136 @@ export function StocksPage() {
             <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
           ) : null}
         </div>
-        <h1 className="text-3xl font-semibold tracking-tight">Stocks</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {dedicatedBonMode ? dedicatedBonTitle : "Stocks"}
+        </h1>
         <p className="text-muted-foreground">
-          Suivez l&apos;état théorique par article et par dépôt, consultez le
-          journal append-only des mouvements et enregistrez les bons
-          d&apos;entrée et de sortie. Toute sortie est contrôlée dans une
-          transaction pour empêcher un stock négatif.
+          {dedicatedBonMode
+            ? dedicatedBonDescription
+            : "Suivez l'état théorique par article et par dépôt et consultez le journal des mouvements de stock."}
         </p>
       </header>
 
-      {/* Création d'un bon d'entrée ou de sortie */}
-      <Dialog
-        open={bonMode !== null}
-        onOpenChange={(open) => {
-          if (!open) closeBon()
-        }}
-      >
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader className="flex-row items-start gap-3 pr-8">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              {bonMode === "sortie" ? (
-                <ArrowUpFromLineIcon className="size-5" />
-              ) : (
-                <ArrowDownToLineIcon className="size-5" />
-              )}
-            </div>
-            <div className="grid gap-1">
-              <DialogTitle>
-                {bonMode === "sortie"
-                  ? "Nouveau bon de sortie"
-                  : "Nouveau bon d'entrée"}
-              </DialogTitle>
-              <DialogDescription>
-                {bonMode === "sortie"
-                  ? "Enregistrez une sortie de stock. Si le stock disponible est insuffisant, le bon entier est refusé."
-                  : "Enregistrez une réception de stock. Les mouvements sont ajoutés au journal append-only."}
-              </DialogDescription>
-            </div>
-          </DialogHeader>
-          <DialogBody>
-            <MStockBonForm
-              mode={bonMode ?? "entree"}
-              formId={BON_FORM_ID}
-              showActions={false}
-              values={bonForm.values}
-              errors={bonForm.errors}
-              articles={articles}
-              depots={depots}
-              optionsLoading={optionsLoading}
-              optionsError={optionsError}
-              submitting={bonSaving}
-              onChange={bonForm.setValues}
-              onSubmit={() => void handleBonSubmit()}
-              onCancel={closeBon}
-            />
-          </DialogBody>
-          <DialogFooter>
-            <AtomButton
-              variant="outline"
-              onClick={closeBon}
-              disabled={bonSaving}
-            >
-              Annuler
-            </AtomButton>
-            <AtomButton
-              type="submit"
-              form={BON_FORM_ID}
-              disabled={bonSaving || optionsLoading}
-            >
-              {bonSaving
-                ? "Enregistrement…"
-                : bonMode === "sortie"
-                  ? "Enregistrer la sortie"
-                  : "Enregistrer l'entrée"}
-            </AtomButton>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {dedicatedBonMode ? (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>{dedicatedBonTitle}</CardTitle>
+              <CardDescription>{dedicatedBonDescription}</CardDescription>
+              <CardAction>
+                <AtomButton
+                  iconLeft={PlusIcon}
+                  onClick={openBon}
+                  disabled={optionsLoading || bonSaving}
+                >
+                  Nouveau bon {dedicatedBonMode === "entree" ? "d'entrée" : "de sortie"}
+                </AtomButton>
+              </CardAction>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-3">
+                <AtomBadge variant="secondary">
+                  {bonsTotal} bon{bonsTotal > 1 ? "s" : ""}
+                </AtomBadge>
+                <AtomButton
+                  size="sm"
+                  variant="ghost"
+                  iconLeft={RefreshCwIcon}
+                  onClick={() => setBonsReloadKey((key) => key + 1)}
+                  disabled={bonsLoading}
+                >
+                  Actualiser
+                </AtomButton>
+              </div>
+              <OStockBonsTable
+                type={
+                  dedicatedBonMode === "entree" ? "BON_ENTREE" : "BON_SORTIE"
+                }
+                bons={bons}
+                depots={depots}
+                loading={bonsLoading}
+                error={bonsError}
+                showPointOfSale={isSuperadmin}
+                onRetry={() => setBonsReloadKey((key) => key + 1)}
+              />
+              <MPagination
+                page={bonsPage}
+                limit={BONS_PAGE_SIZE}
+                total={bonsTotal}
+                disabled={bonsLoading}
+                onPageChange={setBonsPage}
+              />
+            </CardContent>
+          </Card>
 
+          <Dialog
+            open={bonDialogOpen}
+            onOpenChange={(open) => {
+              if (!open) closeBon()
+            }}
+          >
+            <DialogContent className="sm:max-w-3xl">
+              <DialogHeader className="flex-row items-start gap-3 pr-8">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  {dedicatedBonMode === "sortie" ? (
+                    <ArrowUpFromLineIcon className="size-5" />
+                  ) : (
+                    <ArrowDownToLineIcon className="size-5" />
+                  )}
+                </div>
+                <div className="grid gap-1">
+                  <DialogTitle>
+                    Nouveau {dedicatedBonTitle.toLowerCase()}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {dedicatedBonMode === "sortie"
+                      ? "Enregistrez une sortie de stock. Le stock disponible est vérifié avant validation."
+                      : "Enregistrez une entrée de stock dans le dépôt sélectionné."}
+                  </DialogDescription>
+                </div>
+              </DialogHeader>
+              <DialogBody>
+                <MStockBonForm
+                  mode={dedicatedBonMode}
+                  formId={BON_FORM_ID}
+                  showActions={false}
+                  values={bonForm.values}
+                  errors={bonForm.errors}
+                  articles={articles}
+                  depots={depots}
+                  optionsLoading={optionsLoading}
+                  optionsError={optionsError}
+                  submitting={bonSaving}
+                  onChange={bonForm.setValues}
+                  onSubmit={() => void handleBonSubmit()}
+                  onCancel={closeBon}
+                />
+              </DialogBody>
+              <DialogFooter>
+                <AtomButton
+                  variant="outline"
+                  onClick={closeBon}
+                  disabled={bonSaving}
+                >
+                  Annuler
+                </AtomButton>
+                <AtomButton
+                  type="submit"
+                  form={BON_FORM_ID}
+                  disabled={bonSaving || optionsLoading}
+                >
+                  {bonSaving
+                    ? "Enregistrement…"
+                    : dedicatedBonMode === "sortie"
+                      ? "Enregistrer la sortie"
+                      : "Enregistrer l'entrée"}
+                </AtomButton>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
+      ) : (
+        <>
       <Card>
         <CardHeader>
           <CardTitle>Mouvements & état de stock</CardTitle>
@@ -513,27 +632,6 @@ export function StocksPage() {
             L&apos;état est la somme signée des mouvements par article × dépôt.
             Le journal conserve chaque entrée, sortie, ajustement et transfert.
           </CardDescription>
-          <CardAction>
-            {canManageStock ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <AtomButton
-                  iconLeft={ArrowDownToLineIcon}
-                  onClick={() => openBon("entree")}
-                  disabled={bonSaving}
-                >
-                  Bon d&apos;entrée
-                </AtomButton>
-                <AtomButton
-                  iconLeft={ArrowUpFromLineIcon}
-                  variant="outline"
-                  onClick={() => openBon("sortie")}
-                  disabled={bonSaving}
-                >
-                  Bon de sortie
-                </AtomButton>
-              </div>
-            ) : null}
-          </CardAction>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -546,7 +644,7 @@ export function StocksPage() {
                 type="button"
                 role="tab"
                 aria-selected={tab === "etat"}
-                onClick={() => setTab("etat")}
+                onClick={() => selectStockTab("etat")}
                 className={cn(
                   "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
                   tab === "etat"
@@ -561,7 +659,7 @@ export function StocksPage() {
                 type="button"
                 role="tab"
                 aria-selected={tab === "mouvements"}
-                onClick={() => setTab("mouvements")}
+                onClick={() => selectStockTab("mouvements")}
                 className={cn(
                   "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
                   tab === "mouvements"
@@ -764,6 +862,8 @@ export function StocksPage() {
           )}
         </CardContent>
       </Card>
+        </>
+      )}
     </div>
   )
 }

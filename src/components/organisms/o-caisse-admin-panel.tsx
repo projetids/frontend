@@ -65,12 +65,12 @@ export function OCaisseAdminPanel() {
       .listPointOfSaleOptions()
       .then(({ options }) => {
         if (active) {
-          setPosOptions(
-            options.map((pos) => ({
-              value: pos.id,
-              label: `${pos.name} (${pos.point_of_sale_code})`,
-            }))
-          )
+          const mapped = options.map((pos) => ({
+            value: pos.id,
+            label: `${pos.name} (${pos.point_of_sale_code})`,
+          }))
+          setPosOptions(mapped)
+          setPosId((current) => current || mapped[0]?.value || "")
         }
       })
       .catch(() => {
@@ -82,6 +82,13 @@ export function OCaisseAdminPanel() {
   }, [isSuperadmin])
 
   const load = useCallback(async () => {
+    if (isSuperadmin && !posId) {
+      setReport(null)
+      setSessions([])
+      setError(null)
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError(null)
     try {

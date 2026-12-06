@@ -175,6 +175,7 @@ Total endpoints: 137
 |---|---|---|---|
 | POST | `/stock/bons-entree` | CreateBonEntreeDto | - |
 | POST | `/stock/bons-sortie` | CreateBonSortieDto | - |
+| GET | `/stock/bons` | `type` (`BON_ENTREE`/`BON_SORTIE`), `page`, `limit` | - |
 | GET | `/stock/mouvements` | - | - |
 | GET | `/stock/etat` | - | - |
 

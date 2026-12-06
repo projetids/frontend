@@ -128,18 +128,16 @@ export type UsersQuery = {
   sort_order?: "ASC" | "DESC"
 }
 
-/**
- * POST /auth/admins (superadmin) - crée un admin `pending` rattaché à un point
- * de vente : soit existant (`point_of_sale_id`), soit créé à la volée
- * (`point_of_sale_nom`).
- */
+/** POST /auth/register : crée un admin `pending` rattaché à un point de vente. */
 export type CreateAdminPayload = {
   user_name: string
   user_mail: string
   user_password: string
   user_phone?: string
-  point_of_sale_id?: string
-  point_of_sale_nom?: string
+  point_of_sale_code?: string
+  point_of_sale_name?: string
+  point_of_sale_address?: string
+  point_of_sale_description?: string
 }
 
 export type ProfileUpdatePayload = {
@@ -596,6 +594,16 @@ export type ApiStockMovement = {
   created_at?: string
 }
 
+export type ApiStockBon = {
+  bon_id: string
+  depot_id: string
+  point_of_sale_id: string
+  movement_date: string
+  created_at: string
+  lines_count: number
+  total_qty: string | number
+}
+
 /**
  * Ligne de l'état de stock théorique (`GET /stock/etat`) : agrégat des
  * mouvements par article × dépôt. Contrairement aux mouvements, `qty` est un
@@ -621,6 +629,12 @@ export type MouvementsQuery = {
   date_to?: string
   sort_by?: "movement_date" | "created_at"
   sort_order?: "ASC" | "DESC"
+}
+
+export type StockBonsQuery = {
+  type: "BON_ENTREE" | "BON_SORTIE"
+  page?: number
+  limit?: number
 }
 
 export type StockStateQuery = {

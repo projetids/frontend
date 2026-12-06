@@ -35,6 +35,7 @@ Base URL : `/api/v1` (préfixe global). Réponses enveloppe IDS (`ok/fail/pagina
 |---|---|---|
 | `POST` | `/stock/bons-entree` | Créer un **Bon d’entrée** (lignes article×qty) → mouvements `ENTREE` (+). |
 | `POST` | `/stock/bons-sortie` | Créer un **Bon de sortie** → mouvements `SORTIE` (−), **garde stock insuffisant** (`409`). |
+| `GET` | `/stock/bons` | Liste paginée filtrée par `type=BON_ENTREE` ou `type=BON_SORTIE`, regroupée par référence de document (inclut les BR et BL associés). |
 | `GET` | `/stock/mouvements` | Journal paginé (filtres `article_id,depot_id,type,ref_type,date_from,date_to`, tri). |
 | `GET` | `/stock/etat` | État de stock théorique agrégé par `article_id × depot_id` (filtres `article_id,depot_id,point_of_sale_id` SUPERADMIN). |
 
@@ -47,7 +48,7 @@ Base URL : `/api/v1` (préfixe global). Réponses enveloppe IDS (`ok/fail/pagina
   "lines": [{ "article_id": "<uuid>", "qty": 10, "motif": "optionnel" }]
 }
 ```
-`qty` > 0 ; le signe est déduit du type. Réponse 201 : `{ depot_id, count, movements[] }`.
+`qty` > 0 ; le signe est déduit du type. Sans `ref_id`, l'API génère une référence commune pour regrouper les lignes du bon. Réponse 201 : `{ depot_id, count, movements[] }`.
 
 ## Transaction / atomicité
 - `recordMovement(s)`, bons d’entrée/sortie : **transaction TypeORM** (`DataSource.transaction`). En cas d’erreur/exception (validation, stock insuffisant, FK), **rollback automatique** - aucune écriture partielle (mouvements + synchro agrégats article). Journal append-only.

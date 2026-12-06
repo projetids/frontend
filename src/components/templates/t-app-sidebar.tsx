@@ -76,7 +76,7 @@ function TAppSidebarContent({
   user,
   onLogout,
 }: TAppSidebarProps) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { isMobile, setOpenMobile } = useSidebar()
 
   function closeMobileSidebar() {
@@ -84,8 +84,15 @@ function TAppSidebarContent({
   }
 
   function isActive(href: string): boolean {
-    if (href === "/dashboard") return pathname === "/dashboard"
-    return href === pathname
+    const [targetPath, targetSearch = ""] = href.split("?")
+    if (targetPath !== pathname) return false
+    if (!targetSearch) return true
+
+    const currentParams = new URLSearchParams(search)
+    const targetParams = new URLSearchParams(targetSearch)
+    return [...targetParams].every(
+      ([key, value]) => currentParams.get(key) === value,
+    )
   }
 
   const userSummary = user ? (

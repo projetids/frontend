@@ -11,7 +11,6 @@ import {
   ProfilePage,
   SuppliersPage,
   UserPermissionsPage,
-  UsersPage,
   ValidationPage,
   StocksPage,
   StatsPage,
@@ -34,10 +33,8 @@ export type AppRole = ApiRole
 // Codes POS (flags api2) associés aux écrans existants. Les écrans sans
 // équivalent dans la grille restent protégés par leur seul rôle.
 const POS_PERMISSIONS = {
-  stocks: ["A05", "A25"],
   inventory: ["A05"],
   transfers: ["A05"],
-  purchases: ["A24"],
   sales: ["A40"],
   clients: ["A09"],
   dataImport: ["A33"],
@@ -78,7 +75,7 @@ export const router = createBrowserRouter([
           {
             path: "/validation",
             element: <ValidationPage />,
-            handle: { roles: adminOnlyRoles },
+            handle: { roles: managementRoles },
           },
           {
             path: "/suppliers",
@@ -103,10 +100,17 @@ export const router = createBrowserRouter([
           {
             path: "/stocks",
             element: <StocksPage />,
-            handle: {
-              roles: adminOnlyRoles,
-              permissions: [...POS_PERMISSIONS.stocks],
-            },
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/stocks/bon-entree",
+            element: <StocksPage dedicatedBonMode="entree" />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/stocks/bon-sortie",
+            element: <StocksPage dedicatedBonMode="sortie" />,
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/transferts",
@@ -127,15 +131,12 @@ export const router = createBrowserRouter([
           {
             path: "/achats",
             element: <AchatsPage />,
-            handle: {
-              roles: adminOnlyRoles,
-              permissions: [...POS_PERMISSIONS.purchases],
-            },
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/caisse",
             element: <CaissePage />,
-            handle: { roles: ["admin", "cashier"] },
+            handle: { roles: allRoles },
           },
           {
             path: "/split-articles",
@@ -173,7 +174,13 @@ export const router = createBrowserRouter([
           },
           {
             path: "/users",
-            element: <UsersPage />,
+            element: (
+              <Navigate
+                to="/validation"
+                replace
+                state={{ validationTab: "validation" }}
+              />
+            ),
             handle: { roles: managementRoles },
           },
           {

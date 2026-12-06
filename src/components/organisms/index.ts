@@ -26,6 +26,10 @@ export {
   type OStockMovementsTableProps,
 } from "./o-stock-movements-table"
 export {
+  OStockBonsTable,
+  type OStockBonsTableProps,
+} from "./o-stock-bons-table"
+export {
   OInventairesTable,
   type OInventairesTableProps,
 } from "./o-inventaires-table"

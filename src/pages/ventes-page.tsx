@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import {
   BanIcon,
-  ChartNoAxesCombinedIcon,
   ClipboardListIcon,
   FileTextIcon,
   Loader2Icon,
@@ -131,6 +131,18 @@ type VentesTab =
   | "comptant"
   | "factures"
   | "rapports"
+
+function parseVentesTab(value: string | null): VentesTab {
+  switch (value) {
+    case "livraisons":
+    case "comptant":
+    case "factures":
+    case "rapports":
+      return value
+    default:
+      return "commandes"
+  }
+}
 
 /** Valeur sentinelle des selects optionnels (MSelectField n'accepte pas ""). */
 const NONE_OPTION = "__none__"
@@ -844,6 +856,7 @@ function VenteComptantForm({
 export default function VentesPage() {
   const { user } = useAuth()
   const { hasPermission } = usePermissions()
+  const [searchParams] = useSearchParams()
   const isSuperadmin = user?.role === "superadmin"
   const pointOfSaleId = user?.point_of_sale_id ?? undefined
 
@@ -860,7 +873,7 @@ export default function VentesPage() {
     [hasPermission]
   )
 
-  const [activeTab, setActiveTab] = useState<VentesTab>("commandes")
+  const activeTab = parseVentesTab(searchParams.get("tab"))
 
   // --- Référentiels (sélecteurs et libellés) ---
   const [clients, setClients] = useState<ApiClientOptionVente[]>([])
@@ -1811,22 +1824,6 @@ export default function VentesPage() {
     setFacturesPage(1)
   }
 
-  const tabItems = [
-    {
-      key: "commandes" as const,
-      label: "Commandes",
-      icon: ClipboardListIcon,
-    },
-    { key: "livraisons" as const, label: "Livraisons", icon: TruckIcon },
-    { key: "comptant" as const, label: "Ventes comptant", icon: WalletIcon },
-    { key: "factures" as const, label: "Factures", icon: FileTextIcon },
-    {
-      key: "rapports" as const,
-      label: "Rapports",
-      icon: ChartNoAxesCombinedIcon,
-    },
-  ]
-
   const countLabel =
     activeTab === "commandes"
       ? `${commandesTotal} commande${commandesTotal > 1 ? "s" : ""}`
@@ -2641,7 +2638,17 @@ export default function VentesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Ventes et encaissements</CardTitle>
+          <CardTitle>
+            {activeTab === "commandes"
+              ? "Commandes"
+              : activeTab === "livraisons"
+                ? "Livraisons"
+                : activeTab === "comptant"
+                  ? "Ventes comptant"
+                  : activeTab === "factures"
+                    ? "Factures"
+                    : "Rapports"}
+          </CardTitle>
           <CardDescription>
             Commandes (BCV), livraisons (BL) et ventes au comptant (VC). Les
             rapports agrègent les livraisons validées et les ventes encaissées.
@@ -2683,30 +2690,7 @@ export default function VentesPage() {
           </CardAction>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="tablist"
-              aria-label="Vues des ventes"
-              className="inline-flex flex-wrap items-center gap-1 rounded-lg border bg-muted/40 p-1"
-            >
-              {tabItems.map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={
-                    activeTab === tab.key
-                      ? "inline-flex h-7 items-center gap-1.5 rounded-md bg-background px-2.5 text-sm font-medium text-foreground shadow-sm transition-colors"
-                      : "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                  }
-                >
-                  <tab.icon className="size-4" />
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+          <div className="flex justify-end">
             <div className="flex items-center gap-2">
               <AtomBadge variant="secondary">{countLabel}</AtomBadge>
               <AtomButton

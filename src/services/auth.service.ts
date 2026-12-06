@@ -160,15 +160,11 @@ export async function deleteProfile() {
 
 // --- Gestion et validation des comptes (superadmin / admin) ---
 
-/**
- * POST /auth/admins (superadmin) - crée un admin au statut `pending`.
- * Le point de vente est soit existant (`point_of_sale_id`), soit créé à la
- * volée à partir de `point_of_sale_nom`.
- */
+/** POST /auth/register (superadmin) - crée un admin `pending` et le rattache au point sélectionné. */
 export async function createAdmin(payload: CreateAdminPayload) {
-  const envelope = await apiRequest<ApiUser>("/auth/admins", {
+  const envelope = await apiRequest<ApiUser>("/auth/register", {
     method: "POST",
-    body: payload,
+    body: { ...payload, role: "admin" },
   })
   return { envelope, user: envelope.data }
 }
@@ -228,11 +224,18 @@ export async function createCashier(payload: {
   user_phone?: string
   point_of_sale_id?: string
 }) {
-  const envelope = await apiRequest<ApiUser & { temporary_password?: string }>(
-    "/auth/caisiers",
-    { method: "POST", body: payload },
-  )
-  return { envelope, user: envelope.data, temporary_password: envelope.data.temporary_password }
+  const envelope = await apiRequest<{
+    user: ApiUser
+    temporary_password?: string
+    must_change_password: boolean
+    email_sent: boolean
+  }>("/auth/caisiers", { method: "POST", body: payload })
+  return {
+    envelope,
+    user: envelope.data.user,
+    temporary_password: envelope.data.temporary_password,
+    email_sent: envelope.data.email_sent,
+  }
 }
 
 /** POST /auth/change-password (auth) - change le mot de passe temporaire/actuel. */

@@ -1,10 +1,12 @@
 import { apiRequest } from "@/lib/api-client"
 import type {
   ApiStockMovement,
+  ApiStockBon,
   ApiStockStateRow,
   CreateStockBonPayload,
   CreateStockBonResponse,
   MouvementsQuery,
+  StockBonsQuery,
   StockStateQuery,
 } from "@/types/api"
 
@@ -44,6 +46,20 @@ export async function listMouvements(query: MouvementsQuery = {}) {
     movements: envelope.data,
     meta: envelope.meta ?? {
       page: 1,
+      limit: query.limit ?? 20,
+      total: envelope.data.length,
+    },
+  }
+}
+
+/** GET /stock/bons - bons paginés, regroupés par référence de document. */
+export async function listBons(query: StockBonsQuery) {
+  const envelope = await apiRequest<ApiStockBon[]>("/stock/bons", { query })
+  return {
+    envelope,
+    bons: envelope.data,
+    meta: envelope.meta ?? {
+      page: query.page ?? 1,
       limit: query.limit ?? 20,
       total: envelope.data.length,
     },

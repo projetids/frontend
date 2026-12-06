@@ -119,7 +119,7 @@ L'API applique les **mêmes codes que le frontend** (document « Catalogue des p
 | Ticket de caisse | `GET /ventes/comptant/:id/ticket` | `A40` + `A01` |
 | Annuler une vente / une proforma | `POST /ventes/comptant/:id/annulation`, `POST /ventes/proformas/:id/annulation` | `A40` + `A31` + `A06` (vente) ; `A40` + `A06` (proforma) |
 | Situation du stock, mouvements | `GET /stock/etat`, `GET /stock/mouvements` | `A05` **ou** `A25` |
-| Bons d'entrée / sortie | `POST /stock/bons-entree`, `/bons-sortie` | `A05` |
+| Bons d'entrée / sortie | `GET /stock/bons`, `POST /stock/bons-entree`, `/bons-sortie` | `A05` |
 | Inventaires, transferts (toutes routes) | `/inventaires/*`, `/transferts/*` | `A05` |
 | Achats (toutes routes) | `/achats/*` | `A24` |
 | Clients (liste, détail, création, modification) | `/clients`, `/clients/:id` | `A09` |

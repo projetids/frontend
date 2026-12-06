@@ -154,15 +154,16 @@ export function CaissePage() {
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false)
   const [confirmOpenRegister, setConfirmOpenRegister] = useState(false)
 
-  const missingPermissions = ["A40", "A31"].filter(
-    (code) => !hasPermission(code)
-  )
+  const missingPermissions = isCashier
+    ? ["A40", "A31", "A11"].filter((code) => !hasPermission(code))
+    : []
   const canSell =
-    hasAllPermissions(["A40", "A31"]) &&
-    (!isCashier ||
-      (session !== null &&
-        session.status === "OUVERTE" &&
-        !session.is_previous_day))
+    (user?.role === "admin" || user?.role === "superadmin") ||
+    (isCashier &&
+      hasAllPermissions(["A40", "A31", "A11"]) &&
+      session !== null &&
+      session.status === "OUVERTE" &&
+      !session.is_previous_day)
 
   // Droits POS branchés sur les actions déjà présentes dans la caisse.
   // Ticket : l'API exige A40 + A01 (docs/ventes.md).

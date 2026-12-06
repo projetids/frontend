@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
-import { MConfirmDialog, MField, MPasswordField } from "@/components/molecules"
+import { MConfirmDialog } from "@/components/molecules"
 import {
   Card,
   CardContent,
@@ -9,15 +9,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -35,16 +26,9 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { useAuth } from "@/context/auth-context"
-import { useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { roleLabel, statusLabel } from "@/lib/roles"
-import {
-  emailRule,
-  passwordRule,
-  phoneRule,
-  requiredRule,
-  UUID_REGEX,
-} from "@/lib/validation"
+import { listPointOfSaleOptions } from "@/services/point-of-sale.service"
 import * as authService from "@/services/auth.service"
 import type { ApiUser } from "@/types/api"
 
@@ -67,40 +51,16 @@ type Confirmation = {
   account: ApiUser
 }
 
-type CreateAdminFormValues = {
-  name: string
-  mail: string
-  phone: string
-  password: string
-  pointOfSale: string
-}
-
-const EMPTY_ADMIN_FORM: CreateAdminFormValues = {
-  name: "",
-  mail: "",
-  phone: "",
-  password: "",
-  pointOfSale: "",
-}
-
-export function UsersPage() {
+export function UsersPage({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth()
   const isSuperadmin = user?.role === "superadmin"
-
-  const adminForm = useFormValidation<CreateAdminFormValues>({
-    initialValues: EMPTY_ADMIN_FORM,
-    rules: {
-      name: requiredRule("Le nom est requis."),
-      mail: [requiredRule("L'adresse e-mail est requise."), emailRule()],
-      phone: phoneRule(),
-      password: passwordRule(),
-      pointOfSale: requiredRule("Le point de vente est requis."),
-    },
-  })
-  const [creating, setCreating] = useState(false)
-  const [showCreate, setShowCreate] = useState(false)
+  const canManageAccount = (account: ApiUser) =>
+    isSuperadmin ? account.role === "admin" : account.role === "cashier"
 
   const [users, setUsers] = useState<ApiUser[]>([])
+  const [pointOfSaleNames, setPointOfSaleNames] = useState<
+    Record<string, string>
+  >({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
@@ -119,6 +79,26 @@ export function UsersPage() {
     const handle = setTimeout(() => setDebouncedSearch(search.trim()), 300)
     return () => clearTimeout(handle)
   }, [search])
+
+  useEffect(() => {
+    let cancelled = false
+    if (user?.role !== "superadmin" && !user?.point_of_sale_id) return
+
+    void listPointOfSaleOptions()
+      .then(({ options }) => {
+        if (!cancelled) {
+          setPointOfSaleNames(
+            Object.fromEntries(
+              options.map((pointOfSale) => [pointOfSale.id, pointOfSale.name]),
+            ),
+          )
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [user?.point_of_sale_id, user?.role])
 
   useEffect(() => {
     let cancelled = false
@@ -208,71 +188,6 @@ export function UsersPage() {
     }
   }
 
-  const handleCreateAdmin = adminForm.handleSubmit(
-    async (values) => {
-      setCreating(true)
-      try {
-        const pointOfSale = values.pointOfSale.trim()
-        const phone = values.phone.trim()
-        const payload: Parameters<typeof authService.register>[0] = {
-          user_name: values.name.trim(),
-          user_mail: values.mail.trim().toLowerCase(),
-          user_password: values.password,
-          user_phone: phone || "",
-          role: "admin",
-        }
-        if (UUID_REGEX.test(pointOfSale)) {
-          payload.point_of_sale_code = undefined
-          // L'API attend un code pour un PV existant ; on tente le code tel quel.
-          payload.point_of_sale_code = pointOfSale
-        } else {
-          payload.point_of_sale_name = pointOfSale
-        }
-        const { envelope } = await authService.register(payload)
-        toast.success(envelope.message || "Demande enregistrée", {
-          description:
-            "Le compte admin est en attente de validation par un superadmin.",
-        })
-        adminForm.reset()
-        setShowCreate(false)
-        reload()
-      } catch (err) {
-        if (err instanceof ApiError) {
-          if (err.code === "CONFLICT") {
-            adminForm.setErrors({
-              mail: "Un compte utilise déjà ce nom ou cette adresse e-mail.",
-            })
-            toast.error("Création refusée", {
-              description: "Ce nom ou cette adresse e-mail est déjà utilisé.",
-            })
-          } else if (err.code === "NOT_FOUND") {
-            toast.error("Création refusée", {
-              description: "Code point de vente introuvable.",
-            })
-          } else if (err.code === "TOO_MANY_ATTEMPTS") {
-            toast.error("Création refusée", {
-              description: "Réessayez dans quelques minutes.",
-            })
-          } else {
-            toast.error("Création impossible", {
-              description: err.details || err.message,
-            })
-          }
-        } else {
-          toast.error("Création impossible", {
-            description: "Erreur inattendue",
-          })
-        }
-      } finally {
-        setCreating(false)
-      }
-    },
-    () =>
-      toast.error("Formulaire incomplet", {
-        description: "Corrigez les champs signalés en rouge.",
-      }),
-  )
-
   const totalPages = Math.max(1, Math.ceil(total / limit))
 
   return (
@@ -298,103 +213,20 @@ export function UsersPage() {
         onConfirm={() => void handleConfirm()}
       />
 
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Utilisateurs
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Gestion des comptes.
-          </p>
-        </div>
-        {isSuperadmin ? (
-          <AtomButton onClick={() => setShowCreate((v) => !v)}>
-            {showCreate ? "Fermer" : "Créer un admin"}
-          </AtomButton>
-        ) : null}
-      </header>
-
-      <Dialog open={isSuperadmin && showCreate} onOpenChange={(open) => { if (!open) { setShowCreate(false); adminForm.reset() } }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Créer un compte admin</DialogTitle>
-            <DialogDescription>
-              Le compte est créé en attente de validation.
-            </DialogDescription>
-          </DialogHeader>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                void handleCreateAdmin()
-              }}
-              className="grid gap-4"
-              >
-              <DialogBody>
-                <MField
-                  label="Nom complet"
-                  id="adminName"
-                  value={adminForm.values.name}
-                  error={adminForm.errors.name}
-                  onChange={adminForm.handleChange("name")}
-                  disabled={creating}
-                  required
-                />
-                <MField
-                  label="Adresse e-mail"
-                  type="email"
-                  id="adminMail"
-                  value={adminForm.values.mail}
-                  error={adminForm.errors.mail}
-                  onChange={adminForm.handleChange("mail")}
-                  disabled={creating}
-                  required
-                />
-                <MField
-                  label="Téléphone"
-                  id="adminPhone"
-                  value={adminForm.values.phone}
-                  error={adminForm.errors.phone}
-                  onChange={adminForm.handleChange("phone")}
-                  disabled={creating}
-                />
-                <MPasswordField
-                  label="Mot de passe"
-                  id="adminPassword"
-                  value={adminForm.values.password}
-                  error={adminForm.errors.password}
-                  onChange={adminForm.handleChange("password")}
-                  disabled={creating}
-                  required
-                />
-                <MField
-                  label="Point de vente (UUID ou nom)"
-                  id="adminPointOfSale"
-                  value={adminForm.values.pointOfSale}
-                  error={adminForm.errors.pointOfSale}
-                  onChange={adminForm.handleChange("pointOfSale")}
-                  disabled={creating}
-                  required
-                />          
-              </DialogBody>
-              <DialogFooter>
-                <AtomButton
-                  type="button"
-                  variant="outline"
-                  disabled={creating}
-                  onClick={() => {
-                    adminForm.reset()
-                    setShowCreate(false)
-                  }}
-                >
-                  Annuler
-                </AtomButton>
-                <AtomButton type="submit" disabled={creating}>
-                  {creating ? "Création…" : "Créer l'admin"}
-                </AtomButton>
-              </DialogFooter>
-            </form>
-        </DialogContent>
-      </Dialog>
+      {!embedded ? (
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Utilisateurs
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {isSuperadmin
+                ? "Consultez les comptes de tous les rôles et gérez les admins."
+                : "Consultez les caissiers que vous avez créés sur votre point de vente."}
+            </p>
+          </div>
+        </header>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -521,24 +353,46 @@ export function UsersPage() {
                     </TableCell>
                     <TableCell>
                       {account.point_of_sale?.name ??
-                        account.point_of_sale_id ??
-                        "-"}
+                        (account.point_of_sale_id
+                          ? pointOfSaleNames[account.point_of_sale_id] ??
+                            account.point_of_sale_id
+                          : "-")}
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-2">
-                        {account.user_status === "pending" ? (
-                          <>
+                      {canManageAccount(account) ? (
+                        <div className="flex flex-wrap gap-2">
+                          {account.user_status === "pending" ? (
+                            <>
+                              <AtomButton
+                                size="sm"
+                                onClick={() =>
+                                  setConfirmation({
+                                    action: "validate",
+                                    account,
+                                  })
+                                }
+                              >
+                                Valider
+                              </AtomButton>
+                              <AtomButton
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => void handleReject(account)}
+                              >
+                                Rejeter
+                              </AtomButton>
+                            </>
+                          ) : account.user_status === "rejected" ? (
                             <AtomButton
                               size="sm"
+                              variant="outline"
                               onClick={() =>
-                                setConfirmation({
-                                  action: "validate",
-                                  account,
-                                })
+                                setConfirmation({ action: "reactivate", account })
                               }
                             >
-                              Valider
+                              Réactiver
                             </AtomButton>
+                          ) : (
                             <AtomButton
                               size="sm"
                               variant="destructive"
@@ -546,30 +400,11 @@ export function UsersPage() {
                             >
                               Rejeter
                             </AtomButton>
-                          </>
-                        ) : account.user_status === "rejected" ? (
-                          <AtomButton
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              setConfirmation({
-                                action: "reactivate",
-                                account,
-                              })
-                            }
-                          >
-                            Réactiver
-                          </AtomButton>
-                        ) : (
-                          <AtomButton
-                            size="sm"
-                            variant="destructive"
-                            onClick={() => void handleReject(account)}
-                          >
-                            Rejeter
-                          </AtomButton>
-                        )}
-                      </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
