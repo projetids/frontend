@@ -27,6 +27,24 @@ import type { TAppSidebarGroup } from "@/components/templates/t-app-sidebar"
 // `roles` masque les entrées réservées à certains rôles (docs/auth.md §5).
 export const appNavigation: TAppSidebarGroup[] = [
   {
+    label: "Pilotage",
+    items: [
+      {
+        label: "Tableau de bord",
+        icon: ChartNoAxesCombinedIcon,
+        href: "/dashboard",
+        roles: ["superadmin", "admin"],
+      },
+      {
+        label: "Rapports",
+        icon: ChartNoAxesCombinedIcon,
+        href: "/ventes?tab=rapports",
+        roles: ["admin"],
+        permissions: ["A40"],
+      },
+    ],
+  },
+  {
     label: "Opérations principales",
     items: [
       {
@@ -54,13 +72,6 @@ export const appNavigation: TAppSidebarGroup[] = [
         label: "Factures",
         icon: FileTextIcon,
         href: "/ventes?tab=factures",
-        roles: ["admin"],
-        permissions: ["A40"],
-      },
-      {
-        label: "Rapports",
-        icon: ChartNoAxesCombinedIcon,
-        href: "/ventes?tab=rapports",
         roles: ["admin"],
         permissions: ["A40"],
       },
@@ -93,17 +104,6 @@ export const appNavigation: TAppSidebarGroup[] = [
         icon: ShoppingCartIcon,
         href: "/caisse",
         roles: ["superadmin", "admin", "cashier"],
-      },
-    ],
-  },
-  {
-    label: "Pilotage",
-    items: [
-      {
-        label: "Tableau de bord",
-        icon: ChartNoAxesCombinedIcon,
-        href: "/dashboard",
-        roles: ["superadmin", "admin"],
       },
     ],
   },
