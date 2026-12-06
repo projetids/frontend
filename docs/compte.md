@@ -1,45 +1,11 @@
-# Comptes Seeder - local uniquement (ne pas committer)
+# Compte initial
 
-Comptes créés par `npm run seed` (`src/database/seeds/run-seed.ts`), idempotent.
+Au premier démarrage du backend, un seul compte `SUPERADMIN` est créé si aucun superadmin n'existe.
 
-## Mots de passe commun
+Configurez ces variables dans l'environnement du backend avant son premier démarrage :
 
-- Défaut : `ChangerMo123!`
-- Personnalisable via la variable d'env `SEED_PASSWORD` avant le seed.
+- `BOOTSTRAP_SUPERADMIN_PASSWORD` : mot de passe fort, obligatoire pour créer le compte.
+- `BOOTSTRAP_SUPERADMIN_EMAIL` : facultative, `superadmin1@ids.local` par défaut.
+- `BOOTSTRAP_SUPERADMIN_NAME` : facultative, `Super Admin 1` par défaut.
 
-## Utilisateurs (2 par rôle)
-
-## Utilisateurs (2 par rôle)
-
-**SUPERADMIN**
-
-```json
-{ "user_mail": "superadmin1@ids.local", "user_password": "ChangerMo123!" }
-{ "user_mail": "superadmin2@ids.local", "user_password": "ChangerMo123!" }
-```
-
-**ADMIN**
-
-```json
-{ "user_mail": "admin1@ids.local", "user_password": "ChangerMo123!" }
-{ "user_mail": "admin2@ids.local", "user_password": "ChangerMo123!" }
-```
-
-**CAISIER**
-
-```json
-{ "user_mail": "d", "user_password": "ChangerMo123!" }
-{ "user_mail": "cashier2@ids.local", "user_password": "ChangerMo123!" }
-```
-
-## Login de test
-
-```bash
-curl -X POST http://localhost:5000/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"user_mail": "admin1@ids.local", "user_password": "ChangerMo123!"}'
-```
-
-Outils de récupération : `user`, `session_id`, `access_token` (15 min), `refresh_token` (7 jours).
-
-> `admin`/`superadmin` sont aussi les deux seuls rôles autorisés sur `GET /auth/users`.
+Une fois le compte créé, le backend ne modifie pas son mot de passe au démarrage. Retirez la variable de mot de passe de l'environnement après le bootstrap. Aucun point de vente, admin ou caissier n'est créé automatiquement.

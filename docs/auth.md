@@ -446,7 +446,7 @@ Création de comptes (endpoints protégés sauf register/login) :
 
 Les endpoints protégés par rôle renvoient `403 Forbidden` avec `code: FORBIDDEN`. Prévoir côté front une UI par rôle.
 
-> Seeder disponible : `npm run seed` crée 2 points de vente (`POS-SEED-001` Principal, `POS-SEED-002` Secondaire) et 2 comptes par rôle (`superadmin1/2`, `admin1/2`→PO1/PO2, `cashier1/2`→PO1/PO2 @ids.local, mot de passe via `SEED_PASSWORD`, défaut `ChangerMo123!`).
+> Au premier démarrage du backend, un seul compte `SUPERADMIN` est créé si aucun superadmin n'existe. Configurez `BOOTSTRAP_SUPERADMIN_PASSWORD` avant le démarrage initial. Aucun point de vente, admin ou caissier n'est seedé automatiquement ; ces comptes et données sont créés depuis l'application.
 
 ## 6. Flux typiques
 
