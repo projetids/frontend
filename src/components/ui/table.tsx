@@ -37,7 +37,7 @@ function Table({
         <table
           data-slot="table"
           className={cn(
-            "w-full min-w-[640px] table-fixed caption-bottom text-sm",
+            "w-full min-w-160 table-fixed caption-bottom text-sm",
             className
           )}
           {...props}
@@ -134,7 +134,9 @@ function TableRow({
     const headers = Array.from(
       table.querySelector("thead tr")?.querySelectorAll("th") ?? []
     )
-    const rowCells = Array.from(row.querySelectorAll(":scope > td"))
+    const rowCells = Array.from(
+      row.querySelectorAll<HTMLTableCellElement>(":scope > td")
+    )
     const nextDetails = rowCells.flatMap((cell, index) => {
       if (cell.hasAttribute("data-table-row-details")) return []
 
@@ -201,7 +203,7 @@ function TableRow({
                         <dt className="text-xs font-medium text-muted-foreground">
                           {detail.label}
                         </dt>
-                        <dd className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-sm">
+                        <dd className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap wrap-break-words text-sm">
                           {detail.value}
                         </dd>
                       </div>
@@ -238,7 +240,7 @@ function TableHead({
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 max-w-56 overflow-hidden text-ellipsis px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        "h-10 max-w-56 overflow-hidden text-ellipsis px-2 text-left align-middle font-medium whitespace-nowrap text-foreground has-[[role=checkbox]]:pr-0",
         actionWidth,
         className
       )}
@@ -267,7 +269,7 @@ function TableCell({
     <td
       data-slot="table-cell"
       className={cn(
-        "max-w-56 overflow-hidden text-ellipsis p-2 align-middle whitespace-nowrap has-[button]:max-w-none has-[button]:overflow-visible [&:has([role=checkbox])]:pr-0",
+        "max-w-56 overflow-hidden text-ellipsis p-2 align-middle whitespace-nowrap has-[button]:max-w-none has-[button]:overflow-visible has-[[role=checkbox]]:pr-0",
         className
       )}
       {...props}
