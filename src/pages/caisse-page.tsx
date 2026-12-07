@@ -11,7 +11,6 @@ import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { MConfirmDialog, MPagination } from "@/components/molecules"
 import { OCaisseAdminPanel } from "@/components/organisms"
-import { OCashierDailyInvoices } from "@/components/organisms/o-cashier-daily-invoices"
 import {
   Card,
   CardContent,
@@ -118,8 +117,12 @@ export function CaissePage() {
 
   const [articles, setArticles] = useState<ApiArticle[]>([])
   const [families, setFamilies] = useState<ApiArticleFamily[]>([])
-  const [clients, setClients] = useState<{ client_id: string; client_name: string }[]>([])
-  const [depots, setDepots] = useState<{ depot_id: string; depot_name: string }[]>([])
+  const [clients, setClients] = useState<
+    { client_id: string; client_name: string }[]
+  >([])
+  const [depots, setDepots] = useState<
+    { depot_id: string; depot_name: string }[]
+  >([])
   const [catalogLoading, setCatalogLoading] = useState(false)
   const [catalogError, setCatalogError] = useState<string | null>(null)
 
@@ -129,8 +132,13 @@ export function CaissePage() {
     ...DEFAULT_ARTICLE_QUERY,
   })
   const [searchInput, setSearchInput] = useState("")
-  const [articleStatus, setArticleStatus] = useState<ArticleStatusFilter>("published")
-  const [articleMeta, setArticleMeta] = useState({ page: 1, limit: 20, total: 0 })
+  const [articleStatus, setArticleStatus] =
+    useState<ArticleStatusFilter>("published")
+  const [articleMeta, setArticleMeta] = useState({
+    page: 1,
+    limit: 20,
+    total: 0,
+  })
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [fondOuverture, setFondOuverture] = useState("")
@@ -142,7 +150,9 @@ export function CaissePage() {
   const [selectedClient, setSelectedClient] = useState("")
   const [selectedDepot, setSelectedDepot] = useState("")
   const [mode, setMode] = useState<ApiModePaiement>("ESPECES")
-  const [mobileMoneyProvider, setMobileMoneyProvider] = useState<ApiMobileMoneyProvider | "">("")
+  const [mobileMoneyProvider, setMobileMoneyProvider] = useState<
+    ApiMobileMoneyProvider | ""
+  >("")
   const [montantEncaisse, setMontantEncaisse] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [lastVente, setLastVente] = useState<{
@@ -151,7 +161,6 @@ export function CaissePage() {
     facture_id?: string | null
   } | null>(null)
   const [facturationLoading, setFacturationLoading] = useState(false)
-  const [dailyInvoicesRefreshToken, setDailyInvoicesRefreshToken] = useState(0)
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false)
   const [confirmOpenRegister, setConfirmOpenRegister] = useState(false)
@@ -160,7 +169,8 @@ export function CaissePage() {
     ? ["A40", "A31", "A11"].filter((code) => !hasPermission(code))
     : []
   const canSell =
-    (user?.role === "admin" || user?.role === "superadmin") ||
+    user?.role === "admin" ||
+    user?.role === "superadmin" ||
     (isCashier &&
       hasAllPermissions(["A40", "A31", "A11"]) &&
       session !== null &&
@@ -274,9 +284,21 @@ export function CaissePage() {
           depotService.listDepotOptions(),
         ])
         if (cancelled) return
-        setClients(cls.options.map((c) => ({ client_id: c.client_id, client_name: c.client_name })))
-        setDepots(dps.options.map((d) => ({ depot_id: d.depot_id, depot_name: d.depot_name })))
-        setSelectedDepot((prev) => (prev ? prev : dps.options[0]?.depot_id ?? ""))
+        setClients(
+          cls.options.map((c) => ({
+            client_id: c.client_id,
+            client_name: c.client_name,
+          }))
+        )
+        setDepots(
+          dps.options.map((d) => ({
+            depot_id: d.depot_id,
+            depot_name: d.depot_name,
+          }))
+        )
+        setSelectedDepot((prev) =>
+          prev ? prev : (dps.options[0]?.depot_id ?? "")
+        )
       } catch (err) {
         if (cancelled) return
         setCatalogError(
@@ -287,9 +309,10 @@ export function CaissePage() {
       }
 
       try {
-        const { families: loaded } = await articleFamilyService.listArticleFamilies({
-          limit: 100,
-        })
+        const { families: loaded } =
+          await articleFamilyService.listArticleFamilies({
+            limit: 100,
+          })
         if (!cancelled) setFamilies(loaded)
       } catch {
         // Le filtre famille est masqué si le rôle ne peut pas lire les familles.
@@ -316,7 +339,11 @@ export function CaissePage() {
         .then(({ articles: loaded, meta }) => {
           if (cancelled) return
           setArticles(loaded)
-          setArticleMeta({ page: meta.page, limit: meta.limit, total: meta.total })
+          setArticleMeta({
+            page: meta.page,
+            limit: meta.limit,
+            total: meta.total,
+          })
         })
         .catch((err: unknown) => {
           if (cancelled) return
@@ -389,28 +416,36 @@ export function CaissePage() {
     setArticleQuery((previous) => ({ ...previous, limit: value, page: 1 }))
   }
 
-  const addToCart = useCallback((article: ApiArticle) => {
-    setCart((prev) => {
-      const existing = prev.find((l) => l.article.article_id === article.article_id)
-      const available = article.article_available_qty
-        ? Number(normalizeDecimal(article.article_available_qty))
-        : null
-      if (existing) {
-        if (
-          !allowNegativeStock &&
-          available !== null &&
-          existing.qty >= available
-        ) {
-          return prev
-        }
-        return prev.map((l) =>
-          l.article.article_id === article.article_id ? { ...l, qty: l.qty + 1 } : l
+  const addToCart = useCallback(
+    (article: ApiArticle) => {
+      setCart((prev) => {
+        const existing = prev.find(
+          (l) => l.article.article_id === article.article_id
         )
-      }
-      if (!allowNegativeStock && available !== null && available <= 0) return prev
-      return [...prev, { article, qty: 1 }]
-    })
-  }, [allowNegativeStock])
+        const available = article.article_available_qty
+          ? Number(normalizeDecimal(article.article_available_qty))
+          : null
+        if (existing) {
+          if (
+            !allowNegativeStock &&
+            available !== null &&
+            existing.qty >= available
+          ) {
+            return prev
+          }
+          return prev.map((l) =>
+            l.article.article_id === article.article_id
+              ? { ...l, qty: l.qty + 1 }
+              : l
+          )
+        }
+        if (!allowNegativeStock && available !== null && available <= 0)
+          return prev
+        return [...prev, { article, qty: 1 }]
+      })
+    },
+    [allowNegativeStock]
+  )
 
   const updateQty = useCallback((article_id: string, qty: number) => {
     setCart((prev) =>
@@ -425,11 +460,21 @@ export function CaissePage() {
   }, [])
 
   const totalTtc = useMemo(
-    () => cart.reduce((sum, l) => sum + Number(money(l.article.article_sale_price_ttc)) * l.qty, 0),
+    () =>
+      cart.reduce(
+        (sum, l) =>
+          sum + Number(money(l.article.article_sale_price_ttc)) * l.qty,
+        0
+      ),
     [cart]
   )
   const totalHt = useMemo(
-    () => cart.reduce((sum, l) => sum + Number(money(l.article.article_sale_price_ht)) * l.qty, 0),
+    () =>
+      cart.reduce(
+        (sum, l) =>
+          sum + Number(money(l.article.article_sale_price_ht)) * l.qty,
+        0
+      ),
     [cart]
   )
 
@@ -455,7 +500,9 @@ export function CaissePage() {
     } catch (err) {
       toast.error("Ouverture impossible", {
         description:
-          err instanceof ApiError ? err.details || err.message : "Erreur inattendue",
+          err instanceof ApiError
+            ? err.details || err.message
+            : "Erreur inattendue",
       })
     } finally {
       setSessionLoading(false)
@@ -491,7 +538,9 @@ export function CaissePage() {
     } catch (err) {
       toast.error("Fermeture impossible", {
         description:
-          err instanceof ApiError ? err.details || err.message : "Erreur inattendue",
+          err instanceof ApiError
+            ? err.details || err.message
+            : "Erreur inattendue",
       })
     } finally {
       setSessionLoading(false)
@@ -528,10 +577,15 @@ export function CaissePage() {
         client_id: selectedClient || undefined,
         depot_id: selectedDepot,
         point_of_sale_id: posId || undefined,
-        ...(isCashier && session ? { caisse_session_id: session.session_id } : {}),
+        ...(isCashier && session
+          ? { caisse_session_id: session.session_id }
+          : {}),
         mode_paiement: selectedMode,
         ...(selectedMode === "MOBILE_MONEY"
-          ? { mobile_money_provider: mobileMoneyProvider as ApiMobileMoneyProvider }
+          ? {
+              mobile_money_provider:
+                mobileMoneyProvider as ApiMobileMoneyProvider,
+            }
           : {}),
         montant_encaisse: encaisse,
         lines: cart.map((l) => ({
@@ -557,7 +611,9 @@ export function CaissePage() {
     } catch (err) {
       toast.error("Vente impossible", {
         description:
-          err instanceof ApiError ? err.details || err.message : "Erreur inattendue",
+          err instanceof ApiError
+            ? err.details || err.message
+            : "Erreur inattendue",
       })
     } finally {
       setSubmitting(false)
@@ -586,14 +642,15 @@ export function CaissePage() {
           ? `Duplicata n° ${ticket.copie} généré`
           : "Ticket original généré",
         {
-          description:
-            "Imprimez le PDF ouvert à 100 % (taille réelle).",
+          description: "Imprimez le PDF ouvert à 100 % (taille réelle).",
         }
       )
     } catch (err) {
       toast.error("Impression du ticket impossible", {
         description:
-          err instanceof ApiError ? err.details || err.message : "Erreur inattendue",
+          err instanceof ApiError
+            ? err.details || err.message
+            : "Erreur inattendue",
       })
     }
   }
@@ -609,14 +666,15 @@ export function CaissePage() {
       setLastVente((previous) =>
         previous ? { ...previous, facture_id: facture.facture_id } : null
       )
-      setDailyInvoicesRefreshToken((previous) => previous + 1)
       resetSalesCatalog()
       toast.success(`Facture ${facture.facture_code} créée`)
       await venteService.downloadFactureVentePdf(facture)
     } catch (err) {
       toast.error("Facturation impossible", {
         description:
-          err instanceof ApiError ? err.details || err.message : "Erreur inattendue",
+          err instanceof ApiError
+            ? err.details || err.message
+            : "Erreur inattendue",
       })
     } finally {
       setFacturationLoading(false)
@@ -639,7 +697,9 @@ export function CaissePage() {
           <CardHeader>
             <CardTitle>Ouverture de caisse</CardTitle>
             <CardDescription>
-              {user ? `${user.user_name} · ${roleLabel(user.role)}` : "Caissier"}
+              {user
+                ? `${user.user_name} · ${roleLabel(user.role)}`
+                : "Caissier"}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
@@ -675,7 +735,9 @@ export function CaissePage() {
                 className="rounded-md border px-3 py-2 text-sm"
               />
             </div>
-            {sessionError ? <p className="text-sm text-destructive">{sessionError}</p> : null}
+            {sessionError ? (
+              <p className="text-sm text-destructive">{sessionError}</p>
+            ) : null}
             <AtomButton
               onClick={() => setConfirmOpenRegister(true)}
               iconLeft={ShoppingCartIcon}
@@ -685,10 +747,6 @@ export function CaissePage() {
             </AtomButton>
           </CardContent>
         </Card>
-
-        {canInvoice ? (
-          <OCashierDailyInvoices key={dailyInvoicesRefreshToken} />
-        ) : null}
 
         <MConfirmDialog
           open={confirmOpenRegister}
@@ -709,7 +767,9 @@ export function CaissePage() {
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 py-16">
         <Card className="w-full border-destructive/50">
           <CardHeader>
-            <CardTitle>Caisse du {session.business_date} encore ouverte</CardTitle>
+            <CardTitle>
+              Caisse du {session.business_date} encore ouverte
+            </CardTitle>
             <CardDescription>
               Session {session.session_code} - fermez-la avant d&apos;ouvrir la
               caisse du jour. Les ventes sont bloquées.
@@ -717,7 +777,10 @@ export function CaissePage() {
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="grid gap-1.5">
-              <label htmlFor="caissePreviousAmount" className="text-sm font-medium">
+              <label
+                htmlFor="caissePreviousAmount"
+                className="text-sm font-medium"
+              >
                 Total des espèces présentes dans le tiroir (Ariary)
               </label>
               <input
@@ -730,12 +793,15 @@ export function CaissePage() {
                 className="rounded-md border px-3 py-2 text-sm"
               />
               <p className="text-xs text-muted-foreground">
-                Le fond d&apos;ouverture est déjà enregistré. Saisissez seulement
-                le total réellement compté dans le tiroir.
+                Le fond d&apos;ouverture est déjà enregistré. Saisissez
+                seulement le total réellement compté dans le tiroir.
               </p>
             </div>
             <div className="grid gap-1.5">
-              <label htmlFor="caissePreviousNotes" className="text-sm font-medium">
+              <label
+                htmlFor="caissePreviousNotes"
+                className="text-sm font-medium"
+              >
                 Notes (optionnel)
               </label>
               <textarea
@@ -755,10 +821,6 @@ export function CaissePage() {
             </AtomButton>
           </CardContent>
         </Card>
-
-        {canInvoice ? (
-          <OCashierDailyInvoices key={dailyInvoicesRefreshToken} />
-        ) : null}
 
         <MConfirmDialog
           open={confirmCloseOpen}
@@ -811,47 +873,56 @@ export function CaissePage() {
             </AtomButton>
           ) : null}
           {isCashier && session ? (
-            <AtomButton variant="outline" onClick={() => setConfirmCloseOpen(true)}>
+            <AtomButton
+              variant="outline"
+              onClick={() => setConfirmCloseOpen(true)}
+            >
               Fermer la caisse
             </AtomButton>
           ) : null}
         </div>
       </header>
 
-      {isCashier && canInvoice ? (
-        <OCashierDailyInvoices key={dailyInvoicesRefreshToken} />
-      ) : null}
-
       {session && !isCashier ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Fond d&apos;ouverture</CardDescription>
-              <CardTitle className="text-lg">{money(session.fond_ouverture)}</CardTitle>
+              <CardTitle className="text-lg">
+                {money(session.fond_ouverture)}
+              </CardTitle>
             </CardHeader>
           </Card>
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Ventes</CardDescription>
-              <CardTitle className="text-lg">{session.nb_ventes ?? 0}</CardTitle>
+              <CardTitle className="text-lg">
+                {session.nb_ventes ?? 0}
+              </CardTitle>
             </CardHeader>
           </Card>
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Total TTC</CardDescription>
-              <CardTitle className="text-lg">{money(session.total_ttc)}</CardTitle>
+              <CardTitle className="text-lg">
+                {money(session.total_ttc)}
+              </CardTitle>
             </CardHeader>
           </Card>
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Encaissé</CardDescription>
-              <CardTitle className="text-lg">{money(session.total_encaisse)}</CardTitle>
+              <CardTitle className="text-lg">
+                {money(session.total_encaisse)}
+              </CardTitle>
             </CardHeader>
           </Card>
         </div>
       ) : null}
 
-      {!isCashier && session?.totaux_par_mode && Object.keys(session.totaux_par_mode).length > 0 ? (
+      {!isCashier &&
+      session?.totaux_par_mode &&
+      Object.keys(session.totaux_par_mode).length > 0 ? (
         <div className="flex flex-wrap gap-2 text-xs">
           {Object.entries(session.totaux_par_mode).map(([key, total]) => (
             <span
@@ -865,13 +936,20 @@ export function CaissePage() {
       ) : null}
 
       {missingPermissions.length > 0 ? (
-        <div role="alert" className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
           Permissions manquantes ({missingPermissions.join(", ")}) : demandez à
           l&apos;administrateur de les activer sur votre compte pour vendre.
         </div>
       ) : null}
-      {sessionError ? <p className="text-sm text-destructive">{sessionError}</p> : null}
-      {catalogError ? <p className="text-sm text-destructive">{catalogError}</p> : null}
+      {sessionError ? (
+        <p className="text-sm text-destructive">{sessionError}</p>
+      ) : null}
+      {catalogError ? (
+        <p className="text-sm text-destructive">{catalogError}</p>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -887,7 +965,7 @@ export function CaissePage() {
             </div>
             <div className="flex flex-wrap gap-2">
               <div className="relative min-w-52 flex-1">
-                <SearchIcon className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={searchInput}
                   onChange={(event) => handleSearchChange(event.target.value)}
@@ -922,7 +1000,12 @@ export function CaissePage() {
                 </Select>
               ) : null}
               {!isCashier ? (
-                <Select value={articleStatus} onValueChange={(v) => handleStatusChange(v as ArticleStatusFilter)}>
+                <Select
+                  value={articleStatus}
+                  onValueChange={(v) =>
+                    handleStatusChange(v as ArticleStatusFilter)
+                  }
+                >
                   <SelectTrigger className="w-40" aria-label="Statut">
                     <SelectValue />
                   </SelectTrigger>
@@ -952,7 +1035,9 @@ export function CaissePage() {
                 <>
                   <Select
                     value={articleQuery.sort_order ?? "ASC"}
-                    onValueChange={(v) => handleSortOrderChange(v as "ASC" | "DESC")}
+                    onValueChange={(v) =>
+                      handleSortOrderChange(v as "ASC" | "DESC")
+                    }
                   >
                     <SelectTrigger className="w-24" aria-label="Ordre de tri">
                       <SelectValue />
@@ -963,10 +1048,19 @@ export function CaissePage() {
                     </SelectContent>
                   </Select>
                   <Select
-                    value={articleQuery.limit === 10 ? "10" : articleQuery.limit === 50 ? "50" : "20"}
+                    value={
+                      articleQuery.limit === 10
+                        ? "10"
+                        : articleQuery.limit === 50
+                          ? "50"
+                          : "20"
+                    }
                     onValueChange={(v) => handleLimitChange(Number(v))}
                   >
-                    <SelectTrigger className="w-24" aria-label="Nombre par page">
+                    <SelectTrigger
+                      className="w-24"
+                      aria-label="Nombre par page"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1003,26 +1097,34 @@ export function CaissePage() {
                     ))
                   ) : articles.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="py-10 text-center text-sm text-muted-foreground">
+                      <TableCell
+                        colSpan={6}
+                        className="py-10 text-center text-sm text-muted-foreground"
+                      >
                         Aucun article ne correspond à ces critères.
                       </TableCell>
                     </TableRow>
                   ) : (
                     articles.map((article) => {
                       const stockInitial = Number(article.article_available_qty)
-                      const quantityInCart = cart.find(
-                        (line) => line.article.article_id === article.article_id
-                      )?.qty ?? 0
+                      const quantityInCart =
+                        cart.find(
+                          (line) =>
+                            line.article.article_id === article.article_id
+                        )?.qty ?? 0
                       const available = Number.isFinite(stockInitial)
                         ? stockInitial - quantityInCart
                         : Number.NaN
-                      const inStock = Number.isFinite(available) && available > 0
+                      const inStock =
+                        Number.isFinite(available) && available > 0
                       const disabled =
                         !canSell || (!inStock && !allowNegativeStock)
                       return (
                         <TableRow key={article.article_id}>
                           <TableCell className="max-w-56">
-                            <span className="block truncate font-medium">{article.article_name}</span>
+                            <span className="block truncate font-medium">
+                              {article.article_name}
+                            </span>
                             <span className="block truncate text-xs text-muted-foreground">
                               {articleUnitLabel(article.article_unit)}
                             </span>
@@ -1039,17 +1141,24 @@ export function CaissePage() {
                           </TableCell>
                           <TableCell className="max-w-40">
                             <span className="block truncate text-sm">
-                              {articleFamilyLabel(families, article.article_families_id)}
+                              {articleFamilyLabel(
+                                families,
+                                article.article_families_id
+                              )}
                             </span>
                           </TableCell>
                           <TableCell className="text-right text-sm tabular-nums">
                             {formatArticlePrice(article.article_sale_price_ttc)}
                           </TableCell>
                           <TableCell className="text-right">
-                            <AtomBadge variant={inStock ? "secondary" : "outline"}>
+                            <AtomBadge
+                              variant={inStock ? "secondary" : "outline"}
+                            >
                               {Number.isFinite(available)
                                 ? formatArticleQuantity(available)
-                                : formatArticleQuantity(article.article_available_qty)}
+                                : formatArticleQuantity(
+                                    article.article_available_qty
+                                  )}
                             </AtomBadge>
                           </TableCell>
                           <TableCell className="text-right">
@@ -1122,17 +1231,26 @@ export function CaissePage() {
 
             <div className="flex flex-col gap-2">
               {cart.map((l) => (
-                <div key={l.article.article_id} className="flex items-center gap-2 text-sm">
-                  <span className="flex-1 truncate">{l.article.article_name}</span>
+                <div
+                  key={l.article.article_id}
+                  className="flex items-center gap-2 text-sm"
+                >
+                  <span className="flex-1 truncate">
+                    {l.article.article_name}
+                  </span>
                   <input
                     type="number"
                     min={1}
                     value={l.qty}
-                    onChange={(e) => updateQty(l.article.article_id, Number(e.target.value))}
+                    onChange={(e) =>
+                      updateQty(l.article.article_id, Number(e.target.value))
+                    }
                     className="w-14 rounded border px-1 text-center"
                   />
                   <span className="w-20 text-right">
-                    {money(Number(money(l.article.article_sale_price_ttc)) * l.qty)}
+                    {money(
+                      Number(money(l.article.article_sale_price_ttc)) * l.qty
+                    )}
                   </span>
                   {canDeleteLine ? (
                     <button
@@ -1151,7 +1269,7 @@ export function CaissePage() {
               ) : null}
             </div>
 
-            <div className="border-t pt-3 flex flex-col gap-2">
+            <div className="flex flex-col gap-2 border-t pt-3">
               <div className="flex justify-between text-sm">
                 <span>Total HT</span>
                 <span>{money(totalHt)}</span>
@@ -1186,10 +1304,14 @@ export function CaissePage() {
 
             {selectedMode === "MOBILE_MONEY" ? (
               <div className="grid gap-2">
-                <label className="text-xs font-medium">Opérateur Mobile Money</label>
+                <label className="text-xs font-medium">
+                  Opérateur Mobile Money
+                </label>
                 <Select
                   value={mobileMoneyProvider}
-                  onValueChange={(value) => setMobileMoneyProvider(value as ApiMobileMoneyProvider)}
+                  onValueChange={(value) =>
+                    setMobileMoneyProvider(value as ApiMobileMoneyProvider)
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Sélectionner un opérateur" />
@@ -1245,7 +1367,10 @@ export function CaissePage() {
         >
           <div className="grid gap-3">
             <div className="grid gap-1.5">
-              <label htmlFor="caisseCloseAmount" className="text-sm font-medium">
+              <label
+                htmlFor="caisseCloseAmount"
+                className="text-sm font-medium"
+              >
                 Total des espèces présentes dans le tiroir (Ariary)
               </label>
               <input
@@ -1255,7 +1380,9 @@ export function CaissePage() {
                 step="0.01"
                 value={montantCompte}
                 onChange={(event) => setMontantCompte(event.target.value)}
-                placeholder={money(session.montant_theorique_especes ?? session.fond_ouverture)}
+                placeholder={money(
+                  session.montant_theorique_especes ?? session.fond_ouverture
+                )}
                 className="rounded-md border px-3 py-2 text-sm"
               />
             </div>
@@ -1281,7 +1408,9 @@ export function CaissePage() {
         onOpenChange={setConfirmCheckoutOpen}
         title="Valider la vente ?"
         description={`Le panier (${cart.length} article(s)) sera encaissé pour un total de ${money(totalTtc)}.${canPrintTicket ? " Un ticket sera imprimé." : ""}`}
-        confirmLabel={canPrintTicket ? "Valider et imprimer" : "Valider la vente"}
+        confirmLabel={
+          canPrintTicket ? "Valider et imprimer" : "Valider la vente"
+        }
         onConfirm={() => {
           setConfirmCheckoutOpen(false)
           void handleCheckout()
