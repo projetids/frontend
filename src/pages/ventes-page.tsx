@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useLocation, useSearchParams } from "react-router-dom"
 import {
   BanIcon,
   ClipboardListIcon,
@@ -79,6 +79,7 @@ import {
   formatVenteDateTime,
   formatVenteMoney,
   formatVenteQuantity,
+  mobileMoneyProviderLabel,
   modePaiementLabel,
   venteComptantStatusLabel,
   venteStatusBadgeVariant,
@@ -106,6 +107,7 @@ import type {
   ApiDepotOption,
   ApiFactureVente,
   ApiFactureVenteSource,
+  ApiMobileMoneyProvider,
   ApiModePaiement,
   ApiVenteComptant,
   ApiVenteReportRow,
@@ -132,6 +134,8 @@ type VentesTab =
   | "factures"
   | "rapports"
 
+type VentesReportView = "all" | "article" | "famille"
+
 function parseVentesTab(value: string | null): VentesTab {
   switch (value) {
     case "livraisons":
@@ -142,6 +146,35 @@ function parseVentesTab(value: string | null): VentesTab {
     default:
       return "commandes"
   }
+}
+
+function parseVentesReportView(value: string | null): VentesReportView {
+  if (value === "article" || value === "famille") return value
+  return "all"
+}
+
+function parseVentesPath(pathname: string): VentesTab | null {
+  switch (pathname) {
+    case "/ventes/commandes":
+      return "commandes"
+    case "/ventes/livraisons":
+      return "livraisons"
+    case "/ventes/factures":
+      return "factures"
+    case "/ventes/rapports":
+    case "/ventes/ca-par-famille":
+    case "/ventes/ca-par-article":
+      return "rapports"
+    default:
+      return null
+  }
+}
+
+function parseVentesReportPath(pathname: string): VentesReportView | null {
+  if (pathname === "/ventes/ca-par-article") return "article"
+  if (pathname === "/ventes/ca-par-famille") return "famille"
+  if (pathname === "/ventes/rapports") return "all"
+  return null
 }
 
 /** Valeur sentinelle des selects optionnels (MSelectField n'accepte pas ""). */
@@ -592,6 +625,8 @@ type VenteComptantFormValues = {
   depot_id: string
   point_of_sale_id: string
   mode_paiement: ApiModePaiement
+  mobile_money_provider: ApiMobileMoneyProvider | ""
+  offert: boolean
   montant_encaisse: string
   notes: string
   article_id: string
@@ -610,6 +645,8 @@ function createEmptyVenteComptantForm(): VenteComptantFormValues {
     depot_id: "",
     point_of_sale_id: "",
     mode_paiement: "ESPECES",
+    mobile_money_provider: "",
+    offert: false,
     montant_encaisse: "",
     notes: "",
     article_id: "",
@@ -624,10 +661,18 @@ const MODE_PAIEMENT_OPTIONS: { value: ApiModePaiement; label: string }[] = [
   { value: "CARTE", label: "Carte bancaire" },
   { value: "VIREMENT", label: "Virement" },
   { value: "CHEQUE", label: "Chèque" },
+  { value: "DEVISES", label: "Devises" },
+  { value: "COMPTE", label: "En compte" },
   { value: "AUTRE", label: "Autre" },
 ]
 
-// A13–A17 activent les modes de paiement non espèces (A15 = devises/autre).
+const MOBILE_MONEY_PROVIDER_OPTIONS = [
+  { value: "MVOLA", label: "Mvola" },
+  { value: "AIRTEL_MONEY", label: "Airtel Money" },
+  { value: "ORANGE_MONEY", label: "Orange Money" },
+]
+
+// A13–A17 activent les modes définis par la grille des permissions.
 function filterPaymentModes(hasPermission: (code: string) => boolean) {
   return MODE_PAIEMENT_OPTIONS.filter(({ value }) => {
     switch (value) {
@@ -635,9 +680,9 @@ function filterPaymentModes(hasPermission: (code: string) => boolean) {
         return hasPermission("A13")
       case "CHEQUE":
         return hasPermission("A14")
-      case "AUTRE":
+      case "DEVISES":
         return hasPermission("A15")
-      case "VIREMENT":
+      case "COMPTE":
         return hasPermission("A16")
       case "CARTE":
         return hasPermission("A17")
@@ -718,6 +763,25 @@ function VenteComptantForm({
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex items-center gap-3 rounded-md border p-3 sm:col-span-2">
+            <Checkbox
+              id={`${formId}-offert`}
+              checked={values.offert}
+              onCheckedChange={(checked) =>
+                onChange({
+                  offert: checked === true,
+                  ...(checked === true
+                    ? { mobile_money_provider: "", montant_encaisse: "" }
+                    : {}),
+                })
+              }
+              disabled={disabled}
+            />
+            <label htmlFor={`${formId}-offert`} className="grid cursor-pointer gap-0.5 text-sm">
+              <span className="font-medium">Offert</span>
+              <span className="text-xs text-muted-foreground">Montant nul, stock déduit.</span>
+            </label>
+          </div>
           <MSelectField
             label="Client"
             value={values.client_id || NONE_OPTION}
@@ -727,6 +791,7 @@ function VenteComptantForm({
             options={clientOptions}
             error={errors.client_id}
             disabled={disabled}
+            required={values.mode_paiement === "COMPTE" && !values.offert}
             searchPlaceholder="Rechercher un client…"
           />
           <MSelectField
@@ -744,14 +809,32 @@ function VenteComptantForm({
             label="Mode de paiement"
             value={effectiveMode}
             onValueChange={(value) =>
-              onChange({ mode_paiement: value as ApiModePaiement })
+              onChange({
+                mode_paiement: value as ApiModePaiement,
+                ...(value === "MOBILE_MONEY" ? {} : { mobile_money_provider: "" }),
+                ...(value === "COMPTE" ? { montant_encaisse: "" } : {}),
+              })
             }
             options={paymentModeOptions}
             error={errors.mode_paiement}
-            disabled={disabled}
+            disabled={disabled || values.offert}
             required
             searchPlaceholder="Rechercher un mode de paiement…"
           />
+          {!values.offert && values.mode_paiement === "MOBILE_MONEY" ? (
+            <MSelectField
+              label="Opérateur Mobile Money"
+              value={values.mobile_money_provider}
+              onValueChange={(value) =>
+                onChange({ mobile_money_provider: value as ApiMobileMoneyProvider })
+              }
+              options={MOBILE_MONEY_PROVIDER_OPTIONS}
+              error={errors.mobile_money_provider}
+              disabled={disabled}
+              required
+              placeholder="Sélectionner un opérateur…"
+            />
+          ) : null}
           {isSuperadmin ? (
             <MField
               label="Point de vente (UUID)"
@@ -798,9 +881,9 @@ function VenteComptantForm({
               onChange({ unit_price_ttc: event.target.value })
             }
             autoComplete="off"
-            disabled={disabled}
+            disabled={disabled || values.offert}
           />
-          {showMontantEncaisse ? (
+          {showMontantEncaisse && !values.offert && values.mode_paiement !== "COMPTE" ? (
             <MField
               label="Montant encaissé (Ariary)"
               type="number"
@@ -856,24 +939,31 @@ function VenteComptantForm({
 export default function VentesPage() {
   const { user } = useAuth()
   const { hasPermission } = usePermissions()
+  const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
+  const isAdmin = user?.role === "admin"
   const isSuperadmin = user?.role === "superadmin"
   const pointOfSaleId = user?.point_of_sale_id ?? undefined
 
   // Actions POS activables/désactivables via les flags de l'utilisateur connecté.
   const canCreateSales = hasPermission("A11")
   const canAnnulerVente = hasPermission("A06")
-  const canPrintTicket = hasPermission("A01") && hasPermission("A40")
-  // docs/ventes.md : l'API n'exige que A40 pour les factures (A01 non requis).
-  const canInvoice = hasPermission("A40")
-  const canDownloadInvoice = hasPermission("A40")
+  const canPrintTicket =
+    hasPermission("A01") && (isAdmin || hasPermission("A40"))
+  // L'accès ADMIN au module remplace le flag historique A40.
+  const canInvoice = isAdmin || hasPermission("A40")
+  const canDownloadInvoice = isAdmin || hasPermission("A40")
   const canInputAmount = hasPermission("A10")
   const paymentModeOptions = useMemo(
     () => filterPaymentModes(hasPermission),
     [hasPermission]
   )
 
-  const activeTab = parseVentesTab(searchParams.get("tab"))
+  const activeTab =
+    parseVentesPath(pathname) ?? parseVentesTab(searchParams.get("tab"))
+  const reportView =
+    parseVentesReportPath(pathname) ??
+    parseVentesReportView(searchParams.get("report"))
 
   // --- Référentiels (sélecteurs et libellés) ---
   const [clients, setClients] = useState<ApiClientOptionVente[]>([])
@@ -1383,9 +1473,9 @@ export default function VentesPage() {
   ])
 
   useEffect(() => {
-    if (activeTab !== "rapports") return
+    if (activeTab !== "rapports" || reportView !== "all") return
     queueMicrotask(() => void loadAnalyses())
-  }, [activeTab, loadAnalyses])
+  }, [activeTab, loadAnalyses, reportView])
 
   // --- Factures de vente ---
   const loadFactures = useCallback(async () => {
@@ -1697,6 +1787,20 @@ export default function VentesPage() {
   const handleCreateVenteComptant = async () => {
     if (!canCreateSales) return
     const errors = venteComptantForm.validate()
+    if (
+      !venteComptantForm.values.offert &&
+      venteComptantForm.values.mode_paiement === "MOBILE_MONEY" &&
+      !venteComptantForm.values.mobile_money_provider
+    ) {
+      errors.mobile_money_provider = "Sélectionnez l'opérateur Mobile Money."
+    }
+    if (
+      !venteComptantForm.values.offert &&
+      venteComptantForm.values.mode_paiement === "COMPTE" &&
+      !venteComptantForm.values.client_id
+    ) {
+      errors.client_id = "Un client enregistré est requis pour une vente en compte."
+    }
     if (hasFormErrors(errors)) {
       venteComptantForm.setErrors(errors)
       return
@@ -1709,14 +1813,20 @@ export default function VentesPage() {
         point_of_sale_id: isSuperadmin
           ? venteComptantForm.values.point_of_sale_id || undefined
           : pointOfSaleId,
-        mode_paiement: paymentModeOptions.some(
-          (option) => option.value === venteComptantForm.values.mode_paiement
-        )
-          ? venteComptantForm.values.mode_paiement
-          : "ESPECES",
+        offert: venteComptantForm.values.offert || undefined,
+        mode_paiement: venteComptantForm.values.offert
+          ? undefined
+          : paymentModeOptions.some(
+                (option) => option.value === venteComptantForm.values.mode_paiement
+              )
+            ? venteComptantForm.values.mode_paiement
+            : "ESPECES",
+        mobile_money_provider: venteComptantForm.values.offert
+          ? undefined
+          : venteComptantForm.values.mobile_money_provider || undefined,
         // Le TTC est calculé par l'API ; seul l'encaissement est transmis.
         montant_encaisse:
-          canInputAmount && venteComptantForm.values.montant_encaisse.trim()
+          !venteComptantForm.values.offert && canInputAmount && venteComptantForm.values.montant_encaisse.trim()
             ? Number(normalizeDecimal(venteComptantForm.values.montant_encaisse))
             : undefined,
         notes: venteComptantForm.values.notes || undefined,
@@ -1724,7 +1834,9 @@ export default function VentesPage() {
           {
             article_id: venteComptantForm.values.article_id,
             qty: Number(normalizeDecimal(venteComptantForm.values.qty)),
-            unit_price_ttc: venteComptantForm.values.unit_price_ttc.trim()
+            unit_price_ttc: venteComptantForm.values.offert
+              ? 0
+              : venteComptantForm.values.unit_price_ttc.trim()
               ? Number(normalizeDecimal(venteComptantForm.values.unit_price_ttc))
               : undefined,
           },
@@ -1804,7 +1916,7 @@ export default function VentesPage() {
     else if (activeTab === "factures") void loadFactures()
     else {
       void loadReports()
-      void loadAnalyses()
+      if (reportView === "all") void loadAnalyses()
     }
   }
 
@@ -1833,7 +1945,17 @@ export default function VentesPage() {
           ? `${ventesComptantTotal} vente${ventesComptantTotal > 1 ? "s" : ""}`
           : activeTab === "factures"
             ? `${facturesTotal} facture${facturesTotal > 1 ? "s" : ""}`
-            : `${reportParArticle.length} ligne${reportParArticle.length > 1 ? "s" : ""}`
+          : `${
+              reportView === "famille"
+                ? reportParFamille.length
+                : reportParArticle.length
+            } ligne${
+              (reportView === "famille"
+                ? reportParFamille.length
+                : reportParArticle.length) > 1
+                ? "s"
+                : ""
+            }`
 
   const currentLoading =
     activeTab === "commandes"
@@ -1844,7 +1966,9 @@ export default function VentesPage() {
           ? ventesComptantLoading
           : activeTab === "factures"
             ? facturesLoading
-            : reportLoading || reportPeriodesLoading || reportCaissiersLoading
+            : reportLoading ||
+              (reportView === "all" &&
+                (reportPeriodesLoading || reportCaissiersLoading))
 
   // ============================================================================
   // Rendu
@@ -2252,7 +2376,11 @@ export default function VentesPage() {
                   },
                   {
                     label: "Mode de paiement",
-                    value: modePaiementLabel(viewingVente.mode_paiement),
+                    value: viewingVente.offert
+                      ? "Offert"
+                      : viewingVente.mobile_money_provider
+                        ? mobileMoneyProviderLabel(viewingVente.mobile_money_provider)
+                        : modePaiementLabel(viewingVente.mode_paiement ?? undefined),
                   },
                   {
                     label: "Montant TTC",
@@ -2647,11 +2775,20 @@ export default function VentesPage() {
                   ? "Ventes comptant"
                   : activeTab === "factures"
                     ? "Factures"
-                    : "Rapports"}
+                    : reportView === "article"
+                      ? "CA par article"
+                      : reportView === "famille"
+                        ? "CA par famille"
+                        : "Rapports"}
           </CardTitle>
           <CardDescription>
-            Commandes (BCV), livraisons (BL) et ventes au comptant (VC). Les
-            rapports agrègent les livraisons validées et les ventes encaissées.
+            {activeTab === "rapports"
+              ? reportView === "article"
+                ? "Chiffre d'affaires HT et quantités vendues par article."
+                : reportView === "famille"
+                  ? "Chiffre d'affaires HT et quantités vendues par famille d'articles."
+                  : "Analyse des ventes validées par article, famille, période et caissier."
+              : "Commandes (BCV), livraisons (BL) et ventes au comptant (VC). Les rapports agrègent les documents validés."}
           </CardDescription>
           <CardAction>
             {activeTab === "commandes" && canCreateSales ? (
@@ -2782,64 +2919,70 @@ export default function VentesPage() {
                   onChange={setDateTo}
                   className="w-40"
                 />
-                <Select value={familyFilter} onValueChange={setFamilyFilter}>
-                  <SelectTrigger
-                    size="sm"
-                    className="w-56"
-                    aria-label="Filtrer par famille"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent searchPlaceholder="Rechercher une famille…">
-                    <SelectItem value="all">Toutes les familles</SelectItem>
-                    {families.map((family) => (
-                      <SelectItem
-                        key={family.article_families_id}
-                        value={String(family.article_families_id)}
-                      >
-                        {family.article_families_name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={reportGranularite}
-                  onValueChange={(value) =>
-                    setReportGranularite(value as VenteReportGranularite)
-                  }
-                >
-                  <SelectTrigger size="sm" className="w-32" aria-label="Granularité">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(VENTE_REPORT_GRANULARITE_LABELS).map(
-                      ([value, label]) => (
-                        <SelectItem key={value} value={value}>
-                          {label}
+                {reportView !== "famille" ? (
+                  <Select value={familyFilter} onValueChange={setFamilyFilter}>
+                    <SelectTrigger
+                      size="sm"
+                      className="w-56"
+                      aria-label="Filtrer par famille"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent searchPlaceholder="Rechercher une famille…">
+                      <SelectItem value="all">Toutes les familles</SelectItem>
+                      {families.map((family) => (
+                        <SelectItem
+                          key={family.article_families_id}
+                          value={String(family.article_families_id)}
+                        >
+                          {family.article_families_name}
                         </SelectItem>
-                      )
-                    )}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={reportSource}
-                  onValueChange={(value) =>
-                    setReportSource(value as VenteReportSource)
-                  }
-                >
-                  <SelectTrigger size="sm" className="w-44" aria-label="Source des rapports">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(VENTE_REPORT_SOURCE_LABELS).map(
-                      ([value, label]) => (
-                        <SelectItem key={value} value={value}>
-                          {label}
-                        </SelectItem>
-                      )
-                    )}
-                  </SelectContent>
-                </Select>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
+                {reportView === "all" ? (
+                  <>
+                    <Select
+                      value={reportGranularite}
+                      onValueChange={(value) =>
+                        setReportGranularite(value as VenteReportGranularite)
+                      }
+                    >
+                      <SelectTrigger size="sm" className="w-32" aria-label="Granularité">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(VENTE_REPORT_GRANULARITE_LABELS).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          )
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={reportSource}
+                      onValueChange={(value) =>
+                        setReportSource(value as VenteReportSource)
+                      }
+                    >
+                      <SelectTrigger size="sm" className="w-44" aria-label="Source des rapports">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(VENTE_REPORT_SOURCE_LABELS).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          )
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </>
+                ) : null}
               </>
             ) : null}
 
@@ -2956,7 +3099,7 @@ export default function VentesPage() {
             </>
           ) : (
             <div className="grid gap-6">
-              <div className="grid gap-6 lg:grid-cols-2">
+              {reportView !== "famille" ? (
                 <OVentesReportTable
                   mode="article"
                   rows={reportParArticle}
@@ -2965,6 +3108,8 @@ export default function VentesPage() {
                   error={reportError}
                   onRetry={() => void loadReports()}
                 />
+              ) : null}
+              {reportView !== "article" ? (
                 <OVentesReportTable
                   mode="famille"
                   rows={reportParFamille}
@@ -2973,21 +3118,23 @@ export default function VentesPage() {
                   error={reportError}
                   onRetry={() => void loadReports()}
                 />
-              </div>
-              <div className="grid gap-6 lg:grid-cols-2">
-                <OVentesReportPeriodes
-                  report={reportPeriodes}
-                  loading={reportPeriodesLoading}
-                  error={reportPeriodesError}
-                  onRetry={() => void loadAnalyses()}
-                />
-                <OVentesReportCaissiers
-                  report={reportCaissiers}
-                  loading={reportCaissiersLoading}
-                  error={reportCaissiersError}
-                  onRetry={() => void loadAnalyses()}
-                />
-              </div>
+              ) : null}
+              {reportView === "all" ? (
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <OVentesReportPeriodes
+                    report={reportPeriodes}
+                    loading={reportPeriodesLoading}
+                    error={reportPeriodesError}
+                    onRetry={() => void loadAnalyses()}
+                  />
+                  <OVentesReportCaissiers
+                    report={reportCaissiers}
+                    loading={reportCaissiersLoading}
+                    error={reportCaissiersError}
+                    onRetry={() => void loadAnalyses()}
+                  />
+                </div>
+              ) : null}
             </div>
           )}
         </CardContent>

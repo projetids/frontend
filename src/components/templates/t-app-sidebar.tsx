@@ -16,6 +16,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarProvider,
   SidebarTrigger,
   useSidebar,
@@ -27,12 +30,14 @@ export type TAppSidebarItem = {
   label: string
   icon: LucideIcon
   /** Route interne (`/…`) ou ancre (`#…`). */
-  href: string
+  href?: string
   /** Rôles autorisés à voir l'entrée (tous les rôles si absent). */
   roles?: ApiRole[]
   /** Codes POS requis (au moins un, sauf `requireAllPermissions`). */
   permissions?: string[]
   requireAllPermissions?: boolean
+  /** Sous-pages regroupées sous une entrée de navigation. */
+  children?: TAppSidebarItem[]
 }
 
 export type TAppSidebarGroup = {
@@ -147,21 +152,51 @@ function TAppSidebarContent({
 
                     return (
                       <SidebarMenuItem key={item.label}>
-                        <SidebarMenuButton
-                          asChild
-                          isActive={isActive(item.href)}
-                          className={isMobile ? "h-11" : undefined}
-                        >
-                          {item.href.startsWith("/") ? (
-                            <Link to={item.href} onClick={closeMobileSidebar}>
-                              {content}
-                            </Link>
-                          ) : (
-                            <a href={item.href} onClick={closeMobileSidebar}>
-                              {content}
-                            </a>
-                          )}
-                        </SidebarMenuButton>
+                        {item.children?.length ? (
+                          <>
+                            <SidebarMenuButton
+                              asChild
+                              className={isMobile ? "h-11" : undefined}
+                            >
+                              <div>{content}</div>
+                            </SidebarMenuButton>
+                            <SidebarMenuSub>
+                              {item.children.map((child) =>
+                                child.href ? (
+                                  <SidebarMenuSubItem key={child.label}>
+                                    <SidebarMenuSubButton
+                                      asChild
+                                      isActive={isActive(child.href)}
+                                    >
+                                      <Link
+                                        to={child.href}
+                                        onClick={closeMobileSidebar}
+                                      >
+                                        <span>{child.label}</span>
+                                      </Link>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                ) : null,
+                              )}
+                            </SidebarMenuSub>
+                          </>
+                        ) : item.href ? (
+                          <SidebarMenuButton
+                            asChild
+                            isActive={isActive(item.href)}
+                            className={isMobile ? "h-11" : undefined}
+                          >
+                            {item.href.startsWith("/") ? (
+                              <Link to={item.href} onClick={closeMobileSidebar}>
+                                {content}
+                              </Link>
+                            ) : (
+                              <a href={item.href} onClick={closeMobileSidebar}>
+                                {content}
+                              </a>
+                            )}
+                          </SidebarMenuButton>
+                        ) : null}
                       </SidebarMenuItem>
                     )
                   })}

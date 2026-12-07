@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { MConfirmDialog } from "@/components/molecules"
 import { TAppSidebar } from "@/components/templates/t-app-sidebar"
+import type { TAppSidebarItem } from "@/components/templates/t-app-sidebar"
 import { useAuth } from "@/context/auth-context"
 import { usePermissions } from "@/context/permissions-context"
 import { appNavigation } from "@/lib/navigation"
@@ -19,18 +20,28 @@ export function TAuthenticatedLayout() {
   const [confirmLogout, setConfirmLogout] = useState(false)
 
   // Les entrées marquées `roles` ne sont visibles que pour ces rôles.
+  function filterItem(item: TAppSidebarItem): TAppSidebarItem | null {
+    const roleAllowed =
+      !item.roles || (user ? item.roles.includes(user.role) : false)
+    if (!roleAllowed) return null
+    const permissionAllowed =
+      !item.permissions?.length ||
+      (item.requireAllPermissions
+        ? hasAllPermissions(item.permissions)
+        : hasAnyPermission(item.permissions))
+    if (!permissionAllowed) return null
+
+    const children = item.children
+      ?.map(filterItem)
+      .filter((child): child is TAppSidebarItem => child !== null)
+    if (item.children && !children?.length) return null
+    return item.children ? { ...item, children } : item
+  }
+
   const groups = appNavigation
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => {
-        const roleAllowed =
-          !item.roles || (user ? item.roles.includes(user.role) : false)
-        if (!roleAllowed) return false
-        if (!item.permissions?.length) return true
-        return item.requireAllPermissions
-          ? hasAllPermissions(item.permissions)
-          : hasAnyPermission(item.permissions)
-      }),
+      items: group.items.map(filterItem).filter((item) => item !== null),
     }))
     .filter((group) => group.items.length > 0)
 

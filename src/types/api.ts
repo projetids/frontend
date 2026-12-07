@@ -1053,9 +1053,13 @@ export const MODE_PAIEMENT = [
   "CARTE",
   "VIREMENT",
   "CHEQUE",
+  "DEVISES",
+  "COMPTE",
   "AUTRE",
 ] as const
 export type ApiModePaiement = (typeof MODE_PAIEMENT)[number]
+export const MOBILE_MONEY_PROVIDERS = ["MVOLA", "AIRTEL_MONEY", "ORANGE_MONEY"] as const
+export type ApiMobileMoneyProvider = (typeof MOBILE_MONEY_PROVIDERS)[number]
 
 /** Ligne d'une commande vente (BCV, 0 impact stock). */
 export type ApiCommandeVenteLigne = {
@@ -1135,7 +1139,9 @@ export type ApiVenteComptant = {
   /** Session de caisse du caissier ; `null` pour une vente ADMIN/SUPERADMIN. */
   caisse_session_id?: string | null
   status: ApiVenteComptantStatus
-  mode_paiement: ApiModePaiement
+  mode_paiement: ApiModePaiement | null
+  mobile_money_provider?: ApiMobileMoneyProvider | null
+  offert: boolean
   montant_total_ht: string
   montant_tva: string
   montant_ttc: string
@@ -1172,6 +1178,8 @@ export type VentesListQuery = {
   point_of_sale_id?: string
   client_id?: string
   commande_id?: string
+  date_from?: string
+  date_to?: string
   /** Filtre ajouté par le module Caisses (ventes rattachées à une session). */
   caisse_session_id?: string
 }
@@ -1220,6 +1228,8 @@ export type CreateVenteComptantPayload = {
    * (409 si la session envoyée n'est pas la sienne). Ignoré pour un admin. */
   caisse_session_id?: string
   mode_paiement?: ApiModePaiement
+  mobile_money_provider?: ApiMobileMoneyProvider
+  offert?: boolean
   /** Doit être >= TTC calculé par l'API ; défaut = TTC. */
   montant_encaisse?: number
   notes?: string

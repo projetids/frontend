@@ -60,6 +60,7 @@ import type {
   ApiArticle,
   ApiArticleFamily,
   ApiCaisseSession,
+  ApiMobileMoneyProvider,
   ApiModePaiement,
   ArticleSortField,
   ArticlesQuery,
@@ -141,6 +142,7 @@ export function CaissePage() {
   const [selectedClient, setSelectedClient] = useState("")
   const [selectedDepot, setSelectedDepot] = useState("")
   const [mode, setMode] = useState<ApiModePaiement>("ESPECES")
+  const [mobileMoneyProvider, setMobileMoneyProvider] = useState<ApiMobileMoneyProvider | "">("")
   const [montantEncaisse, setMontantEncaisse] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [lastVente, setLastVente] = useState<{
@@ -505,6 +507,10 @@ export function CaissePage() {
       toast.error("Sélectionnez un dépôt")
       return
     }
+    if (selectedMode === "MOBILE_MONEY" && !mobileMoneyProvider) {
+      toast.error("Sélectionnez l'opérateur Mobile Money")
+      return
+    }
     // L'API exige un encaissement >= TTC calculé (le TTC du corps est ignoré).
     const encaisse =
       canInputAmount && montantEncaisse
@@ -524,6 +530,9 @@ export function CaissePage() {
         point_of_sale_id: posId || undefined,
         ...(isCashier && session ? { caisse_session_id: session.session_id } : {}),
         mode_paiement: selectedMode,
+        ...(selectedMode === "MOBILE_MONEY"
+          ? { mobile_money_provider: mobileMoneyProvider as ApiMobileMoneyProvider }
+          : {}),
         montant_encaisse: encaisse,
         lines: cart.map((l) => ({
           article_id: l.article.article_id,
@@ -542,6 +551,7 @@ export function CaissePage() {
       if (canPrintTicket) await printTicket(vente.vente_id)
       setCart([])
       setMontantEncaisse("")
+      setMobileMoneyProvider("")
       resetSalesCatalog()
       if (isCashier) await reloadSession()
     } catch (err) {
@@ -1156,7 +1166,10 @@ export function CaissePage() {
               <label className="text-xs font-medium">Mode de paiement</label>
               <Select
                 value={selectedMode}
-                onValueChange={(v) => setMode(v as ApiModePaiement)}
+                onValueChange={(v) => {
+                  setMode(v as ApiModePaiement)
+                  if (v !== "MOBILE_MONEY") setMobileMoneyProvider("")
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -1170,6 +1183,25 @@ export function CaissePage() {
                 </SelectContent>
               </Select>
             </div>
+
+            {selectedMode === "MOBILE_MONEY" ? (
+              <div className="grid gap-2">
+                <label className="text-xs font-medium">Opérateur Mobile Money</label>
+                <Select
+                  value={mobileMoneyProvider}
+                  onValueChange={(value) => setMobileMoneyProvider(value as ApiMobileMoneyProvider)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sélectionner un opérateur" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MVOLA">Mvola</SelectItem>
+                    <SelectItem value="AIRTEL_MONEY">Airtel Money</SelectItem>
+                    <SelectItem value="ORANGE_MONEY">Orange Money</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
 
             {canInputAmount ? (
               <div className="grid gap-2">

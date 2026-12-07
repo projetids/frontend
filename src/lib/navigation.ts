@@ -16,15 +16,13 @@ import {
   TruckIcon,
   UserRoundIcon,
   UsersIcon,
-  WarehouseIcon,
   WalletIcon,
+  WarehouseIcon,
 } from "lucide-react"
 import type { TAppSidebarGroup } from "@/components/templates/t-app-sidebar"
 
-// Navigation de la barre latérale pour les utilisateurs connectés.
-// Seules les routes réellement livrées sont listées ; les modules à venir
-// seront ajoutés ici au fur et à mesure.
-// `roles` masque les entrées réservées à certains rôles (docs/auth.md §5).
+// Navigation organisée par modules, avec les vues disponibles dans chaque page.
+// Les rôles et permissions reproduisent les règles du routeur.
 export const appNavigation: TAppSidebarGroup[] = [
   {
     label: "Pilotage",
@@ -38,9 +36,8 @@ export const appNavigation: TAppSidebarGroup[] = [
       {
         label: "Rapports",
         icon: ChartNoAxesCombinedIcon,
-        href: "/ventes?tab=rapports",
+        href: "/ventes/rapports",
         roles: ["admin"],
-        permissions: ["A40"],
       },
     ],
   },
@@ -48,62 +45,116 @@ export const appNavigation: TAppSidebarGroup[] = [
     label: "Opérations principales",
     items: [
       {
-        label: "Commandes",
-        icon: ClipboardListIcon,
-        href: "/ventes?tab=commandes",
-        roles: ["admin"],
-        permissions: ["A40"],
-      },
-      {
-        label: "Livraisons",
-        icon: TruckIcon,
-        href: "/ventes?tab=livraisons",
-        roles: ["admin"],
-        permissions: ["A40"],
-      },
-      {
-        label: "Ventes comptant",
+        label: "Ventes",
         icon: WalletIcon,
-        href: "/ventes?tab=comptant",
         roles: ["admin"],
-        permissions: ["A40"],
-      },
-      {
-        label: "Factures",
-        icon: FileTextIcon,
-        href: "/ventes?tab=factures",
-        roles: ["admin"],
-        permissions: ["A40"],
+        children: [
+          {
+            label: "Bon de commande",
+            icon: ClipboardListIcon,
+            href: "/ventes/commandes",
+            roles: ["admin"],
+          },
+          {
+            label: "Bon de livraison",
+            icon: TruckIcon,
+            href: "/ventes/livraisons",
+            roles: ["admin"],
+          },
+          {
+            label: "Factures de ventes",
+            icon: FileTextIcon,
+            href: "/ventes/factures",
+            roles: ["admin"],
+          },
+          {
+            label: "CA par famille",
+            icon: ChartNoAxesCombinedIcon,
+            href: "/ventes/ca-par-famille",
+            roles: ["admin"],
+          },
+          {
+            label: "CA par article",
+            icon: ChartNoAxesCombinedIcon,
+            href: "/ventes/ca-par-article",
+            roles: ["admin"],
+          },
+        ],
       },
       {
         label: "Achats",
         icon: ShoppingCartIcon,
-        href: "/achats",
         roles: ["admin"],
+        children: [
+          {
+            label: "Bons de commande",
+            icon: ClipboardListIcon,
+            href: "/achats/commandes",
+            roles: ["admin"],
+          },
+          {
+            label: "Bons de réception",
+            icon: TruckIcon,
+            href: "/achats/receptions",
+            roles: ["admin"],
+          },
+          {
+            label: "Factures d'achat",
+            icon: FileTextIcon,
+            href: "/achats/factures",
+            roles: ["admin"],
+          },
+          {
+            label: "Rapports des achats",
+            icon: ChartNoAxesCombinedIcon,
+            href: "/achats/rapports",
+            roles: ["admin"],
+          },
+        ],
       },
       {
         label: "Stocks",
         icon: BoxesIcon,
-        href: "/stocks?tab=etat",
         roles: ["admin"],
-      },
-      {
-        label: "Bon d'entrée",
-        icon: ArrowDownToLineIcon,
-        href: "/stocks/bon-entree",
-        roles: ["admin"],
-      },
-      {
-        label: "Bon de sortie",
-        icon: ArrowUpFromLineIcon,
-        href: "/stocks/bon-sortie",
-        roles: ["admin"],
-      },
-      {
-        label: "Inventaires",
-        icon: ClipboardCheckIcon,
-        href: "/inventaires",
-        roles: ["admin"],
+        children: [
+          {
+            label: "Inventaires",
+            icon: ClipboardCheckIcon,
+            href: "/inventaires",
+            roles: ["admin"],
+          },
+          {
+            label: "Bons d'entrée",
+            icon: ArrowDownToLineIcon,
+            href: "/stocks/bon-entree",
+            roles: ["admin"],
+          },
+          {
+            label: "Bons de sortie",
+            icon: ArrowUpFromLineIcon,
+            href: "/stocks/bon-sortie",
+            roles: ["admin"],
+          },
+          {
+            label: "État de stock",
+            icon: PackageIcon,
+            href: "/stocks/etat",
+            roles: ["admin"],
+          },
+          {
+            label: "Mouvements de stock",
+            icon: BoxesIcon,
+            href: "/stocks/mouvements",
+            roles: ["admin"],
+          },
+          {
+            label: "Transferts",
+            icon: ArrowUpFromLineIcon,
+            href: "/transferts",
+            roles: ["admin"],
+            permissions: ["A05"],
+          },
+        ],
       },
       {
         label: "Caisse",
@@ -114,24 +165,19 @@ export const appNavigation: TAppSidebarGroup[] = [
     ],
   },
   {
-    label: "Gestion",
+    label: "Gestion de fichiers",
     items: [
       {
-        label: "Points de vente",
-        icon: StoreIcon,
-        href: "/point-of-sales",
+        label: "Clients",
+        icon: UsersIcon,
+        href: "/clients",
         roles: ["admin"],
+        permissions: ["A09"],
       },
       {
         label: "Fournisseurs",
         icon: TruckIcon,
         href: "/suppliers",
-        roles: ["admin"],
-      },
-      {
-        label: "Familles d'articles",
-        icon: FolderTreeIcon,
-        href: "/article-families",
         roles: ["admin"],
       },
       {
@@ -141,17 +187,22 @@ export const appNavigation: TAppSidebarGroup[] = [
         roles: ["admin"],
       },
       {
+        label: "Familles d'articles",
+        icon: FolderTreeIcon,
+        href: "/article-families",
+        roles: ["admin"],
+      },
+      {
+        label: "Points de vente",
+        icon: StoreIcon,
+        href: "/point-of-sales",
+        roles: ["admin"],
+      },
+      {
         label: "Dépôts",
         icon: WarehouseIcon,
         href: "/depots",
         roles: ["admin"],
-      },
-      {
-        label: "Clients",
-        icon: UsersIcon,
-        href: "/clients",
-        roles: ["admin"],
-        permissions: ["A09"],
       },
     ],
   },
@@ -170,15 +221,6 @@ export const appNavigation: TAppSidebarGroup[] = [
         href: "/user-permissions",
         roles: ["admin"],
       },
-      /* Entrée masquée à la demande du client ; à réactiver si nécessaire.
-      {
-        label: "Séparation Articles.xls",
-        icon: UploadIcon,
-        href: "/split-articles",
-        roles: ["admin"],
-        permissions: ["A33"],
-      },
-      */
       {
         label: "Palettes de couleurs",
         icon: PaletteIcon,

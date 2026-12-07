@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import {
   ArrowDownToLineIcon,
   ArrowUpFromLineIcon,
@@ -102,10 +102,21 @@ export function StocksPage({
   dedicatedBonMode,
 }: StocksPageProps = {}) {
   const { user } = useAuth()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const isSuperadmin = user?.role === "superadmin"
+  const routeTab: StockTab | null =
+    pathname === "/stocks/mouvements"
+      ? "mouvements"
+      : pathname === "/stocks/etat"
+        ? "etat"
+        : null
+  const dedicatedPage = routeTab !== null
   const requestedTab: StockTab =
-    dedicatedBonMode || searchParams.get("tab") === "mouvements"
+    dedicatedBonMode ||
+    routeTab === "mouvements" ||
+    (!routeTab && searchParams.get("tab") === "mouvements")
       ? "mouvements"
       : "etat"
   const tab = requestedTab
@@ -160,10 +171,7 @@ export function StocksPage({
   const [bonsReloadKey, setBonsReloadKey] = useState(0)
 
   function selectStockTab(nextTab: StockTab) {
-    const nextParams = new URLSearchParams(searchParams)
-    nextParams.set("tab", nextTab)
-    nextParams.delete("bon")
-    setSearchParams(nextParams, { replace: true })
+    navigate(`/stocks/${nextTab}`)
   }
 
   // Référentiels : articles publiés et dépôts actifs de l'utilisateur.
@@ -627,7 +635,9 @@ export function StocksPage({
         <>
       <Card>
         <CardHeader>
-          <CardTitle>Mouvements & état de stock</CardTitle>
+          <CardTitle>
+            {tab === "etat" ? "État du stock" : "Journal des mouvements"}
+          </CardTitle>
           <CardDescription>
             L&apos;état est la somme signée des mouvements par article × dépôt.
             Le journal conserve chaque entrée, sortie, ajustement et transfert.
@@ -635,11 +645,12 @@ export function StocksPage({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="tablist"
-              aria-label="Vues du stock"
-              className="inline-flex items-center gap-1 rounded-lg border bg-muted/40 p-1"
-            >
+            {!dedicatedPage ? (
+              <div
+                role="tablist"
+                aria-label="Vues du stock"
+                className="inline-flex items-center gap-1 rounded-lg border bg-muted/40 p-1"
+              >
               <button
                 type="button"
                 role="tab"
@@ -670,7 +681,8 @@ export function StocksPage({
                 <HistoryIcon className="size-4" />
                 Journal des mouvements
               </button>
-            </div>
+              </div>
+            ) : null}
             <div className="flex items-center gap-2">
               <AtomBadge variant="secondary">
                 {tab === "etat"

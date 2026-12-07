@@ -65,6 +65,7 @@ export {
   OVentesComptantTable,
   type OVentesComptantTableProps,
 } from "./o-ventes-comptant-table"
+export { OAdminSalesTable, type OAdminSalesTableProps } from "./o-admin-sales-table"
 export {
   OVentesReportTable,
   type OVentesReportTableProps,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 import {
   ChartNoAxesCombinedIcon,
+  Loader2Icon,
   PackageIcon,
   RefreshCwIcon,
   UsersIcon,
@@ -9,7 +10,8 @@ import {
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { AtomBadge, AtomButton } from "@/components/atoms"
-import { MDatePicker, MSelectField } from "@/components/molecules"
+import { MDatePicker, MSelectField, MVenteDocumentDetails } from "@/components/molecules"
+import { OAdminSalesTable } from "@/components/organisms"
 import {
   Card,
   CardContent,
@@ -17,6 +19,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   Table,
   TableBody,
@@ -32,8 +42,18 @@ import {
   formatArticleQuantity,
 } from "@/lib/articles"
 import { roleLabel } from "@/lib/roles"
-import { modePaiementLabel } from "@/lib/ventes"
+import {
+  clientVenteLabel,
+  formatVenteDate,
+  formatVenteMoney,
+  modePaiementLabel,
+  ventePaymentLabel,
+  venteComptantStatusLabel,
+} from "@/lib/ventes"
+import * as articleService from "@/services/article.service"
+import * as clientService from "@/services/client.service"
 import { listPointOfSaleOptions } from "@/services/point-of-sale.service"
+import * as venteService from "@/services/vente.service"
 import {
   getDashboardStats,
   getSuperadminDashboard,
@@ -43,11 +63,14 @@ import {
 } from "@/services/stats.service"
 import type {
   ApiRole,
+  ApiArticleOption,
+  ApiClientOption,
   ApiStatsDashboard,
   ApiSuperadminDashboard,
   ApiStatsStock,
   ApiStatsUtilisateurs,
   ApiStatsVentes,
+  ApiVenteComptant,
   StatsQuery,
 } from "@/types/api"
 
@@ -64,6 +87,7 @@ const EMPTY_FILTERS: StatsFilters = {
 }
 
 const ALL_POS = "all"
+const SALES_PAGE_SIZE = 10
 
 function toIsoDate(value: string, endOfDay: boolean): string | undefined {
   if (!value) return undefined
@@ -125,7 +149,9 @@ function RoleRow({ role, count }: { role: ApiRole; count: number }) {
 
 export function StatsPage() {
   const { user } = useAuth()
+  const isAdmin = user?.role === "admin"
   const isSuperadmin = user?.role === "superadmin"
+  const canViewSales = isAdmin
   const [filters, setFilters] = useState<StatsFilters>(EMPTY_FILTERS)
   const [applied, setApplied] = useState<StatsQuery>({})
   const [dashboard, setDashboard] = useState<ApiStatsDashboard | null>(null)
@@ -138,11 +164,20 @@ export function StatsPage() {
   const [posOptions, setPosOptions] = useState<
     { value: string; label: string }[]
   >([])
+  const [sales, setSales] = useState<ApiVenteComptant[]>([])
+  const [salesClients, setSalesClients] = useState<ApiClientOption[]>([])
+  const [salesArticles, setSalesArticles] = useState<ApiArticleOption[]>([])
+  const [salesPage, setSalesPage] = useState(1)
+  const [salesTotal, setSalesTotal] = useState(0)
+  const [salesLoading, setSalesLoading] = useState(false)
+  const [salesError, setSalesError] = useState<string | null>(null)
+  const [viewingSale, setViewingSale] = useState<ApiVenteComptant | null>(null)
+  const [saleDetailLoading, setSaleDetailLoading] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!isSuperadmin) return
+    if (!isSuperadmin && !isAdmin) return
     let active = true
     listPointOfSaleOptions()
       .then(({ options }) => {
@@ -160,7 +195,27 @@ export function StatsPage() {
     return () => {
       active = false
     }
-  }, [isSuperadmin])
+  }, [isAdmin, isSuperadmin])
+
+  useEffect(() => {
+    if (!canViewSales) return
+    let active = true
+    void Promise.allSettled([
+      clientService.listClientOptions(),
+      articleService.listArticleOptions(),
+    ]).then(([clientsResult, articlesResult]) => {
+      if (!active) return
+      setSalesClients(
+        clientsResult.status === "fulfilled" ? clientsResult.value.options : []
+      )
+      setSalesArticles(
+        articlesResult.status === "fulfilled" ? articlesResult.value.options : []
+      )
+    })
+    return () => {
+      active = false
+    }
+  }, [canViewSales])
 
   const load = useCallback(async (query: StatsQuery) => {
     setLoading(true)
@@ -189,20 +244,71 @@ export function StatsPage() {
   }, [isSuperadmin])
 
   useEffect(() => {
+    if (isAdmin) return
     // Diffère le chargement pour éviter un setState synchrone dans l'effet.
     queueMicrotask(() => void load(applied))
-  }, [applied, load])
+  }, [applied, isAdmin, load])
+
+  const loadSales = useCallback(async () => {
+    if (!canViewSales) {
+      setSales([])
+      setSalesTotal(0)
+      return
+    }
+    setSalesLoading(true)
+    setSalesError(null)
+    try {
+      const response = await venteService.listVentesComptant({
+        page: salesPage,
+        limit: SALES_PAGE_SIZE,
+        date_from: applied.date_from,
+        date_to: applied.date_to,
+        point_of_sale_id: applied.point_of_sale_id,
+      })
+      setSales(response.ventes)
+      setSalesTotal(response.meta.total)
+    } catch (err) {
+      setSales([])
+      setSalesTotal(0)
+      setSalesError(
+        err instanceof Error ? err.message : "Impossible de charger les ventes."
+      )
+    } finally {
+      setSalesLoading(false)
+    }
+  }, [applied, canViewSales, salesPage])
+
+  useEffect(() => {
+    queueMicrotask(() => void loadSales())
+  }, [loadSales])
+
+  async function openSaleDetails(sale: ApiVenteComptant) {
+    setViewingSale(sale)
+    setSaleDetailLoading(true)
+    try {
+      const { vente: detail } = await venteService.getVenteComptant(sale.vente_id)
+      setViewingSale(detail)
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Impossible de charger le détail de la vente."
+      )
+    } finally {
+      setSaleDetailLoading(false)
+    }
+  }
 
   function handleApply() {
     if (filters.date_from && filters.date_to && filters.date_to < filters.date_from) {
       setError("La date de fin doit être postérieure à la date de début.")
       return
     }
+    setSalesPage(1)
     setApplied(buildQuery(filters))
   }
 
   function handleReset() {
     setFilters(EMPTY_FILTERS)
+    setSalesPage(1)
     setApplied({})
   }
 
@@ -211,20 +317,25 @@ export function StatsPage() {
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
           <AtomBadge variant="outline" className="w-fit">
-            Analyse
+            {isAdmin ? "Ventes" : "Analyse"}
           </AtomBadge>
           <h1 className="text-3xl font-semibold tracking-tight">
-            Tableau de bord
+            {isAdmin ? "Ventes" : "Tableau de bord"}
           </h1>
           <p className="text-muted-foreground">
-            Indicateurs de ventes, de stock et d'utilisateurs.
+            {isAdmin
+              ? "Consultez les ventes et les encaissements de votre point de vente."
+              : "Indicateurs de ventes, de stock et d'utilisateurs."}
           </p>
         </div>
         <AtomButton
           variant="outline"
           iconLeft={RefreshCwIcon}
-          disabled={loading}
-          onClick={() => void load(applied)}
+          disabled={isAdmin ? salesLoading : loading}
+          onClick={() => {
+            if (isAdmin) void loadSales()
+            else void load(applied)
+          }}
         >
           Actualiser
         </AtomButton>
@@ -291,7 +402,13 @@ export function StatsPage() {
       ) : null}
 
       <Card size="sm">
-        <CardContent className="grid gap-4 pt-(--card-spacing) sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent
+          className={`grid gap-4 pt-(--card-spacing) ${
+            isAdmin
+              ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+              : "sm:grid-cols-2 lg:grid-cols-4"
+          }`}
+        >
           <div className="grid gap-1.5">
             <label className="text-sm font-medium" htmlFor="stats-date-from">
               Du
@@ -337,12 +454,15 @@ export function StatsPage() {
             />
           ) : null}
           <div className="flex items-end gap-2">
-            <AtomButton disabled={loading} onClick={handleApply}>
+            <AtomButton
+              disabled={isAdmin ? salesLoading : loading}
+              onClick={handleApply}
+            >
               Appliquer
             </AtomButton>
             <AtomButton
               variant="ghost"
-              disabled={loading}
+              disabled={isAdmin ? salesLoading : loading}
               onClick={handleReset}
             >
               Réinitialiser
@@ -360,13 +480,48 @@ export function StatsPage() {
         </div>
       ) : null}
 
-      {dashboard ? (
+      {!isAdmin && dashboard ? (
         <p className="text-muted-foreground text-sm">
           Période&nbsp;: {formatArticleDate(dashboard.period.date_from ?? undefined)} -{" "}
           {formatArticleDate(dashboard.period.date_to ?? undefined)}
         </p>
       ) : null}
 
+      {canViewSales ? (
+        <Card>
+          <CardHeader className="flex flex-row items-start justify-between gap-3">
+            <div className="grid gap-1">
+              <CardTitle>Historique des ventes</CardTitle>
+              <CardDescription>
+                Historique des ventes au comptant sur la période sélectionnée.
+              </CardDescription>
+            </div>
+            <AtomBadge variant="outline">
+              {salesTotal} vente{salesTotal === 1 ? "" : "s"}
+            </AtomBadge>
+          </CardHeader>
+          <CardContent>
+            <OAdminSalesTable
+              sales={sales}
+              clients={salesClients}
+              pointOfSaleNames={Object.fromEntries(
+                posOptions.map((option) => [option.value, option.label])
+              )}
+              page={salesPage}
+              limit={SALES_PAGE_SIZE}
+              total={salesTotal}
+              loading={salesLoading}
+              error={salesError}
+              onView={(sale) => void openSaleDetails(sale)}
+              onRetry={() => void loadSales()}
+              onPageChange={setSalesPage}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {!isAdmin ? (
+        <>
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="CA TTC"
@@ -544,6 +699,90 @@ export function StatsPage() {
           </CardContent>
         </Card>
       </section>
+
+        </>
+      ) : null}
+
+      <Dialog
+        open={viewingSale !== null}
+        onOpenChange={(open) => {
+          if (!open) setViewingSale(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>
+              {viewingSale?.vente_code ?? "Détail de la vente"}
+            </DialogTitle>
+            <DialogDescription>
+              Informations et articles de la vente au comptant.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            {saleDetailLoading ? (
+              <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+                <Loader2Icon className="size-4 animate-spin" />
+                Chargement…
+              </div>
+            ) : viewingSale ? (
+              <MVenteDocumentDetails
+                articles={salesArticles}
+                fields={[
+                  { label: "N° document", value: viewingSale.vente_code },
+                  {
+                    label: "Date",
+                    value: formatVenteDate(viewingSale.created_at),
+                  },
+                  {
+                    label: "Point de vente",
+                    value:
+                      posOptions.find(
+                        (option) => option.value === viewingSale.point_of_sale_id
+                      )?.label ?? viewingSale.point_of_sale_id,
+                  },
+                  {
+                    label: "Client",
+                    value: clientVenteLabel(salesClients, viewingSale.client_id),
+                  },
+                  {
+                    label: "Mode de paiement",
+                    value: ventePaymentLabel({
+                      offert: viewingSale.offert,
+                      mode: viewingSale.mode_paiement,
+                      provider: viewingSale.mobile_money_provider,
+                    }),
+                  },
+                  {
+                    label: "Statut",
+                    value: venteComptantStatusLabel(viewingSale.status),
+                  },
+                  {
+                    label: "Montant TTC",
+                    value: formatVenteMoney(viewingSale.montant_ttc),
+                  },
+                  {
+                    label: "Montant encaissé",
+                    value: formatVenteMoney(viewingSale.montant_encaisse),
+                  },
+                  ...(viewingSale.motif_annulation
+                    ? [{ label: "Motif d'annulation", value: viewingSale.motif_annulation }]
+                    : []),
+                  ...(viewingSale.notes
+                    ? [{ label: "Notes", value: viewingSale.notes }]
+                    : []),
+                ]}
+                lines={(viewingSale.lignes ?? []).map((line) => ({
+                  key: line.ligne_id,
+                  article_id: line.article_id,
+                  qty: line.qty,
+                  unit_price_ht: line.unit_price_ht,
+                  note: `${formatVenteMoney(line.unit_price_ttc)} TTC · TVA ${line.tva_rate} %`,
+                }))}
+              />
+            ) : null}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

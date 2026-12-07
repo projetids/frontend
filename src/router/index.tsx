@@ -34,7 +34,6 @@ export type AppRole = ApiRole
 // équivalent dans la grille restent protégés par leur seul rôle.
 const POS_PERMISSIONS = {
   transfers: ["A05"],
-  sales: ["A40"],
   clients: ["A09"],
   dataImport: ["A33"],
 } as const
@@ -103,6 +102,16 @@ export const router = createBrowserRouter([
             handle: { roles: adminOnlyRoles },
           },
           {
+            path: "/stocks/etat",
+            element: <StocksPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/stocks/mouvements",
+            element: <StocksPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
             path: "/stocks/bon-entree",
             element: <StocksPage dedicatedBonMode="entree" />,
             handle: { roles: adminOnlyRoles },
@@ -131,6 +140,26 @@ export const router = createBrowserRouter([
             handle: { roles: adminOnlyRoles },
           },
           {
+            path: "/achats/commandes",
+            element: <AchatsPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/achats/receptions",
+            element: <AchatsPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/achats/factures",
+            element: <AchatsPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/achats/rapports",
+            element: <AchatsPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
             path: "/caisse",
             element: <CaissePage />,
             handle: { roles: caisseRoles },
@@ -146,10 +175,37 @@ export const router = createBrowserRouter([
           {
             path: "/ventes",
             element: <VentesPage />,
-            handle: {
-              roles: adminOnlyRoles,
-              permissions: [...POS_PERMISSIONS.sales],
-            },
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/ventes/commandes",
+            element: <VentesPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/ventes/livraisons",
+            element: <VentesPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/ventes/factures",
+            element: <VentesPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/ventes/rapports",
+            element: <VentesPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/ventes/ca-par-famille",
+            element: <VentesPage />,
+            handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/ventes/ca-par-article",
+            element: <VentesPage />,
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/clients",

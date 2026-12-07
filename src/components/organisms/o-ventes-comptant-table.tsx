@@ -14,7 +14,7 @@ import {
   depotVenteLabel,
   formatVenteDateTime,
   formatVenteMoney,
-  modePaiementLabel,
+  ventePaymentLabel,
   venteComptantStatusLabel,
   venteStatusBadgeVariant,
 } from "@/lib/ventes"
@@ -125,7 +125,11 @@ export function OVentesComptantTable({
                   </span>
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
-                  {modePaiementLabel(vente.mode_paiement)}
+                  {ventePaymentLabel({
+                    offert: vente.offert,
+                    mode: vente.mode_paiement,
+                    provider: vente.mobile_money_provider,
+                  })}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatVenteMoney(vente.montant_ttc)}

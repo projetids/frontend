@@ -66,6 +66,8 @@ export const MODE_PAIEMENT_LABELS: Record<ApiModePaiement, string> = {
   CARTE: "Carte bancaire",
   VIREMENT: "Virement",
   CHEQUE: "Chèque",
+  DEVISES: "Devises",
+  COMPTE: "En compte",
   AUTRE: "Autre",
 }
 
@@ -117,9 +119,35 @@ export function factureVenteSourceLabel(source?: string): string {
   )
 }
 
-export function modePaiementLabel(mode?: string): string {
+export function modePaiementLabel(mode?: string | null): string {
   if (!mode) return "-"
   return MODE_PAIEMENT_LABELS[mode as ApiModePaiement] ?? mode
+}
+
+export function ventePaymentLabel({
+  offert,
+  mode,
+  provider,
+}: {
+  offert?: boolean
+  mode?: string | null
+  provider?: string | null
+}): string {
+  if (offert) return "Offert"
+  return provider ? mobileMoneyProviderLabel(provider) : modePaiementLabel(mode)
+}
+
+export function mobileMoneyProviderLabel(provider?: string | null): string {
+  switch (provider) {
+    case "MVOLA":
+      return "Mvola"
+    case "AIRTEL_MONEY":
+      return "Airtel Money"
+    case "ORANGE_MONEY":
+      return "Orange Money"
+    default:
+      return "-"
+  }
 }
 
 // --- Badge variants ---

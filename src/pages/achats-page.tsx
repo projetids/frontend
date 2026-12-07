@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import {
   ChartNoAxesCombinedIcon,
   ClipboardListIcon,
@@ -112,6 +113,17 @@ const FACTURE_FORM_ID = "achat-facture-form"
 
 type AchatsTab = "commandes" | "receptions" | "factures" | "rapports"
 
+function parseAchatsTab(value: string | null): AchatsTab {
+  switch (value) {
+    case "receptions":
+    case "factures":
+    case "rapports":
+      return value
+    default:
+      return "commandes"
+  }
+}
+
 /** Convertit une date de filtre (`YYYY-MM-DD`) en début de journée ISO. */
 function startOfDayIso(value: string): string | undefined {
   if (!value) return undefined
@@ -219,8 +231,18 @@ function buildFactureLinesFromReception(
 export function AchatsPage() {
   const { user } = useAuth()
   const isSuperadmin = user?.role === "superadmin"
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const dedicatedPage = pathname.startsWith("/achats/")
+  const routeTab = dedicatedPage
+    ? parseAchatsTab(pathname.split("/").at(-1) ?? null)
+    : null
+  const tab = routeTab ?? parseAchatsTab(searchParams.get("tab"))
 
-  const [tab, setTab] = useState<AchatsTab>("commandes")
+  function setTab(nextTab: AchatsTab) {
+    navigate(`/achats/${nextTab}`)
+  }
 
   // Référentiels communs aux tableaux, filtres et formulaires.
   const [suppliers, setSuppliers] = useState<ApiSupplier[]>([])
@@ -1611,11 +1633,12 @@ export function AchatsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="tablist"
-              aria-label="Vues des achats"
-              className="inline-flex flex-wrap items-center gap-1 rounded-lg border bg-muted/40 p-1"
-            >
+            {!dedicatedPage ? (
+              <div
+                role="tablist"
+                aria-label="Vues des achats"
+                className="inline-flex flex-wrap items-center gap-1 rounded-lg border bg-muted/40 p-1"
+              >
               <button
                 type="button"
                 role="tab"
@@ -1672,7 +1695,8 @@ export function AchatsPage() {
                 <ChartNoAxesCombinedIcon className="size-4" />
                 Rapports
               </button>
-            </div>
+              </div>
+            ) : null}
             <div className="flex items-center gap-2">
               <AtomBadge variant="secondary">{countLabel}</AtomBadge>
               <AtomButton
