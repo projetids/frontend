@@ -92,7 +92,7 @@ export function OAdminSalesTable({
     <div className="grid gap-4">
       <div className="overflow-hidden rounded-lg border bg-card">
         <div className="overflow-x-auto">
-          <Table className="min-w-[1120px]" showRowDetails={false}>
+          <Table className="min-w-280" showRowDetails={false}>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-36">Point de vente</TableHead>
