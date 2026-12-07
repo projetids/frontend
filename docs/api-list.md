@@ -663,8 +663,9 @@ Total endpoints: 137
 | user_password | string | oui | Mot de passe (fort) |
 | user_phone | string | non | Téléphone |
 | role | string (superadmin, admin) | non | Rôle créé (admin par défaut). cashier = endpoint dédié /auth/caisiers. |
-| point_of_sale_code | string | non | Code du point de vente EXISTANT (requis si des PO existent déjà) |
-| point_of_sale_name | string | non | Nom du point de vente à CRÉER (requis si aucun PO existant) |
+| point_of_sale_codes | string[] | non | Un ou plusieurs codes de POS existants à rattacher à l'admin |
+| point_of_sale_code | string | non | Code d'un POS existant (compatibilité) |
+| point_of_sale_name | string | non | Nom du POS à créer ; si aucun POS n'est fourni, l'API en génère un par défaut avec son dépôt principal |
 | point_of_sale_address | string | non | Adresse du point de vente (avec point_of_sale_name) |
 | point_of_sale_description | string | non | Description du point de vente (avec point_of_sale_name) |
 

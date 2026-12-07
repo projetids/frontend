@@ -72,7 +72,7 @@ Authorization: Bearer <access_token>
 - **`role=admin` (défaut)** - choix du point de vente en **une seule étape**, sans endpoint supplémentaire :
   - si des points de vente existent déjà → saisir **`point_of_sale_code`** (ce code détermine l'`id` du PO, requis) ;
   - sinon → saisir **`point_of_sale_name`** (+ `point_of_sale_address`/`point_of_sale_description` optionnels) : le PO est créé puis son `id` retourné est utilisé pour l'admin.
-  - Compte créé en **`pending`** (validation par superadmin).
+  - Un appel public crée un compte `pending` et notifie les superadmins par e-mail. Un superadmin authentifié crée un compte `active`; l'admin reçoit un e-mail d'activation.
 - **`role=superadmin`** - bootstrap, aucun PO requis, compte **actif**.
 
 Body `RegisterDto` (les 3 exemples ci-dessous passent tous sur `POST /auth/register`) :
@@ -127,7 +127,7 @@ Réponse `201` (cas superadmin) :
 }
 ```
 
-Cas admin : réponse `201` avec `data` = l'admin créé (`user_status: "pending"`).
+Cas admin : réponse 201 avec `user_status: active` pour une création par superadmin authentifié, sinon `pending`. Les superadmins sont notifiés des inscriptions publiques; l'admin reçoit un e-mail lors de son activation.
 
 Erreurs : `400 BAD_REQUEST` (validation, ou **mauvais champ PO** : `point_of_sale_code` vs `point_of_sale_name` - un seul des deux est accepté, choisi selon l'existence des PO), `404 NOT_FOUND` (`point_of_sale_code` inconnu), `409 CONFLICT` (email/nom déjà utilisé), `429 TOO_MANY_ATTEMPTS` (limite anti-abus par IP).
 
@@ -441,12 +441,12 @@ Rôles possibles côté API : `superadmin`, `admin`, `cashier`.
 > **Correctif sécurité 2026-11-27 - `@Roles` au niveau méthode.** Le décorateur `Roles` (`src/auth/roles.decorator.ts`) utilisait `Reflect.metadata`, qui pose la métadonnée sur le prototype pour une méthode, alors que `RolesGuard` la lit sur la fonction du handler (`Reflector`). **Aucun `@Roles(...)` déclaré sur une méthode n'était appliqué** : 83 routes étaient accessibles à tout utilisateur connecté (seuls les `@Roles` de classe, ex. `ventes`, fonctionnaient). Corrigé avec `SetMetadata`. Effet : les rôles documentés sont désormais réellement imposés ; 69 de ces routes renvoient maintenant `403` au caissier (articles hors `select`, familles, PO, dépôts, clients, fournisseurs hors `select`, stock, inventaires, transferts, stats, administration des comptes/permissions), et les routes `SUPERADMIN` seules refusent l'`ADMIN`. Un front qui appelait ces routes avec un rôle non prévu reçoit désormais `403`.
 
 Création de comptes (endpoints protégés sauf register/login) :
-- `POST /auth/register` → crée un `superadmin` actif (bootstrap) OU un `admin` en `pending` (rattaché à un PO via `point_of_sale_code` ou `point_of_sale_name`) ; activation admin par superadmin (`PUT /auth/admins/:id/validate`).
+- `POST /auth/register` → crée un `superadmin` actif (bootstrap) OU un `admin` `pending` sur inscription publique ou `active` si créé par un superadmin authentifié; notifications par e-mail aux superadmins et à l'admin lors de son activation.
 - `POST /auth/caisiers` (rôle `ADMIN`) → crée un `cashier` actif, mot de passe temporaire généré et envoyé par email, `password_changed_at = null` (changement obligatoire première connexion via `POST /auth/change-password`).
 
 Les endpoints protégés par rôle renvoient `403 Forbidden` avec `code: FORBIDDEN`. Prévoir côté front une UI par rôle.
 
-> Au premier démarrage du backend, un seul compte `SUPERADMIN` est créé si aucun superadmin n'existe. Configurez `BOOTSTRAP_SUPERADMIN_PASSWORD` avant le démarrage initial. Aucun point de vente, admin ou caissier n'est seedé automatiquement ; ces comptes et données sont créés depuis l'application.
+> Au premier démarrage du backend, un seul compte `SUPERADMIN` est créé si aucun superadmin n'existe. Configurez `BOOTSTRAP_SUPERADMIN_PASSWORD` avant le démarrage initial. À la création d'un admin, l'API l'associe aux POS sélectionnés (ou en crée un par défaut si aucun n'est fourni) et garantit un `Dépôt principal` sur chaque POS attribué.
 
 ## 6. Flux typiques
 

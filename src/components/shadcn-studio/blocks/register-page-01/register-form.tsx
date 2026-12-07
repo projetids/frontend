@@ -31,9 +31,6 @@ type RegisterFormValues = {
   user_password: string
   confirm: string
   point_of_sale_code: string
-  point_of_sale_name: string
-  point_of_sale_address: string
-  point_of_sale_description: string
 }
 
 const RegisterForm = () => {
@@ -43,7 +40,7 @@ const RegisterForm = () => {
   const [isConfirmVisible, setIsConfirmVisible] = useState(false)
   const [loading, setLoading] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [posMode, setPosMode] = useState<"code" | "name">("code")
+  const [posMode, setPosMode] = useState<"code" | "default">("default")
   // DTO API : user_name, user_mail, user_password, user_phone
   const form = useFormValidation<RegisterFormValues>({
     initialValues: {
@@ -53,9 +50,6 @@ const RegisterForm = () => {
       user_password: "",
       confirm: "",
       point_of_sale_code: "",
-      point_of_sale_name: "",
-      point_of_sale_address: "",
-      point_of_sale_description: "",
     },
     rules: {
       user_name: requiredRule("Le nom est requis."),
@@ -72,10 +66,6 @@ const RegisterForm = () => {
       point_of_sale_code: (value) => {
         if (posMode !== "code") return null
         return String(value).trim() ? null : "Le code du point de vente est requis."
-      },
-      point_of_sale_name: (value) => {
-        if (posMode !== "name") return null
-        return String(value).trim() ? null : "Le nom du point de vente est requis."
       },
     },
   })
@@ -105,13 +95,6 @@ const RegisterForm = () => {
       }
       if (posMode === "code") {
         payload.point_of_sale_code = values.point_of_sale_code.trim()
-      } else {
-        payload.point_of_sale_name = values.point_of_sale_name.trim()
-        if (values.point_of_sale_address.trim())
-          payload.point_of_sale_address = values.point_of_sale_address.trim()
-        if (values.point_of_sale_description.trim())
-          payload.point_of_sale_description =
-            values.point_of_sale_description.trim()
       }
       await register(payload)
       toast.success("Compte créé", {
@@ -130,7 +113,7 @@ const RegisterForm = () => {
           description = "Réessayez dans quelques minutes."
         else if (err.status === 400)
           description =
-            "Choisissez un point de vente existant ou créez-en un."
+            "Les informations du point de vente sont invalides."
         toast.error("Inscription refusée", { description })
       } else {
         toast.error("Inscription refusée", { description: "Erreur inattendue" })
@@ -206,14 +189,22 @@ const RegisterForm = () => {
             </Button>
             <Button
               type="button"
-              variant={posMode === "name" ? "default" : "outline"}
+              variant={posMode === "default" ? "default" : "outline"}
               size="sm"
-              onClick={() => setPosMode("name")}
+              onClick={() => {
+                setPosMode("default")
+                form.setFieldValue("point_of_sale_code", "")
+              }}
             >
-              Créer (nom)
+              Créer un POS par défaut
             </Button>
           </div>
         </Field>
+        {posMode === "default" ? (
+          <p className="text-sm text-muted-foreground">
+            Un point de vente nommé d&apos;après votre compte et son dépôt principal seront créés automatiquement.
+          </p>
+        ) : null}
         {posMode === "code" ? (
           <Field className="gap-2">
             <FieldLabel htmlFor="posCode" className="leading-5" required>
@@ -233,50 +224,7 @@ const RegisterForm = () => {
               </p>
             ) : null}
           </Field>
-        ) : (
-          <>
-            <Field className="gap-2">
-              <FieldLabel htmlFor="posName" className="leading-5" required>
-                Nom du point de vente
-              </FieldLabel>
-              <Input
-                id="posName"
-                placeholder="Boutique Analakely"
-                value={form.values.point_of_sale_name}
-                onChange={form.handleChange("point_of_sale_name")}
-                aria-invalid={Boolean(form.errors.point_of_sale_name)}
-                required
-              />
-              {form.errors.point_of_sale_name ? (
-                <p className="text-sm text-destructive">
-                  {form.errors.point_of_sale_name}
-                </p>
-              ) : null}
-            </Field>
-            <Field className="gap-2">
-              <FieldLabel htmlFor="posAddress" className="leading-5">
-                Adresse (optionnel)
-              </FieldLabel>
-              <Input
-                id="posAddress"
-                placeholder="Lot II A 12, Analakely"
-                value={form.values.point_of_sale_address}
-                onChange={form.handleChange("point_of_sale_address")}
-              />
-            </Field>
-            <Field className="gap-2">
-              <FieldLabel htmlFor="posDescription" className="leading-5">
-                Description (optionnel)
-              </FieldLabel>
-              <Input
-                id="posDescription"
-                placeholder="Point de vente centre-ville"
-                value={form.values.point_of_sale_description}
-                onChange={form.handleChange("point_of_sale_description")}
-              />
-            </Field>
-          </>
-        )}
+        ) : null}
         <Field className="w-full gap-2">
           <FieldLabel htmlFor="registerPassword" className="leading-5" required>
             Mot de passe

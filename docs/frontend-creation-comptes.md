@@ -7,11 +7,11 @@
 
 | Compte | Créé par | Endpoint | Mot de passe | État à la création | Première connexion |
 |---|---|---|---|---|---|
-| **Admin** | la personne elle-même (formulaire public d'inscription) | `POST /auth/register` | choisi dans le formulaire | **en attente** (`pending`) : il doit être validé par un superadmin | `must_change_password: true` |
+| **Admin** | la personne elle-même ou le superadmin | `POST /auth/register` | choisi dans le formulaire | **en attente** (`pending`) : il doit être validé par un superadmin | `must_change_password: true` |
 | **Caissier** | un admin connecté | `POST /auth/caisiers` | **généré par l'API** et envoyé par email | **actif** | `must_change_password: true` : changement obligatoire |
 | Superadmin | installation initiale | `POST /auth/register` avec `role: "superadmin"` | choisi | actif | hors périmètre de ce guide |
 
-Le superadmin ne crée pas d'admin directement. Il **valide** les demandes d'inscription (§3).
+Le superadmin peut créer un admin depuis la page de validation ou **valider** les demandes d'inscription publiques (§3). Dans les deux cas, l'API rattache l'admin aux POS choisis (ou en crée un par défaut) et garantit un dépôt principal par POS.
 
 ## 2. À savoir avant de coder
 
@@ -53,16 +53,15 @@ if (status >= 400) throw toUiError(body); // message : string ou string[]
 | Email | `user_mail` | oui | email valide, **unique** |
 | Mot de passe | `user_password` | oui | mot de passe fort (§2) |
 | Téléphone | `user_phone` | non | texte |
-| Point de vente | `point_of_sale_code` **ou** `point_of_sale_name` | **un seul des deux** | voir ci-dessous |
-| Adresse / description du PV | `point_of_sale_address`, `point_of_sale_description` | non | seulement avec `point_of_sale_name` |
+| Point de vente | `point_of_sale_codes` | non | sélectionner un ou plusieurs POS existants ; omettre pour le POS par défaut |
 
 Ne pas envoyer `role`, ou envoyer `"admin"`.
 
 **Le point de vente** se choisit en une étape, avec un sélecteur à deux options :
-- **« Rejoindre un point de vente existant »** : saisir le **code** du point de vente (ex. `POS-SEED-001`) que le gérant vous a communiqué → `point_of_sale_code`. Un code inconnu renvoie `404`.
-- **« Créer mon point de vente »** : saisir son nom, et éventuellement l'adresse et la description → `point_of_sale_name`. Le point de vente est créé en même temps que le compte.
+- **« Rejoindre un point de vente existant »** : saisir le **code** du point de vente (ex. `POS-SEED-001`) que le gérant vous a communiqué → `point_of_sale_codes` (ou `point_of_sale_code` pour compatibilité). Si le code unique est inconnu, l'API crée le POS par défaut ; pour plusieurs codes, ils doivent tous exister.
+- **« Créer un POS par défaut »** : aucun nom n'est demandé ; l'API crée `Point de vente de <user_name>`.
 
-Envoyer les deux champs, ou aucun, renvoie `400`. Aucune route publique ne liste les points de vente : le code se saisit à la main.
+Un **Dépôt principal** est créé pour chaque POS attribué s'il n'en possède pas déjà. Le compte, les POS et les dépôts par défaut sont créés dans la même transaction.
 
 **Exemple : rejoindre un point de vente existant**
 
@@ -79,16 +78,13 @@ Content-Type: application/json
 }
 ```
 
-**Exemple : créer son point de vente**
+**Exemple : créer le POS par défaut**
 
 ```json
 {
   "user_name": "Rakoto Admin",
   "user_mail": "rakoto.admin@exemple.mg",
-  "user_password": "MotDePasse123!",
-  "point_of_sale_name": "Boutique Analakely",
-  "point_of_sale_address": "Lot II A 12, Analakely",
-  "point_of_sale_description": "Point de vente centre-ville"
+  "user_password": "MotDePasse123!"
 }
 ```
 

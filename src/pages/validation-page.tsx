@@ -44,7 +44,6 @@ type CreateAdminFormValues = {
   phone: string
   password: string
   pointOfSales: string[]
-  pointOfSaleName: string
 }
 
 const EMPTY_ADMIN_FORM: CreateAdminFormValues = {
@@ -53,10 +52,7 @@ const EMPTY_ADMIN_FORM: CreateAdminFormValues = {
   phone: "",
   password: "",
   pointOfSales: [],
-  pointOfSaleName: "",
 }
-
-const NEW_POINT_OF_SALE = "__new_point_of_sale__"
 
 type CreateCaisierFormValues = {
   name: string
@@ -91,12 +87,6 @@ export function ValidationPage() {
       mail: [requiredRule("L'adresse e-mail est requise."), emailRule()],
       phone: phoneRule(),
       password: passwordRule(),
-      pointOfSales: (values) =>
-        values.length === 0 ? "Sélectionnez au moins un point de vente." : undefined,
-      pointOfSaleName: (value, values) =>
-        values.pointOfSales.includes(NEW_POINT_OF_SALE) && !value.trim()
-          ? "Le nom du point de vente est requis."
-          : undefined,
     },
   })
   const [creating, setCreating] = useState(false)
@@ -123,9 +113,6 @@ export function ValidationPage() {
       .then(({ options }) => {
         if (cancelled) return
         setPointOfSaleOptions(options)
-        if (options.length === 0) {
-          adminForm.setFieldValue("pointOfSales", [NEW_POINT_OF_SALE])
-        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -179,23 +166,20 @@ export function ValidationPage() {
     async (values) => {
       setCreating(true)
       try {
-        const selectedPointOfSales = values.pointOfSales.filter(
-          (pointOfSale) => pointOfSale !== NEW_POINT_OF_SALE,
-        )
-        const createsNewPointOfSale = values.pointOfSales.includes(NEW_POINT_OF_SALE)
+        const selectedPointOfSales = values.pointOfSales
         const phone = values.phone.trim()
         const { envelope } = await authService.createAdmin({
           user_name: values.name.trim(),
           user_mail: values.mail.trim().toLowerCase(),
           user_password: values.password,
           ...(phone ? { user_phone: phone } : {}),
-          ...(createsNewPointOfSale
-            ? { point_of_sale_name: values.pointOfSaleName.trim() }
-            : { point_of_sale_codes: selectedPointOfSales }),
+          ...(selectedPointOfSales.length
+            ? { point_of_sale_codes: selectedPointOfSales }
+            : {}),
         })
         toast.success(envelope.message)
         adminForm.reset()
-        if (createsNewPointOfSale) {
+        if (selectedPointOfSales.length === 0) {
           void listPointOfSaleOptions()
             .then(({ options }) => setPointOfSaleOptions(options))
             .catch(() => undefined)
@@ -341,9 +325,7 @@ export function ValidationPage() {
           <CardHeader>
             <CardTitle>Créer un compte admin</CardTitle>
             <CardDescription>
-              Le compte est créé en attente : validez-le ensuite pour
-              l&apos;activer. Il sera automatiquement rattaché au point de vente
-              sélectionné.
+              Compte activé immédiatement. Un e-mail de confirmation sera envoyé à l’admin. Il sera rattaché au point de vente sélectionné.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -411,9 +393,7 @@ export function ValidationPage() {
                           )}
                           disabled={creating}
                           onCheckedChange={(checked) => {
-                            const selected = adminForm.values.pointOfSales.filter(
-                              (value) => value !== NEW_POINT_OF_SALE,
-                            )
+                            const selected = adminForm.values.pointOfSales
                             adminForm.setFieldValue(
                               "pointOfSales",
                               checked
@@ -432,7 +412,7 @@ export function ValidationPage() {
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    Aucun point de vente disponible. Un nouveau sera créé pour cet admin.
+                    Aucun point de vente disponible. Un POS et son dépôt principal seront créés automatiquement.
                   </p>
                 )}
                 {adminForm.errors.pointOfSales ? (
@@ -441,21 +421,9 @@ export function ValidationPage() {
                   </p>
                 ) : null}
                 <p className="text-xs text-muted-foreground">
-                  L&apos;admin pourra gérer les caissiers de tous les points de vente sélectionnés.
+                  Sélectionnez les POS à attribuer, ou laissez vide pour créer un POS et son dépôt principal automatiquement.
                 </p>
               </div>
-              {adminForm.values.pointOfSales.includes(NEW_POINT_OF_SALE) ? (
-                <MField
-                  label="Nom du nouveau point de vente"
-                  id="adminPointOfSaleName"
-                  value={adminForm.values.pointOfSaleName}
-                  error={adminForm.errors.pointOfSaleName}
-                  onChange={adminForm.handleChange("pointOfSaleName")}
-                  autoComplete="off"
-                  disabled={creating}
-                  required
-                />
-              ) : null}
               <div>
                 <AtomButton
                   type="submit"

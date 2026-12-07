@@ -161,7 +161,7 @@ export async function deleteProfile() {
 
 // --- Gestion et validation des comptes (superadmin / admin) ---
 
-/** POST /auth/register (superadmin) - crée un admin `pending` et le rattache au point sélectionné. */
+/** POST /auth/register (superadmin) - crée un admin actif et le rattache aux POS sélectionnés. */
 export async function createAdmin(payload: CreateAdminPayload) {
   const envelope = await apiRequest<ApiUser>("/auth/register", {
     method: "POST",
