@@ -31,3 +31,7 @@ dist-ssr
 # Diagnostic reports from the TypeScript compiler
 *.tsbuildinfo
 coverage/
+
+# Playwright reports and runtime artifacts
+/playwright-report/
+/test-results/

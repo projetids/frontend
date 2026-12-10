@@ -129,7 +129,7 @@ const RegisterForm = () => {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Créer ce compte ?"
-        description={`Le compte ${form.values.user_mail.trim().toLowerCase()} sera créé avec le rôle caissier. Vérifiez les informations avant de continuer.`}
+        description={`Le compte ${form.values.user_mail.trim().toLowerCase()} sera créé avec le rôle administrateur. Vérifiez les informations avant de continuer.`}
         confirmLabel="Créer le compte"
         onConfirm={() => void handleConfirm()}
       />
