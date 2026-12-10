@@ -4,9 +4,10 @@ Base `/api/v1`, enveloppe IDS `{ success, statusCode, code, message, timestamp, 
 
 ## Flux réel (conforme plan)
 - **BC vente** (`BCV`, `VALIDEE`) : engagement, **0 impact stock**. Permission `A40`.
-- **BL** (livraison) : **SORTIE stock** dépôt source → mouvements append-only `SORTIE` (ref `VENTE_BL`) via `StockService.recordMovement` (**garde stock insuffisant `409` + verrou `pg_advisory_xact_lock`**, synchro). MAJ `qty_delivered`/statut BC. Livraison partielle : `commande_ligne_id` optionnel - absent, la ligne est rattachée à la ligne du BC portant le **même article** (`commande_ligne_id` inconnu → `404`, autre article → `400`) ; PU HT absent → PU HT de la ligne BC. Permissions `A40`,`A31`.
+- **BL** (livraison) : **SORTIE stock** dépôt source → mouvements append-only `SORTIE` (ref `VENTE_BL`) via `StockService.recordMovement` (garde/verrou `409` si insuffisant, sauf A42 activé sur le compte). A42 ne s’applique qu’aux sorties de vente; le bypass SUPERADMIN ne l’active pas. MAJ `qty_delivered`/statut BC. Livraison partielle : `commande_ligne_id` optionnel - absent, la ligne est rattachée à la ligne du BC portant le **même article** (`commande_ligne_id` inconnu → `404`, autre article → `400`) ; PU HT absent → PU HT de la ligne BC. Permissions `A40`,`A31`.
 - **Statuts BC vente** (migration `1762100000000-VentesStatutLivraisonPartielle`) : `BROUILLON|VALIDEE|PARTIELLEMENT_LIVREE|LIVREE|FACTUREE|CLOTUREE|ANNULEE`. `PARTIELLEMENT_LIVREE` = au moins une ligne avec qté livrée < qté commandée ; `LIVREE` = tout livré ; `FACTUREE` = tout livré et tous les BL facturés. ⚠️ Correctif 2026-11-28 : une livraison partielle mettait la commande en `FACTUREE` ; les commandes concernées ont été converties en `PARTIELLEMENT_LIVREE`.
-- **Vente au comptant** (validée) : encaissement + **SORTIE stock** à validation (**BL implicite**) → mouvements `SORTIE` (ref `VENTE_COMPTANT`). Montants HT/TTC/encaissé, `mode_paiement` (`ESPECES|MOBILE_MONEY|CARTE|VIREMENT|CHEQUE|AUTRE`). Permissions `A40`,`A31`. **Ouverte au rôle `CASHIER`** (2026-11-27) : caisse du jour ouverte obligatoire, vente rattachée à la session (voir ci-dessous et `docs/caisses/integration.md`).
+- **Vente au comptant** (validée) : encaissement + **SORTIE stock** à validation (**BL implicite**) → mouvements `SORTIE` (ref `VENTE_COMPTANT`). Par défaut, le serveur refuse toute sortie qui rend le stock négatif (`409`); A42 activé sur le compte est la seule dérogation. Montants HT/TTC/encaissé, `mode_paiement` (`ESPECES|MOBILE_MONEY|CARTE|VIREMENT|CHEQUE|AUTRE`). Permissions `A40`,`A31`. **Ouverte au rôle `CASHIER`** (2026-11-27) : caisse du jour ouverte obligatoire, vente rattachée à la session (voir ci-dessous et `docs/caisses/integration.md`).
+- **Suivi ADMIN** : consultation des ventes au comptant et des documents de vente du point de vente. L’ADMIN ne crée aucune vente, commande, livraison, facture ou proforma et ne peut pas annuler une vente. Après connexion, il arrive sur le registre des ventes au comptant, y compris celles sans facture.
 - **Reporting** : `CA par article/famille` = agrégat qty/HT des lignes **BL `VALIDE` + ventes comptant `VALIDEE`** (période/famille, scopé POS). Permission `A40`.
 
 ## Entités / migration `1761400000000-CreateVentes`
@@ -15,15 +16,15 @@ Base `/api/v1`, enveloppe IDS `{ success, statusCode, code, message, timestamp, 
 ## Endpoints
 | Méthode | Path | Perm. | Impact stock |
 |---|---|---|---:|
-| POST | `/ventes/commandes` | `A40` | non |
-| GET | `/ventes/commandes` / `/:id` | `A40` | non |
-| POST | `/ventes/livraisons` | `A40`,`A31` | **SORTIE** (garde 409) |
-| GET | `/ventes/livraisons` / `/:id` | `A40` | non |
-| POST | `/ventes/comptant` (rôles `CASHIER|ADMIN|SUPERADMIN`) | `A40`,`A31` | **SORTIE** (garde 409) |
-| GET | `/ventes/comptant` / `/:id` (rôles `CASHIER|ADMIN|SUPERADMIN`, filtre `caisse_session_id`) | `A40` | non |
+| POST | `/ventes/commandes` (SUPERADMIN uniquement) | `A40` | non |
+| GET | `/ventes/commandes` / `/:id` (ADMIN/SUPERADMIN) | `A40` | non |
+| POST | `/ventes/livraisons` (SUPERADMIN uniquement) | `A40`,`A31` | **SORTIE** (garde 409) |
+| GET | `/ventes/livraisons` / `/:id` (ADMIN/SUPERADMIN) | `A40` | non |
+| POST | `/ventes/comptant` (rôles `CASHIER|SUPERADMIN`) | CASHIER : `A40`,`A31`,`A11`; ADMIN : `403` | **SORTIE** (`409` si insuffisant, sauf A42 activé sur le compte) |
+| GET | `/ventes/comptant` / `/:id` (rôles `CASHIER|ADMIN|SUPERADMIN`, filtre `caisse_session_id`) | CASHIER : `A40`; ADMIN : accès lecture | non |
 | GET | `/ventes/comptant/:id/ticket` (rôles `CASHIER|ADMIN|SUPERADMIN`) - ticket de caisse PDF 80 mm | `A40`,`A01` | non |
 
-Les autres routes (BC, BL, rapports) restent `ADMIN|SUPERADMIN`.
+Les routes de consultation restent accessibles à `ADMIN|SUPERADMIN` selon leur scope POS. Les créations de documents de vente sont réservées au `SUPERADMIN` (hors vente comptoir et proforma, permises au `CASHIER` et au `SUPERADMIN`).
 
 ## Vente au comptant - montants TTC (2026-11-28)
 
@@ -68,7 +69,7 @@ Migration `1762500000000-TicketCaisse`. Rôles `CASHIER` (ses ventes uniquement,
 
 ## Annulation d'une vente au comptant - `POST /ventes/comptant/:id/annulation`
 
-Rôles `ADMIN` (son PO) / `SUPERADMIN`, permissions `A40` + `A31`. Body `{ "motif": "…" }` (3 à 1000 caractères).
+Rôle `SUPERADMIN` uniquement (ADMIN en suivi lecture seule), permissions `A40` + `A31`. Body `{ "motif": "…" }` (3 à 1000 caractères).
 
 - **Transaction** : retour en stock par ligne (mouvement `ENTREE`, ref `VENTE_COMPTANT`, motif « Annulation vente comptant … ») + statut `ANNULEE`, `annulee_at`, `annulee_par`, `motif_annulation`.
 - `409` : vente déjà annulée ; vente **facturée** ; vente rattachée à une **caisse fermée** (les totaux de caisse sont figés à la fermeture - annuler avant de fermer la caisse).
@@ -77,7 +78,7 @@ Rôles `ADMIN` (son PO) / `SUPERADMIN`, permissions `A40` + `A31`. Body `{ "moti
 
 ## Factures de vente - `/ventes/factures` (2026-11-28)
 
-Migration `1762300000000-CreateFacturesVente`. Tag Swagger `Ventes - Factures`. Rôles `CASHIER|ADMIN|SUPERADMIN` + permission `A40`.
+Migration `1762300000000-CreateFacturesVente`. Tag Swagger `Ventes - Factures`. Consultation : `CASHIER|ADMIN|SUPERADMIN` + permission `A40`. Création : `CASHIER|SUPERADMIN` ; ADMIN reçoit `403`.
 
 | Méthode | Path | Effet |
 |---|---|---|
@@ -90,7 +91,7 @@ Migration `1762300000000-CreateFacturesVente`. Tag Swagger `Ventes - Factures`. 
 
 - **Numéro** `FAV-<année>-<00001>` : séquentiel **par point de vente et par année** (année de `invoice_date`), sans trou, attribué sous verrou transactionnel (`pg_advisory_xact_lock`). Unicité `(point_of_sale_id, facture_code)`.
 - **Depuis une vente au comptant** : vente `VALIDEE` du PO (caissier : uniquement ses propres ventes), non déjà facturée (`409`) ; une seule facture par vente. Lignes = lignes de la vente (PU HT/TTC, TVA, montants), `mode_paiement` repris. Une vente facturée ne peut plus être annulée (`409`).
-- **Depuis des BL** (ADMIN/SUPERADMIN ; caissier → `403`) : BL `VALIDE`, non facturés (`409` en listant les codes), même PO, **même client renseigné** (`400` sinon). Lignes = lignes des BL (PU HT du BL, **TVA actuelle de l'article**, TTC calculé). Les BL reçoivent `facture_id` ; une BC `LIVREE` dont tous les BL sont facturés passe en `FACTUREE`.
+- **Depuis des BL** (SUPERADMIN ; ADMIN et caissier → `403`) : BL `VALIDE`, non facturés (`409` en listant les codes), même PO, **même client renseigné** (`400` sinon). Lignes = lignes des BL (PU HT du BL, **TVA actuelle de l'article**, TTC calculé). Les BL reçoivent `facture_id` ; une BC `LIVREE` dont tous les BL sont facturés passe en `FACTUREE`.
 - Les lignes **figent** code article, désignation, prix et TVA : modifier l'article ensuite ne change pas la facture.
 - Totaux facture : `montant_ht`, `montant_tva`, `montant_ttc` = sommes des lignes.
 - Statut `VALIDEE` (l'annulation de facture / avoir n'est pas encore disponible).
@@ -172,7 +173,7 @@ Paramètres : `date_from` / `date_to` (défaut : mois en cours → aujourd'hui),
 - `ADMIN` limité à son `point_of_sale_id` (dépôt/client/article/commande validés dans le POS ; `404` hors scope, `403` sans PO). `SUPERADMIN` global (cible `point_of_sale_id`). `@RequirePermission` via `PermissionGuard` (SUPERADMIN bypass `userPermissionsConfig.superadminBypass`) - **activé** sur ce module sensible (vente/caisse/stock sortie). Audit `warn` (acteur, ids, montants/mode) sans corps/secrets.
 
 ## Transaction / atomicité
-- `createCommande`, `createLivraison` (BL + mouvements SORTIE + MAJ BC), `createVenteComptant` (vente + mouvements SORTIE) : **`DataSource.transaction`** → rollback auto sur erreur (validation/FK/**stock insuffisant 409**). Mouvements via `StockService.recordMovement(..., manager)` (même tx, verrou article×dépôt). Effets externes (logs) hors tx DB.
+- `createCommande`, `createLivraison` (BL + mouvements SORTIE + MAJ BC), `createVenteComptant` (vente + mouvements SORTIE) : **`DataSource.transaction`** → rollback auto sur erreur (validation/FK/**stock insuffisant 409 sans A42**). Mouvements via `StockService.recordMovement(..., manager)` (même tx, verrou article×dépôt); A42 est lu explicitement sur le compte et ne s’applique qu’aux références de vente. Effets externes (logs) hors tx DB.
 
 ## Fichiers
 - `src/ventes/*` (entities BC/BL/VC + lignes, `dto/ventes.dto.ts`, `ventes.service.ts`, `ventes.controller.ts`, `ventes.module.ts` → `StockModule` + `UserPermissionsModule` + `CaissesModule`), factures `facture-vente.entity.ts`, `factures-vente.service.ts`, `factures-vente.controller.ts`, `facture-vente.pdf.ts`. Câblé `src/app.module.ts`. Migrations `1761400000000-CreateVentes`, `1762000000000-CreateCaisseSessions` (`caisse_session_id`), `1762100000000-VentesStatutLivraisonPartielle`, `1762200000000-VentesComptantTtcAnnulation`, `1762300000000-CreateFacturesVente`.

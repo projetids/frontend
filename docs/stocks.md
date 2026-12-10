@@ -6,7 +6,7 @@ Base URL : `/api/v1` (préfixe global). Réponses enveloppe IDS (`ok/fail/pagina
 - **Source de vérité** : table `mouvements_stock` **append-only** (journal). On n’édite/supprime jamais un mouvement.
 - **État de stock** (théorique) = agrégat `SUM(qty signée)` par `article_id × depot_id` (calculé depuis `mouvements_stock`).
 - Les colonnes dénormalisées sur `articles` (`article_theoretical_stock`, `article_available_qty`) sont **synchronisées** après chaque mouvement (commodité) ; `article_reserved_qty` est réservée aux flux vente futurs.
-- **Garde stock insuffisant** (défaut) : un mouvement à effet sortant (`SORTIE`, `AJUSTEMENT_NEG`, `TRANSFERT_SORTIE`) est refusé (`409`) si le stock disponible (article×dépôt) deviendrait négatif. Contrôle effectué **dans la transaction**.
+- **Garde stock insuffisant** : tout mouvement sortant est refusé (`409`) s’il rend le stock article×dépôt négatif. Seules les sorties de vente (`VENTE_BL`, `VENTE_COMPTANT`) peuvent dépasser le disponible si A42 est activé sur le compte; bons de sortie, ajustements négatifs et transferts restent bloqués. Contrôle effectué **dans la transaction**.
 
 ## Entité `mouvements_stock`
 

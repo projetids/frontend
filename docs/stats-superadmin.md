@@ -216,7 +216,7 @@ Une alerte n'apparaît que si `nb > 0`.
 | `CAISSE_OUBLIEE` | critique | caisse encore ouverte depuis un jour précédent |
 | `ECHECS_CONNEXION` | critique | compte avec au moins 3 échecs (mauvais mot de passe ou blocage) en 24 h |
 | `ECART_CAISSE` | attention | caisses fermées avec un écart sur la période |
-| `STOCK_NEGATIF` | attention | article et dépôt à stock < 0 (ventes autorisées par `A42`) |
+| `STOCK_NEGATIF` | attention | article et dépôt à stock < 0 (peut résulter d'une vente autorisée par A42; vérifier et corriger le solde) |
 | `DEMANDES_ADMIN` | attention | demandes d'admin en attente de validation |
 | `VENTES_ANNULEES` | info | ventes au comptant annulées sur la période |
 | `MOTS_DE_PASSE_TEMPORAIRES` | info | comptes actifs dont le mot de passe n'a jamais été changé |

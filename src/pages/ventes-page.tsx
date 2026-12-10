@@ -28,6 +28,7 @@ import {
   MVenteDocumentDetails,
 } from "@/components/molecules"
 import {
+  OAdminSalesTable,
   OCommandesVenteTable,
   OFacturesVenteTable,
   OLivraisonsVenteTable,
@@ -128,11 +129,7 @@ const LIVRAISON_FORM_ID = "vente-livraison-form"
 const COMPTANT_FORM_ID = "vente-comptant-form"
 
 type VentesTab =
-  | "commandes"
-  | "livraisons"
-  | "comptant"
-  | "factures"
-  | "rapports"
+  "commandes" | "livraisons" | "comptant" | "factures" | "rapports"
 
 type VentesReportView = "all" | "article" | "famille"
 
@@ -758,8 +755,8 @@ function VenteComptantForm({
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Nouvelle vente au comptant</h4>
           <p className="text-xs text-muted-foreground">
-            Encaissement + sortie stock à validation (BL implicite). Les montants
-            HT/TTC et la TVA sont calculés par l'API depuis le PU TTC.
+            Encaissement + sortie stock à validation (BL implicite). Les
+            montants HT/TTC et la TVA sont calculés par l'API depuis le PU TTC.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -777,9 +774,14 @@ function VenteComptantForm({
               }
               disabled={disabled}
             />
-            <label htmlFor={`${formId}-offert`} className="grid cursor-pointer gap-0.5 text-sm">
+            <label
+              htmlFor={`${formId}-offert`}
+              className="grid cursor-pointer gap-0.5 text-sm"
+            >
               <span className="font-medium">Offert</span>
-              <span className="text-xs text-muted-foreground">Montant nul, stock déduit.</span>
+              <span className="text-xs text-muted-foreground">
+                Montant nul, stock déduit.
+              </span>
             </label>
           </div>
           <MSelectField
@@ -811,7 +813,9 @@ function VenteComptantForm({
             onValueChange={(value) =>
               onChange({
                 mode_paiement: value as ApiModePaiement,
-                ...(value === "MOBILE_MONEY" ? {} : { mobile_money_provider: "" }),
+                ...(value === "MOBILE_MONEY"
+                  ? {}
+                  : { mobile_money_provider: "" }),
                 ...(value === "COMPTE" ? { montant_encaisse: "" } : {}),
               })
             }
@@ -826,7 +830,9 @@ function VenteComptantForm({
               label="Opérateur Mobile Money"
               value={values.mobile_money_provider}
               onValueChange={(value) =>
-                onChange({ mobile_money_provider: value as ApiMobileMoneyProvider })
+                onChange({
+                  mobile_money_provider: value as ApiMobileMoneyProvider,
+                })
               }
               options={MOBILE_MONEY_PROVIDER_OPTIONS}
               error={errors.mobile_money_provider}
@@ -883,7 +889,9 @@ function VenteComptantForm({
             autoComplete="off"
             disabled={disabled || values.offert}
           />
-          {showMontantEncaisse && !values.offert && values.mode_paiement !== "COMPTE" ? (
+          {showMontantEncaisse &&
+          !values.offert &&
+          values.mode_paiement !== "COMPTE" ? (
             <MField
               label="Montant encaissé (Ariary)"
               type="number"
@@ -946,12 +954,12 @@ export default function VentesPage() {
   const pointOfSaleId = user?.point_of_sale_id ?? undefined
 
   // Actions POS activables/désactivables via les flags de l'utilisateur connecté.
-  const canCreateSales = hasPermission("A11")
-  const canAnnulerVente = hasPermission("A06")
+  const canCreateSales = !isAdmin && hasPermission("A11")
+  const canAnnulerVente = !isAdmin && hasPermission("A06")
   const canPrintTicket =
     hasPermission("A01") && (isAdmin || hasPermission("A40"))
   // L'accès ADMIN au module remplace le flag historique A40.
-  const canInvoice = isAdmin || hasPermission("A40")
+  const canInvoice = !isAdmin && hasPermission("A40")
   const canDownloadInvoice = isAdmin || hasPermission("A40")
   const canInputAmount = hasPermission("A10")
   const paymentModeOptions = useMemo(
@@ -978,6 +986,10 @@ export default function VentesPage() {
   const [appliedPosFilter, setAppliedPosFilter] = useState("")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
+  const [adminSalesDateFrom, setAdminSalesDateFrom] = useState("")
+  const [adminSalesDateTo, setAdminSalesDateTo] = useState("")
+  const [appliedAdminSalesDateFrom, setAppliedAdminSalesDateFrom] = useState("")
+  const [appliedAdminSalesDateTo, setAppliedAdminSalesDateTo] = useState("")
   const [familyFilter, setFamilyFilter] = useState("all")
 
   // --- Commandes ---
@@ -1326,6 +1338,10 @@ export default function VentesPage() {
         point_of_sale_id: isSuperadmin
           ? appliedPosFilter || undefined
           : pointOfSaleId,
+        date_from: isAdmin
+          ? startOfDayIso(appliedAdminSalesDateFrom)
+          : undefined,
+        date_to: isAdmin ? endOfDayIso(appliedAdminSalesDateTo) : undefined,
       })
       setVentesComptant(response.ventes)
       setVentesComptantTotal(response.meta.total)
@@ -1343,8 +1359,11 @@ export default function VentesPage() {
     }
   }, [
     appliedPosFilter,
+    appliedAdminSalesDateFrom,
+    appliedAdminSalesDateTo,
     clientFilter,
     invalidPosFilter,
+    isAdmin,
     isSuperadmin,
     pointOfSaleId,
     posFilterError,
@@ -1799,7 +1818,8 @@ export default function VentesPage() {
       venteComptantForm.values.mode_paiement === "COMPTE" &&
       !venteComptantForm.values.client_id
     ) {
-      errors.client_id = "Un client enregistré est requis pour une vente en compte."
+      errors.client_id =
+        "Un client enregistré est requis pour une vente en compte."
     }
     if (hasFormErrors(errors)) {
       venteComptantForm.setErrors(errors)
@@ -1817,7 +1837,8 @@ export default function VentesPage() {
         mode_paiement: venteComptantForm.values.offert
           ? undefined
           : paymentModeOptions.some(
-                (option) => option.value === venteComptantForm.values.mode_paiement
+                (option) =>
+                  option.value === venteComptantForm.values.mode_paiement
               )
             ? venteComptantForm.values.mode_paiement
             : "ESPECES",
@@ -1826,8 +1847,12 @@ export default function VentesPage() {
           : venteComptantForm.values.mobile_money_provider || undefined,
         // Le TTC est calculé par l'API ; seul l'encaissement est transmis.
         montant_encaisse:
-          !venteComptantForm.values.offert && canInputAmount && venteComptantForm.values.montant_encaisse.trim()
-            ? Number(normalizeDecimal(venteComptantForm.values.montant_encaisse))
+          !venteComptantForm.values.offert &&
+          canInputAmount &&
+          venteComptantForm.values.montant_encaisse.trim()
+            ? Number(
+                normalizeDecimal(venteComptantForm.values.montant_encaisse)
+              )
             : undefined,
         notes: venteComptantForm.values.notes || undefined,
         lines: [
@@ -1837,8 +1862,10 @@ export default function VentesPage() {
             unit_price_ttc: venteComptantForm.values.offert
               ? 0
               : venteComptantForm.values.unit_price_ttc.trim()
-              ? Number(normalizeDecimal(venteComptantForm.values.unit_price_ttc))
-              : undefined,
+                ? Number(
+                    normalizeDecimal(venteComptantForm.values.unit_price_ttc)
+                  )
+                : undefined,
           },
         ],
       }
@@ -1926,6 +1953,10 @@ export default function VentesPage() {
     setAppliedPosFilter("")
     setDateFrom("")
     setDateTo("")
+    setAdminSalesDateFrom("")
+    setAdminSalesDateTo("")
+    setAppliedAdminSalesDateFrom("")
+    setAppliedAdminSalesDateTo("")
     setFamilyFilter("all")
     setFactureSearchInput("")
     setAppliedFactureSearch("")
@@ -1945,17 +1976,17 @@ export default function VentesPage() {
           ? `${ventesComptantTotal} vente${ventesComptantTotal > 1 ? "s" : ""}`
           : activeTab === "factures"
             ? `${facturesTotal} facture${facturesTotal > 1 ? "s" : ""}`
-          : `${
-              reportView === "famille"
-                ? reportParFamille.length
-                : reportParArticle.length
-            } ligne${
-              (reportView === "famille"
-                ? reportParFamille.length
-                : reportParArticle.length) > 1
-                ? "s"
-                : ""
-            }`
+            : `${
+                reportView === "famille"
+                  ? reportParFamille.length
+                  : reportParArticle.length
+              } ligne${
+                (reportView === "famille"
+                  ? reportParFamille.length
+                  : reportParArticle.length) > 1
+                  ? "s"
+                  : ""
+              }`
 
   const currentLoading =
     activeTab === "commandes"
@@ -2379,8 +2410,12 @@ export default function VentesPage() {
                     value: viewingVente.offert
                       ? "Offert"
                       : viewingVente.mobile_money_provider
-                        ? mobileMoneyProviderLabel(viewingVente.mobile_money_provider)
-                        : modePaiementLabel(viewingVente.mode_paiement ?? undefined),
+                        ? mobileMoneyProviderLabel(
+                            viewingVente.mobile_money_provider
+                          )
+                        : modePaiementLabel(
+                            viewingVente.mode_paiement ?? undefined
+                          ),
                   },
                   {
                     label: "Montant TTC",
@@ -2556,8 +2591,7 @@ export default function VentesPage() {
                 onValueChange={setFactureVenteId}
                 options={ventesComptant
                   .filter(
-                    (vente) =>
-                      vente.status === "VALIDEE" && !vente.facture_id
+                    (vente) => vente.status === "VALIDEE" && !vente.facture_id
                   )
                   .map((vente) => ({
                     value: vente.vente_id,
@@ -2726,7 +2760,9 @@ export default function VentesPage() {
                 <AtomButton
                   variant="outline"
                   iconLeft={FileTextIcon}
-                  onClick={() => void handleDownloadFacture(viewingFacture, "a4")}
+                  onClick={() =>
+                    void handleDownloadFacture(viewingFacture, "a4")
+                  }
                 >
                   PDF A4
                 </AtomButton>
@@ -2741,7 +2777,9 @@ export default function VentesPage() {
                 </AtomButton>
               </>
             ) : null}
-            <AtomButton onClick={() => setViewingFacture(null)}>Fermer</AtomButton>
+            <AtomButton onClick={() => setViewingFacture(null)}>
+              Fermer
+            </AtomButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -2754,257 +2792,343 @@ export default function VentesPage() {
           ) : null}
         </div>
         <h1 className="text-3xl font-semibold tracking-tight">
-          Ventes / Caisse
+          {isAdmin && activeTab === "comptant"
+            ? "Suivi des ventes"
+            : "Ventes / Caisse"}
         </h1>
         <p className="text-muted-foreground">
-          Passez les commandes clients, livrez les marchandises et encaissez les
-          ventes au comptant. Les livraisons et les ventes validées sortent le
-          stock du dépôt source ; les rapports agrègent uniquement les documents
-          validés.
+          {isAdmin
+            ? "Consultez les ventes au comptant du point de vente, qu’elles soient facturées ou non."
+            : "Passez les commandes clients, livrez les marchandises et encaissez les ventes au comptant. Les livraisons et les ventes validées sortent le stock du dépôt source ; les rapports agrègent uniquement les documents validés."}
         </p>
       </header>
 
       <Card>
-        <CardHeader>
-          <CardTitle>
-            {activeTab === "commandes"
-              ? "Commandes"
-              : activeTab === "livraisons"
-                ? "Livraisons"
-                : activeTab === "comptant"
-                  ? "Ventes comptant"
-                  : activeTab === "factures"
-                    ? "Factures"
-                    : reportView === "article"
-                      ? "CA par article"
-                      : reportView === "famille"
-                        ? "CA par famille"
-                        : "Rapports"}
-          </CardTitle>
-          <CardDescription>
-            {activeTab === "rapports"
-              ? reportView === "article"
-                ? "Chiffre d'affaires HT et quantités vendues par article."
-                : reportView === "famille"
-                  ? "Chiffre d'affaires HT et quantités vendues par famille d'articles."
-                  : "Analyse des ventes validées par article, famille, période et caissier."
-              : "Commandes (BCV), livraisons (BL) et ventes au comptant (VC). Les rapports agrègent les documents validés."}
-          </CardDescription>
-          <CardAction>
-            {activeTab === "commandes" && canCreateSales ? (
-              <AtomButton
-                iconLeft={PlusIcon}
-                onClick={() => setCreateCommandeOpen(true)}
-                disabled={commandeSaving}
-              >
-                Nouvelle commande
-              </AtomButton>
-            ) : activeTab === "livraisons" && canCreateSales ? (
-              <AtomButton
-                iconLeft={PlusIcon}
-                onClick={() => setCreateLivraisonOpen(true)}
-                disabled={livraisonSaving}
-              >
-                Nouvelle livraison
-              </AtomButton>
-            ) : activeTab === "comptant" && canCreateSales ? (
-              <AtomButton
-                iconLeft={PlusIcon}
-                onClick={() => setCreateVenteComptantOpen(true)}
-                disabled={venteComptantSaving}
-              >
-                Nouvelle vente comptant
-              </AtomButton>
-            ) : activeTab === "factures" && canInvoice ? (
-              <AtomButton
-                iconLeft={PlusIcon}
-                onClick={openFactureCreate}
-                disabled={factureSaving}
-              >
-                Nouvelle facture
-              </AtomButton>
-            ) : null}
-          </CardAction>
-        </CardHeader>
+        {!(isAdmin && activeTab === "comptant") ? (
+          <CardHeader>
+            <CardTitle>
+              {activeTab === "commandes"
+                ? "Commandes"
+                : activeTab === "livraisons"
+                  ? "Livraisons"
+                  : activeTab === "comptant"
+                    ? "Ventes comptant"
+                    : activeTab === "factures"
+                      ? "Factures"
+                      : reportView === "article"
+                        ? "CA par article"
+                        : reportView === "famille"
+                          ? "CA par famille"
+                          : "Rapports"}
+            </CardTitle>
+            <CardDescription>
+              {activeTab === "rapports"
+                ? reportView === "article"
+                  ? "Chiffre d'affaires HT et quantités vendues par article."
+                  : reportView === "famille"
+                    ? "Chiffre d'affaires HT et quantités vendues par famille d'articles."
+                    : "Analyse des ventes validées par article, famille, période et caissier."
+                : "Commandes (BCV), livraisons (BL) et ventes au comptant (VC). Les rapports agrègent les documents validés."}
+            </CardDescription>
+            <CardAction>
+              {activeTab === "commandes" && canCreateSales ? (
+                <AtomButton
+                  iconLeft={PlusIcon}
+                  onClick={() => setCreateCommandeOpen(true)}
+                  disabled={commandeSaving}
+                >
+                  Nouvelle commande
+                </AtomButton>
+              ) : activeTab === "livraisons" && canCreateSales ? (
+                <AtomButton
+                  iconLeft={PlusIcon}
+                  onClick={() => setCreateLivraisonOpen(true)}
+                  disabled={livraisonSaving}
+                >
+                  Nouvelle livraison
+                </AtomButton>
+              ) : activeTab === "comptant" && canCreateSales ? (
+                <AtomButton
+                  iconLeft={PlusIcon}
+                  onClick={() => setCreateVenteComptantOpen(true)}
+                  disabled={venteComptantSaving}
+                >
+                  Nouvelle vente comptant
+                </AtomButton>
+              ) : activeTab === "factures" && canInvoice ? (
+                <AtomButton
+                  iconLeft={PlusIcon}
+                  onClick={openFactureCreate}
+                  disabled={factureSaving}
+                >
+                  Nouvelle facture
+                </AtomButton>
+              ) : null}
+            </CardAction>
+          </CardHeader>
+        ) : null}
         <CardContent className="flex flex-col gap-4">
-          <div className="flex justify-end">
-            <div className="flex items-center gap-2">
-              <AtomBadge variant="secondary">{countLabel}</AtomBadge>
+          {isAdmin && activeTab === "comptant" ? (
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="grid gap-1.5">
+                <AtomLabel>Du</AtomLabel>
+                <MDatePicker
+                  value={adminSalesDateFrom}
+                  onChange={setAdminSalesDateFrom}
+                  placeholder="Date de début"
+                  className="w-40"
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <AtomLabel>Au</AtomLabel>
+                <MDatePicker
+                  value={adminSalesDateTo}
+                  onChange={setAdminSalesDateTo}
+                  placeholder="Date de fin"
+                  className="w-40"
+                />
+              </div>
               <AtomButton
                 size="sm"
-                variant="ghost"
-                iconLeft={RefreshCwIcon}
-                onClick={refreshCurrent}
-                disabled={currentLoading}
-              >
-                Actualiser
-              </AtomButton>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-end gap-3">
-            {activeTab !== "rapports" ? (
-              <Select
-                value={clientFilter}
-                onValueChange={(value) => {
-                  setClientFilter(value)
-                  setCommandesPage(1)
-                  setLivraisonsPage(1)
+                onClick={() => {
+                  if (
+                    adminSalesDateFrom &&
+                    adminSalesDateTo &&
+                    adminSalesDateFrom > adminSalesDateTo
+                  ) {
+                    toast.error(
+                      "La date de début doit précéder la date de fin."
+                    )
+                    return
+                  }
+                  setAppliedAdminSalesDateFrom(adminSalesDateFrom)
+                  setAppliedAdminSalesDateTo(adminSalesDateTo)
                   setVentesComptantPage(1)
                 }}
+                disabled={ventesComptantLoading}
               >
-                <SelectTrigger
-                  size="sm"
-                  className="w-60"
-                  aria-label="Filtrer par client"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent searchPlaceholder="Rechercher un client…">
-                  <SelectItem value="all">Tous les clients</SelectItem>
-                  {clients.map((client) => (
-                    <SelectItem key={client.client_id} value={client.client_id}>
-                      {client.client_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : null}
-            {activeTab === "factures" ? (
-              <>
-                <AtomInput
-                  value={factureSearchInput}
-                  onChange={(event) => setFactureSearchInput(event.target.value)}
-                  placeholder="Numéro de facture…"
-                  aria-label="Rechercher une facture"
-                  className="w-52"
-                />
-                <MDatePicker
-                  value={dateFrom}
-                  onChange={setDateFrom}
-                  className="w-40"
-                />
-                <MDatePicker
-                  value={dateTo}
-                  onChange={setDateTo}
-                  className="w-40"
-                />
-                <Select
-                  value={factureSourceFilter}
-                  onValueChange={(value) => {
-                    setFactureSourceFilter(value)
-                    setFacturesPage(1)
-                  }}
-                >
-                  <SelectTrigger size="sm" className="w-44" aria-label="Source de facture">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Toutes les sources</SelectItem>
-                    <SelectItem value="COMPTANT">Vente comptant</SelectItem>
-                    <SelectItem value="LIVRAISON">Livraison</SelectItem>
-                  </SelectContent>
-                </Select>
-              </>
-            ) : null}
-            {activeTab === "rapports" ? (
-              <>
-                <MDatePicker
-                  value={dateFrom}
-                  onChange={setDateFrom}
-                  className="w-40"
-                />
-                <MDatePicker
-                  value={dateTo}
-                  onChange={setDateTo}
-                  className="w-40"
-                />
-                {reportView !== "famille" ? (
-                  <Select value={familyFilter} onValueChange={setFamilyFilter}>
+                Appliquer
+              </AtomButton>
+              <AtomButton
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setAdminSalesDateFrom("")
+                  setAdminSalesDateTo("")
+                  setAppliedAdminSalesDateFrom("")
+                  setAppliedAdminSalesDateTo("")
+                  setVentesComptantPage(1)
+                }}
+                disabled={ventesComptantLoading}
+              >
+                Réinitialiser
+              </AtomButton>
+            </div>
+          ) : (
+            <>
+              <div className="flex justify-end">
+                <div className="flex items-center gap-2">
+                  <AtomBadge variant="secondary">{countLabel}</AtomBadge>
+                  <AtomButton
+                    size="sm"
+                    variant="ghost"
+                    iconLeft={RefreshCwIcon}
+                    onClick={refreshCurrent}
+                    disabled={currentLoading}
+                  >
+                    Actualiser
+                  </AtomButton>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-end gap-3">
+                {activeTab !== "rapports" ? (
+                  <Select
+                    value={clientFilter}
+                    onValueChange={(value) => {
+                      setClientFilter(value)
+                      setCommandesPage(1)
+                      setLivraisonsPage(1)
+                      setVentesComptantPage(1)
+                    }}
+                  >
                     <SelectTrigger
                       size="sm"
-                      className="w-56"
-                      aria-label="Filtrer par famille"
+                      className="w-60"
+                      aria-label="Filtrer par client"
                     >
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent searchPlaceholder="Rechercher une famille…">
-                      <SelectItem value="all">Toutes les familles</SelectItem>
-                      {families.map((family) => (
+                    <SelectContent searchPlaceholder="Rechercher un client…">
+                      <SelectItem value="all">Tous les clients</SelectItem>
+                      {clients.map((client) => (
                         <SelectItem
-                          key={family.article_families_id}
-                          value={String(family.article_families_id)}
+                          key={client.client_id}
+                          value={client.client_id}
                         >
-                          {family.article_families_name}
+                          {client.client_name}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 ) : null}
-                {reportView === "all" ? (
+                {activeTab === "factures" ? (
                   <>
-                    <Select
-                      value={reportGranularite}
-                      onValueChange={(value) =>
-                        setReportGranularite(value as VenteReportGranularite)
+                    <AtomInput
+                      value={factureSearchInput}
+                      onChange={(event) =>
+                        setFactureSearchInput(event.target.value)
                       }
+                      placeholder="Numéro de facture…"
+                      aria-label="Rechercher une facture"
+                      className="w-52"
+                    />
+                    <MDatePicker
+                      value={dateFrom}
+                      onChange={setDateFrom}
+                      className="w-40"
+                    />
+                    <MDatePicker
+                      value={dateTo}
+                      onChange={setDateTo}
+                      className="w-40"
+                    />
+                    <Select
+                      value={factureSourceFilter}
+                      onValueChange={(value) => {
+                        setFactureSourceFilter(value)
+                        setFacturesPage(1)
+                      }}
                     >
-                      <SelectTrigger size="sm" className="w-32" aria-label="Granularité">
+                      <SelectTrigger
+                        size="sm"
+                        className="w-44"
+                        aria-label="Source de facture"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(VENTE_REPORT_GRANULARITE_LABELS).map(
-                          ([value, label]) => (
-                            <SelectItem key={value} value={value}>
-                              {label}
-                            </SelectItem>
-                          )
-                        )}
-                      </SelectContent>
-                    </Select>
-                    <Select
-                      value={reportSource}
-                      onValueChange={(value) =>
-                        setReportSource(value as VenteReportSource)
-                      }
-                    >
-                      <SelectTrigger size="sm" className="w-44" aria-label="Source des rapports">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(VENTE_REPORT_SOURCE_LABELS).map(
-                          ([value, label]) => (
-                            <SelectItem key={value} value={value}>
-                              {label}
-                            </SelectItem>
-                          )
-                        )}
+                        <SelectItem value="all">Toutes les sources</SelectItem>
+                        <SelectItem value="COMPTANT">Vente comptant</SelectItem>
+                        <SelectItem value="LIVRAISON">Livraison</SelectItem>
                       </SelectContent>
                     </Select>
                   </>
                 ) : null}
-              </>
-            ) : null}
+                {activeTab === "rapports" ? (
+                  <>
+                    <MDatePicker
+                      value={dateFrom}
+                      onChange={setDateFrom}
+                      className="w-40"
+                    />
+                    <MDatePicker
+                      value={dateTo}
+                      onChange={setDateTo}
+                      className="w-40"
+                    />
+                    {reportView !== "famille" ? (
+                      <Select
+                        value={familyFilter}
+                        onValueChange={setFamilyFilter}
+                      >
+                        <SelectTrigger
+                          size="sm"
+                          className="w-56"
+                          aria-label="Filtrer par famille"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent searchPlaceholder="Rechercher une famille…">
+                          <SelectItem value="all">
+                            Toutes les familles
+                          </SelectItem>
+                          {families.map((family) => (
+                            <SelectItem
+                              key={family.article_families_id}
+                              value={String(family.article_families_id)}
+                            >
+                              {family.article_families_name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : null}
+                    {reportView === "all" ? (
+                      <>
+                        <Select
+                          value={reportGranularite}
+                          onValueChange={(value) =>
+                            setReportGranularite(
+                              value as VenteReportGranularite
+                            )
+                          }
+                        >
+                          <SelectTrigger
+                            size="sm"
+                            className="w-32"
+                            aria-label="Granularité"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(
+                              VENTE_REPORT_GRANULARITE_LABELS
+                            ).map(([value, label]) => (
+                              <SelectItem key={value} value={value}>
+                                {label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Select
+                          value={reportSource}
+                          onValueChange={(value) =>
+                            setReportSource(value as VenteReportSource)
+                          }
+                        >
+                          <SelectTrigger
+                            size="sm"
+                            className="w-44"
+                            aria-label="Source des rapports"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(VENTE_REPORT_SOURCE_LABELS).map(
+                              ([value, label]) => (
+                                <SelectItem key={value} value={value}>
+                                  {label}
+                                </SelectItem>
+                              )
+                            )}
+                          </SelectContent>
+                        </Select>
+                      </>
+                    ) : null}
+                  </>
+                ) : null}
 
-            {isSuperadmin ? (
-              <AtomInput
-                value={posFilter}
-                onChange={(event) => setPosFilter(event.target.value)}
-                placeholder="Filtrer par POS (UUID)"
-                aria-label="Filtrer par point de vente"
-                className="w-72"
-              />
-            ) : null}
+                {isSuperadmin ? (
+                  <AtomInput
+                    value={posFilter}
+                    onChange={(event) => setPosFilter(event.target.value)}
+                    placeholder="Filtrer par POS (UUID)"
+                    aria-label="Filtrer par point de vente"
+                    className="w-72"
+                  />
+                ) : null}
 
-            <AtomButton
-              size="sm"
-              variant="ghost"
-              iconLeft={RotateCcwIcon}
-              onClick={resetFilters}
-            >
-              Réinitialiser
-            </AtomButton>
-          </div>
+                <AtomButton
+                  size="sm"
+                  variant="ghost"
+                  iconLeft={RotateCcwIcon}
+                  onClick={resetFilters}
+                >
+                  Réinitialiser
+                </AtomButton>
+              </div>
+            </>
+          )}
 
           {activeTab === "commandes" ? (
             <>
@@ -3047,31 +3171,51 @@ export default function VentesPage() {
               />
             </>
           ) : activeTab === "comptant" ? (
-            <>
-              <OVentesComptantTable
-                ventes={ventesComptant}
+            isAdmin ? (
+              <OAdminSalesTable
+                sales={ventesComptant}
                 clients={clients}
-                depots={depots}
-                loading={ventesComptantLoading}
-                error={ventesComptantError}
-                showPointOfSale={isSuperadmin}
-                onView={(vente) => void openVenteDetails(vente)}
-                onPrintTicket={
-                  canPrintTicket
-                    ? (vente) => void handlePrintTicketVente(vente)
-                    : undefined
+                pointOfSaleNames={
+                  pointOfSaleId && user?.point_of_sale?.name
+                    ? { [pointOfSaleId]: user.point_of_sale.name }
+                    : {}
                 }
-                onAnnuler={canAnnulerVente ? openAnnulationDialog : undefined}
-                onRetry={() => void loadVentesComptant()}
-              />
-              <MPagination
                 page={ventesComptantPage}
                 limit={PAGE_SIZE}
                 total={ventesComptantTotal}
-                disabled={ventesComptantLoading}
+                loading={ventesComptantLoading}
+                error={ventesComptantError}
+                onView={(vente) => void openVenteDetails(vente)}
+                onRetry={() => void loadVentesComptant()}
                 onPageChange={setVentesComptantPage}
               />
-            </>
+            ) : (
+              <>
+                <OVentesComptantTable
+                  ventes={ventesComptant}
+                  clients={clients}
+                  depots={depots}
+                  loading={ventesComptantLoading}
+                  error={ventesComptantError}
+                  showPointOfSale={isSuperadmin}
+                  onView={(vente) => void openVenteDetails(vente)}
+                  onPrintTicket={
+                    canPrintTicket
+                      ? (vente) => void handlePrintTicketVente(vente)
+                      : undefined
+                  }
+                  onAnnuler={canAnnulerVente ? openAnnulationDialog : undefined}
+                  onRetry={() => void loadVentesComptant()}
+                />
+                <MPagination
+                  page={ventesComptantPage}
+                  limit={PAGE_SIZE}
+                  total={ventesComptantTotal}
+                  disabled={ventesComptantLoading}
+                  onPageChange={setVentesComptantPage}
+                />
+              </>
+            )
           ) : activeTab === "factures" ? (
             <>
               <OFacturesVenteTable

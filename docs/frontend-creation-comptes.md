@@ -214,9 +214,9 @@ Le caissier reçoit automatiquement les permissions activées par défaut dans l
 | `A13`, `A14`, `A17` | Paiement Mobile money, chèque, carte |
 | `A31`, `A40` | Vente et caisse |
 
-Les autres (devises `A15`, compte `A16`, annulation `A06`, stock négatif `A42`…) sont à cocher par l'admin dans l'écran des permissions :
+Les autres (devises `A15`, compte `A16`, annulation `A06`…) sont à cocher par l'admin dans l'écran des permissions. `A42` est désactivé par défaut; l’activer autorise les ventes au-delà du stock disponible pour ce compte :
 - `GET /users/:id/permissions` pour lire ;
-- `PUT /users/:id/permissions` avec `{ "flags": { "A16": true } }` pour modifier. Seuls les codes envoyés changent.
+- `PUT /users/:id/permissions` avec `{ "flags": { "A16": true, "A42": true } }` pour modifier. Seuls les codes envoyés changent.
 
 L'API refuse elle-même toute action dont le droit manque : `403` avec `code: "PERMISSION_REQUIRED"` et `missing: ["A16"]`. Le détail est dans [`../user-permissions/integration.md`](../user-permissions/integration.md) §6.
 

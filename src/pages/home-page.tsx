@@ -171,7 +171,7 @@ export function HomePage() {
       disabled: sessionLoading || !hasOpenSession || Boolean(sessionError),
     },
     {
-      label: "Quitter",
+      label: hasOpenSession ? "Quitter sans clôturer" : "Quitter",
       icon: LogOutIcon,
       onClick: () => void quit(),
       disabled: false,
@@ -185,6 +185,12 @@ export function HomePage() {
           {user.user_name} · {roleLabel(user.role)}
         </AtomBadge>
         <h1 className="mt-4 text-3xl font-semibold">Caisse</h1>
+        <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">
+          Au début du service, ouvrez la caisse avec le fond compté. Les ventes
+          exigent une caisse ouverte. À la fin, comptez toutes les espèces,
+          fond compris, puis clôturez pour calculer l&apos;écart. Se déconnecter
+          seul ne clôture pas la caisse.
+        </p>
         {sessionError ? (
           <p role="alert" className="mt-2 text-sm text-destructive">
             {sessionError}
@@ -238,6 +244,8 @@ export function HomePage() {
                 {currentSession.is_previous_day
                   ? " Elle doit être clôturée avant toute nouvelle vente."
                   : " Choisissez si vous souhaitez la reprendre ou terminer votre connexion."}
+                {" "}Une déconnexion seule laisse la caisse ouverte. Pour la
+                clôturer, saisissez le total des espèces comptées, fond compris.
               </AlertDialogDescription>
             </AlertDialogHeader>
 
@@ -262,7 +270,8 @@ export function HomePage() {
                   Le montant théorique actuel est{" "}
                   {currentSession.montant_theorique_especes ??
                     currentSession.fond_ouverture}{" "}
-                  Ariary.
+                  Ariary. Comptez tout l&apos;argent du tiroir, fond compris;
+                  l&apos;écart est calculé à la clôture.
                 </p>
               </div>
               <div className="grid gap-1.5">
@@ -325,7 +334,7 @@ export function HomePage() {
                 <LogOutIcon />
                 {loggingOut
                   ? "Déconnexion…"
-                  : "Fermer (déconnexion uniquement)"}
+                  : "Se déconnecter sans clôturer"}
               </Button>
             </AlertDialogFooter>
           </AlertDialogContent>

@@ -88,7 +88,7 @@ export async function getReception(reception_id: string) {
   return { envelope, reception: envelope.data }
 }
 
-/** POST /achats/factures - crée une facture `FAA` (0 impact stock). */
+/** POST /achats/factures - crée une facture et entre le stock sans BR liée. */
 export async function createFacture(payload: CreateFactureAchatPayload) {
   const envelope = await apiRequest<ApiFactureAchat>("/achats/factures", {
     method: "POST",

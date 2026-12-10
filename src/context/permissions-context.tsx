@@ -15,7 +15,8 @@ import * as permissionService from "@/services/permission.service"
 // Flags POS de l'utilisateur connecté. Source principale : GET /users/:id/permissions
 // (api2). Les caissiers n'ont pas accès à cette route côté backend : on replie
 // alors sur GET /auth/profile/permissions, qui renvoie les mêmes flags effectifs.
-// SUPERADMIN conserve le bypass backend (`superadminBypass`) côté UI.
+// SUPERADMIN conserve le bypass backend (`superadminBypass`) côté UI, sauf A42 :
+// cette dérogation de stock doit être activée explicitement sur son compte.
 
 type PermissionsContextValue = {
   flags: Record<string, boolean>
@@ -100,10 +101,10 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
 
   const hasPermission = useCallback(
     (code: string) => {
-      // SUPERADMIN bypass toutes les permissions SAUF A42 (stock négatif) :
-      // l'élargissement reste conditionné à son propre flag.
-      if (code === "A42") return flags[code] === true
-      return role === "superadmin" || flags[code] === true
+      // A42 est une option explicite du compte, même pour SUPERADMIN.
+      return code === "A42"
+        ? flags[code] === true
+        : role === "superadmin" || flags[code] === true
     },
     [flags, role]
   )

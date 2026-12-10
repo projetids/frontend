@@ -67,7 +67,7 @@ export type ApiUser = {
   must_change_password?: boolean
   /** Flags POS effectifs (renvoyés par GET /auth/profile). */
   permissions?: Record<string, boolean>
-  /** true si le rôle bypass les permissions (superadmin), sauf A42. */
+  /** true si le rôle bypass les permissions (superadmin). */
   permissions_bypass?: boolean
 }
 
@@ -569,6 +569,7 @@ export const MOUVEMENT_REF_TYPES = [
   "INVENTAIRE",
   "TRANSFERT",
   "ACHAT_BR",
+  "ACHAT_FA",
   "VENTE_BL",
   "VENTE_COMPTANT",
   "MANUEL",
@@ -757,7 +758,7 @@ export type ApiBonReception = {
   lignes?: ApiBonReceptionLigne[]
 }
 
-/** Ligne d'une facture d'achat (document financier, sans impact stock). */
+/** Ligne d'une facture d'achat. Une facture sans réception alimente le stock. */
 export type ApiFactureAchatLigne = {
   ligne_id: string
   facture_id: string
@@ -768,13 +769,14 @@ export type ApiFactureAchatLigne = {
   unit_price_ht: string
 }
 
-/** Facture d'achat (FAA) - rapprochement optionnel BC/BR. */
+/** Facture d'achat (FAA) - entrée stock directe ou déjà faite via BR lié. */
 export type ApiFactureAchat = {
   facture_id: string
   facture_code: string
   supplier_invoice_ref?: string | null
   commande_id?: string | null
   reception_id?: string | null
+  depot_id?: string | null
   supplier_id: string
   point_of_sale_id: string
   status: ApiFactureAchatStatus
@@ -949,6 +951,8 @@ export type CreateFactureAchatPayload = {
   supplier_id: string
   commande_id?: string
   reception_id?: string
+  /** Requis si aucune réception n'est liée. */
+  depot_id?: string
   supplier_invoice_ref?: string
   /** Date ISO courte (`YYYY-MM-DD`). */
   invoice_date?: string

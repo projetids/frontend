@@ -103,14 +103,14 @@ Ces 18 codes sont réellement consommés par le frontend pour conditionner l'aff
 | A31 | NC | **oui** | **oui** | Annulation réservée aux admins disposant de A40 + A31 - `caisse-page.tsx`, `ventes-page.tsx` |
 | A33 | Importation des données | non | non | Import/séparation Articles.xls - `navigation.ts`, `router/index.tsx`, tables (`canImport`) |
 | A40 | NC | **oui** | **oui** | Ventes/caisse : impression autorisée par l'API, facture - `caisse-page.tsx`, `ventes-page.tsx` (`canInvoice`, `canDownloadInvoice`) |
-| A42 | Vente avec stock négatif | non | non | Autorisation vente avec stock négatif - `caisse-page.tsx` (`allowNegativeStock`) |
+| A42 | Vente avec stock négatif | non | non | Autorise les ventes au-delà du disponible sur le compte activé; pas de bypass SUPERADMIN ni de dérogation pour les sorties manuelles/transferts |
 
 ### Détail de l'enforcement frontend
 
 - **Navigation latérale** (`src/lib/navigation.ts`) : masque les entrées selon `roles` et `permissions` (au moins une permission requise).
 - **Garde de routes** (`src/router/protected-route.tsx`) : redirige vers `/profile` si l'utilisateur n'a aucune des permissions requises pour la route (`hasAnyPermission`).
 - **Niveau page** : `hasPermission(code)` / `hasAllPermissions([...])` pour activer/désactiver boutons (supprimer, importer, annuler, modes de paiement, saisie monnaie, impression, etc.).
-- **Caisse** : `missingPermissions = ["A40", "A31"]` - la caisse requiert A40 + A31 pour certaines actions ; `canPrintTicket = hasAllPermissions(["A40", "A01"])`.
+- **Caisse** : `missingPermissions = ["A40", "A31"]` - la caisse requiert A40 + A31 pour certaines actions ; `canPrintTicket = hasAllPermissions(["A40", "A01"])`. Le flag A42 est lu explicitement, y compris pour SUPERADMIN.
 
 ---
 

@@ -29,6 +29,7 @@ export const MOUVEMENT_REF_LABELS: Record<ApiMouvementRefType, string> = {
   INVENTAIRE: "Inventaire",
   TRANSFERT: "Transfert",
   ACHAT_BR: "Achat (BR)",
+  ACHAT_FA: "Facture d'achat",
   VENTE_BL: "Vente (BL)",
   VENTE_COMPTANT: "Vente comptant",
   MANUEL: "Manuel",

@@ -349,6 +349,7 @@ export function AchatsPage() {
         isSuperadmin && UUID_REGEX.test(appliedPosFilter)
           ? appliedPosFilter
           : "",
+      depot_id: depots.length === 1 ? depots[0].depot_id : "",
     }
   }
 
@@ -786,6 +787,14 @@ export function AchatsPage() {
 
   function validateFacture(): MFactureAchatFormErrors {
     const errors: MFactureAchatFormErrors = { ...factureForm.validate() }
+    if (
+      !factureForm.values.reception_id &&
+      !UUID_REGEX.test(factureForm.values.depot_id)
+    ) {
+      errors.depot_id = "Le dépôt de réception est requis."
+    } else {
+      delete errors.depot_id
+    }
     if (factureForm.values.lines.length === 0) {
       errors.lines = "Ajoutez au moins une ligne à la facture."
     }
@@ -902,6 +911,7 @@ export function AchatsPage() {
       supplier_id: values.supplier_id,
       ...(values.commande_id ? { commande_id: values.commande_id } : {}),
       ...(values.reception_id ? { reception_id: values.reception_id } : {}),
+      ...(!values.reception_id ? { depot_id: values.depot_id } : {}),
       ...(values.supplier_invoice_ref.trim()
         ? { supplier_invoice_ref: values.supplier_invoice_ref.trim() }
         : {}),
@@ -983,6 +993,7 @@ export function AchatsPage() {
     if (!reception_id) {
       factureForm.setValues({
         reception_id: "",
+        depot_id: depots.length === 1 ? depots[0].depot_id : "",
         lines: [createAchatLine()],
       })
       return
@@ -993,6 +1004,7 @@ export function AchatsPage() {
       factureForm.setValues({
         reception_id,
         commande_id: reception.commande_id ?? "",
+        depot_id: reception.depot_id,
         supplier_id: reception.supplier_id,
         lines: buildFactureLinesFromReception(reception),
       })
@@ -1215,8 +1227,9 @@ export function AchatsPage() {
             <div className="grid gap-1">
               <DialogTitle>Nouvelle facture d&apos;achat</DialogTitle>
               <DialogDescription>
-                Document financier sans impact stock, rapprochable d&apos;une
-                commande et/ou d&apos;une réception.
+                Sans réception liée, les quantités sont ajoutées au dépôt choisi.
+                Si une réception est liée, son entrée de stock n&apos;est pas
+                répétée.
               </DialogDescription>
             </div>
           </DialogHeader>
@@ -1230,6 +1243,7 @@ export function AchatsPage() {
               articles={articles}
               commandes={commandeOptions}
               receptions={receptionOptions}
+              depots={depots}
               isSuperadmin={isSuperadmin}
               optionsLoading={optionsLoading}
               optionsError={optionsError}
@@ -1513,6 +1527,12 @@ export function AchatsPage() {
                   {
                     label: "Réf. fournisseur",
                     value: viewingFacture.supplier_invoice_ref?.trim() || "-",
+                  },
+                  {
+                    label: "Dépôt de stock",
+                    value: viewingFacture.depot_id
+                      ? depotAchatLabel(depots, viewingFacture.depot_id)
+                      : "-",
                   },
                   {
                     label: "Rapprochement",

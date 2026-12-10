@@ -104,7 +104,7 @@ L'API applique les **mêmes codes que le frontend** (document « Catalogue des p
   - Une méthode qui pose ses codes remplace ceux de la classe.
 - **Contenu de la requête** (mode de paiement, monnaie) : `UserPermissionsService.assertAll(actor, codes)`, appelé dans le service.
 - **Codes nommés** : `src/user-permissions/permission-codes.ts` (`P.SAISIE_VENTES` = `A11`, etc.). Le code n'écrit jamais `'A11'` en dur.
-- **SUPERADMIN** : il passe toutes les permissions, **sauf `A42`**. `A42` élargit un comportement : un superadmin n'a de stock négatif que si son propre flag `A42` est coché.
+- **SUPERADMIN** : il passe les permissions de rôle habituelles. L’option A42 reste lue depuis son flag de compte et n’est pas activée par le bypass SUPERADMIN.
 
 ### Correspondance action → permission
 
@@ -115,7 +115,7 @@ L'API applique les **mêmes codes que le frontend** (document « Catalogue des p
 | Créer un BL / une vente au comptant | `POST /ventes/livraisons`, `POST /ventes/comptant` | `A40` + `A31` + `A11` |
 | Mode de paiement | service vente comptant | `MOBILE_MONEY` → `A13`, `CHEQUE` → `A14`, `DEVISES` → `A15`, `COMPTE` → `A16`, `CARTE` → `A17` ; `ESPECES`, `VIREMENT`, `AUTRE` libres |
 | Saisir la monnaie du client (encaissé ≠ TTC) | service vente comptant | `A10` (sans `A10` : ne pas envoyer `montant_encaisse`, ou l'envoyer égal au TTC) |
-| Vendre au-delà du stock | garde de stock (BL et vente comptant) | `A42` (sinon `409 Stock insuffisant`) |
+| Vendre au-delà du stock | garde de stock (BL et vente comptant) | `409 Stock insuffisant`, sauf si A42 est activé sur le compte ; A42 ne s’applique pas aux bons de sortie, ajustements ou transferts |
 | Ticket de caisse | `GET /ventes/comptant/:id/ticket` | `A40` + `A01` |
 | Annuler une vente / une proforma | `POST /ventes/comptant/:id/annulation`, `POST /ventes/proformas/:id/annulation` | `A40` + `A31` + `A06` (vente) ; `A40` + `A06` (proforma) |
 | Situation du stock, mouvements | `GET /stock/etat`, `GET /stock/mouvements` | `A05` **ou** `A25` |
@@ -148,7 +148,7 @@ Avec `@RequireAnyPermission`, le message devient `Permission requise : A05 ou A2
 
 - **Activés par défaut** (`default_enabled = true`), donc aussi pour tout nouveau compte : `A01`, `A10`, `A11`, `A13`, `A14`, `A17`, `A31`, `A40`.
 - **Accordés à tous les admins et caissiers existants** par la migration : `A10`, `A11`, `A13`, `A14`, `A17`. La vente continue donc de fonctionner au déploiement.
-- **Restent tels que l'admin les règle** : `A05`, `A06`, `A08`, `A09`, `A15`, `A16`, `A24`, `A25`, `A33`, `A42`. C'est déjà le comportement de l'interface ; l'API le reproduit désormais.
+- **Restent tels que l'admin les règle** : `A05`, `A06`, `A08`, `A09`, `A15`, `A16`, `A24`, `A25`, `A33`, `A42`. A42 est désactivé par défaut; son activation autorise uniquement les ventes au-delà du stock disponible.
 - **`down`** : rétablit seulement le défaut du catalogue.
 
 > ⚠️ **Au déploiement**, un admin sans `A05` / `A25` / `A24` / `A09` reçoit `403` sur le stock, les achats ou les clients, y compris hors interface. Il faut lui accorder ces codes (`PUT /users/:id/permissions`) avant de déployer.

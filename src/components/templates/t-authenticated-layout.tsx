@@ -38,7 +38,12 @@ export function TAuthenticatedLayout() {
     return item.children ? { ...item, children } : item
   }
 
-  const groups = appNavigation
+  const navigationForRole =
+    user?.role === "admin"
+      ? appNavigation.filter((group) => group.label !== "Pilotage")
+      : appNavigation
+
+  const groups = navigationForRole
     .map((group) => ({
       ...group,
       items: group.items.map(filterItem).filter((item) => item !== null),
@@ -81,7 +86,11 @@ export function TAuthenticatedLayout() {
         open={confirmLogout}
         onOpenChange={setConfirmLogout}
         title="Se déconnecter ?"
-        description="Votre session sera fermée sur cet appareil. Voulez-vous continuer ?"
+        description={
+          user?.role === "cashier"
+            ? "Votre session utilisateur sera fermée. Une caisse encore ouverte ne sera pas clôturée et devra être reprise ou clôturée ensuite."
+            : "Votre session sera fermée sur cet appareil. Voulez-vous continuer ?"
+        }
         confirmLabel="Se déconnecter"
         destructive
         onConfirm={() => void handleLogout()}

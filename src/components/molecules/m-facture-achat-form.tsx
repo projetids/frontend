@@ -12,17 +12,18 @@ import type {
   ApiArticleOption,
   ApiBonReception,
   ApiCommandeAchat,
+  ApiDepotOption,
   ApiSupplier,
 } from "@/types/api"
 
-// Formulaire de création d'une facture d'achat (FAA). Document financier sans
-// impact stock : il peut être rapproché d'un bon de commande et/ou d'un bon de
-// réception. Le code `FAA-…` est généré par le backend.
+// Une facture sans réception liée alimente le dépôt choisi. Si elle est
+// rapprochée d'une réception, celle-ci a déjà créé l'entrée de stock.
 
 export type MFactureAchatFormValues = {
   supplier_id: string
   commande_id: string
   reception_id: string
+  depot_id: string
   supplier_invoice_ref: string
   invoice_date: string
   point_of_sale_id: string
@@ -41,6 +42,7 @@ export function createEmptyFactureAchatForm(): MFactureAchatFormValues {
     supplier_id: "",
     commande_id: "",
     reception_id: "",
+    depot_id: "",
     supplier_invoice_ref: "",
     invoice_date: "",
     point_of_sale_id: "",
@@ -56,6 +58,7 @@ export type MFactureAchatFormProps = {
   articles: ApiArticleOption[]
   commandes: ApiCommandeAchat[]
   receptions: ApiBonReception[]
+  depots: ApiDepotOption[]
   /** Affiche le champ point de vente (SUPERADMIN). */
   isSuperadmin?: boolean
   optionsLoading?: boolean
@@ -79,6 +82,7 @@ export function MFactureAchatForm({
   articles,
   commandes,
   receptions,
+  depots,
   isSuperadmin = false,
   optionsLoading = false,
   optionsError,
@@ -111,6 +115,15 @@ export function MFactureAchatForm({
       label: reception.reception_code,
     })),
   ]
+  const depotOptions = depots
+    .filter((depot) => depot.is_active)
+    .map((depot) => ({
+      value: depot.depot_id,
+      label: `${depot.depot_name} · ${depot.depot_code}`,
+    }))
+  const selectedReception = receptions.find(
+    (reception) => reception.reception_id === values.reception_id
+  )
 
   return (
     <form
@@ -132,7 +145,8 @@ export function MFactureAchatForm({
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Facture fournisseur</h4>
           <p className="text-xs text-muted-foreground">
-            Document financier : aucun mouvement de stock n&apos;est généré.
+            Sans réception liée, la validation ajoute les quantités au dépôt
+            choisi. Une réception liée a déjà alimenté le stock.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -213,6 +227,28 @@ export function MFactureAchatForm({
             disabled={disabled}
             searchPlaceholder="Rechercher une réception…"
           />
+          {values.reception_id ? (
+            <div className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+              {selectedReception
+                ? `Réception ${selectedReception.reception_code} : le stock a déjà été ajouté au dépôt associé.`
+                : "La réception liée a déjà ajouté les quantités au stock."}
+            </div>
+          ) : (
+            <MSelectField
+              label="Dépôt de réception"
+              value={values.depot_id}
+              onValueChange={(value) => onChange({ depot_id: value })}
+              options={depotOptions}
+              placeholder={
+                optionsLoading ? "Chargement…" : "Sélectionner un dépôt…"
+              }
+              description="La validation de la facture ajoutera les quantités à ce dépôt."
+              error={errors.depot_id}
+              disabled={disabled}
+              required
+              searchPlaceholder="Rechercher un dépôt…"
+            />
+          )}
         </div>
         <div className="grid gap-1.5">
           <AtomLabel htmlFor="factureAchatNotes">Notes</AtomLabel>

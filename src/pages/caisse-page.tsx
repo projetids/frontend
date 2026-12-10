@@ -110,7 +110,7 @@ export function CaissePage() {
   const posId = user?.point_of_sale_id ?? ""
 
   // Session courante (CASHIER uniquement). Les flags POS viennent du
-  // PermissionsProvider (api2) : A40/A31 pour vendre, A42 pour stock négatif…
+  // PermissionsProvider (api2) : A40/A31/A11 pour vendre.
   const [session, setSession] = useState<ApiCaisseSession | null>(null)
   const [sessionLoading, setSessionLoading] = useState(isCashier)
   const [sessionError, setSessionError] = useState<string | null>(null)
@@ -422,25 +422,23 @@ export function CaissePage() {
         const existing = prev.find(
           (l) => l.article.article_id === article.article_id
         )
-        const available = article.article_available_qty
-          ? Number(normalizeDecimal(article.article_available_qty))
-          : null
+        const available = Number(
+          normalizeDecimal(String(article.article_available_qty ?? ""))
+        )
+        if (
+          !allowNegativeStock &&
+          (!Number.isFinite(available) || available <= 0)
+        ) {
+          return prev
+        }
         if (existing) {
-          if (
-            !allowNegativeStock &&
-            available !== null &&
-            existing.qty >= available
-          ) {
-            return prev
-          }
+          if (!allowNegativeStock && existing.qty >= available) return prev
           return prev.map((l) =>
             l.article.article_id === article.article_id
               ? { ...l, qty: l.qty + 1 }
               : l
           )
         }
-        if (!allowNegativeStock && available !== null && available <= 0)
-          return prev
         return [...prev, { article, qty: 1 }]
       })
     },
@@ -476,6 +474,21 @@ export function CaissePage() {
         0
       ),
     [cart]
+  )
+  const cartHasInsufficientStock = useMemo(
+    () =>
+      !allowNegativeStock &&
+      cart.some((line) => {
+        const available = Number(
+          normalizeDecimal(String(line.article.article_available_qty ?? ""))
+        )
+        return (
+          !Number.isFinite(available) ||
+          available <= 0 ||
+          line.qty > available
+        )
+      }),
+    [allowNegativeStock, cart]
   )
 
   async function handleOpenRegister() {
@@ -529,7 +542,7 @@ export function CaissePage() {
       setNotesFermeture("")
       setConfirmCloseOpen(false)
       navigate("/", { replace: true })
-      toast.success(`Caisse ${closed.session_code} fermée`, {
+      toast.success(`Caisse ${closed.session_code} clôturée`, {
         description:
           closed.ecart !== undefined && closed.ecart !== null
             ? `Écart : ${money(closed.ecart)}`
@@ -550,6 +563,13 @@ export function CaissePage() {
   async function handleCheckout() {
     if (cart.length === 0) {
       toast.error("Panier vide")
+      return
+    }
+    if (cartHasInsufficientStock) {
+      toast.error("Stock insuffisant", {
+        description:
+          "Réduisez les quantités au stock disponible avant de valider.",
+      })
       return
     }
     if (!selectedDepot) {
@@ -705,7 +725,8 @@ export function CaissePage() {
           <CardContent className="grid gap-4">
             <p className="text-sm text-muted-foreground">
               Aucune caisse ouverte pour aujourd&apos;hui. Saisissez le fond de
-              caisse pour commencer les ventes.
+              caisse compté au début du service pour commencer les ventes. Une
+              vente est bloquée tant que la caisse n&apos;est pas ouverte.
             </p>
             <div className="grid gap-1.5">
               <label htmlFor="caisseFond" className="text-sm font-medium">
@@ -794,7 +815,9 @@ export function CaissePage() {
               />
               <p className="text-xs text-muted-foreground">
                 Le fond d&apos;ouverture est déjà enregistré. Saisissez
-                seulement le total réellement compté dans le tiroir.
+                seulement le total réellement compté dans le tiroir, fond
+                compris. La clôture calcule l&apos;écart et doit précéder toute
+                vente du nouveau jour.
               </p>
             </div>
             <div className="grid gap-1.5">
@@ -817,7 +840,7 @@ export function CaissePage() {
               disabled={parseAmount(montantCompte) === null}
               onClick={() => setConfirmCloseOpen(true)}
             >
-              Fermer la caisse du {session.business_date}
+              Clôturer la caisse du {session.business_date}
             </AtomButton>
           </CardContent>
         </Card>
@@ -825,9 +848,9 @@ export function CaissePage() {
         <MConfirmDialog
           open={confirmCloseOpen}
           onOpenChange={setConfirmCloseOpen}
-          title="Fermer la caisse précédente ?"
+          title="Clôturer la caisse précédente ?"
           description="La session sera clôturée avec le montant compté saisi."
-          confirmLabel="Fermer la caisse"
+          confirmLabel="Clôturer la caisse"
           destructive
           confirmDisabled={parseAmount(montantCompte) === null}
           onConfirm={() => void handleCloseRegister()}
@@ -877,7 +900,7 @@ export function CaissePage() {
               variant="outline"
               onClick={() => setConfirmCloseOpen(true)}
             >
-              Fermer la caisse
+              Clôturer la caisse
             </AtomButton>
           ) : null}
         </div>
@@ -1074,6 +1097,12 @@ export function CaissePage() {
             </div>
           </CardHeader>
           <CardContent className="grid gap-4">
+            {allowNegativeStock ? (
+              <p className="text-xs text-amber-700" role="note">
+                A42 est activée : cette caisse peut vendre au-delà du stock
+                disponible et créer un solde négatif.
+              </p>
+            ) : null}
             <div className="overflow-hidden rounded-lg border">
               <Table>
                 <TableHeader>
@@ -1241,6 +1270,11 @@ export function CaissePage() {
                   <input
                     type="number"
                     min={1}
+                    max={
+                      allowNegativeStock
+                        ? undefined
+                        : Number(l.article.article_available_qty)
+                    }
                     value={l.qty}
                     onChange={(e) =>
                       updateQty(l.article.article_id, Number(e.target.value))
@@ -1266,6 +1300,12 @@ export function CaissePage() {
               ))}
               {cart.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Panier vide.</p>
+              ) : null}
+              {cartHasInsufficientStock ? (
+                <p role="alert" className="text-xs text-destructive">
+                  Une quantité dépasse le stock disponible. Ajustez le panier
+                  avant de valider la vente.
+                </p>
               ) : null}
             </div>
 
@@ -1341,7 +1381,12 @@ export function CaissePage() {
 
             <AtomButton
               onClick={() => setConfirmCheckoutOpen(true)}
-              disabled={!canSell || submitting || cart.length === 0}
+              disabled={
+                !canSell ||
+                submitting ||
+                cart.length === 0 ||
+                cartHasInsufficientStock
+              }
               className="w-full"
             >
               {submitting
@@ -1358,9 +1403,9 @@ export function CaissePage() {
         <MConfirmDialog
           open={confirmCloseOpen}
           onOpenChange={setConfirmCloseOpen}
-          title="Fermer la caisse ?"
-          description={`Session ${session.session_code} · théorique espèces ${money(session.montant_theorique_especes)}. Saisissez le total réellement présent dans le tiroir. Le fond d'ouverture est déjà enregistré et ne doit pas être saisi séparément.`}
-          confirmLabel="Fermer la caisse"
+          title="Clôturer la caisse ?"
+          description={`Session ${session.session_code} · théorique espèces ${money(session.montant_theorique_especes)}. Saisissez le total réellement présent dans le tiroir, fond compris. Le fond d'ouverture est déjà enregistré; la caisse calcule ensuite l'écart entre le montant compté et le montant théorique.`}
+          confirmLabel="Clôturer la caisse"
           destructive
           confirmDisabled={parseAmount(montantCompte) === null}
           onConfirm={() => void handleCloseRegister()}
