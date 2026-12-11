@@ -47,7 +47,7 @@ function AppHomeRoute() {
   const { user } = useAuth()
   if (user?.role === "cashier") return <HomePage />
   if (user?.role === "admin") {
-    return <Navigate to="/ventes/factures" replace />
+    return <Navigate to="/ventes?tab=comptant" replace />
   }
   return <Navigate to="/dashboard" replace />
 }

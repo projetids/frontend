@@ -50,6 +50,12 @@ export const appNavigation: TAppSidebarGroup[] = [
         roles: ["admin"],
         children: [
           {
+            label: "Suivi des ventes",
+            icon: WalletIcon,
+            href: "/ventes?tab=comptant",
+            roles: ["admin"],
+          },
+          {
             label: "Bon de commande",
             icon: ClipboardListIcon,
             href: "/ventes/commandes",

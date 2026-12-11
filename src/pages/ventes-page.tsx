@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useLocation, useSearchParams } from "react-router-dom"
+import { Link, useLocation, useSearchParams } from "react-router-dom"
 import {
   BanIcon,
   ClipboardListIcon,
@@ -2027,6 +2027,7 @@ export default function VentesPage() {
       total={ventesComptantTotal}
       loading={ventesComptantLoading}
       error={ventesComptantError}
+      paymentDisplay={activeTab === "comptant" ? "checkboxes" : "label"}
       onView={(vente) => void openVenteDetails(vente)}
       onRetry={() => void loadVentesComptant()}
       onPageChange={setVentesComptantPage}
@@ -2820,13 +2821,25 @@ export default function VentesPage() {
           ) : null}
         </div>
         <h1 className="text-3xl font-semibold tracking-tight">
-          {isAdminSalesView ? "Factures ventes" : "Ventes / Caisse"}
+          {isAdminSalesView
+            ? activeTab === "comptant"
+              ? "Liste des ventes"
+              : "Factures ventes"
+            : "Ventes / Caisse"}
         </h1>
         <p className="text-muted-foreground">
           {isAdmin
             ? "Consultez les ventes et leur mode de paiement. Cet écran est en lecture seule : aucune vente ne peut y être enregistrée."
             : "Passez les commandes clients, livrez les marchandises et encaissez les ventes au comptant. Les livraisons et les ventes validées sortent le stock du dépôt source ; les rapports agrègent uniquement les documents validés."}
         </p>
+        {isAdmin && activeTab !== "comptant" && activeTab !== "commandes" ? (
+          <Link
+            to="/ventes?tab=comptant"
+            className="w-fit text-sm font-medium text-primary underline underline-offset-4"
+          >
+            Afficher la liste des ventes avec cases à cocher
+          </Link>
+        ) : null}
       </header>
 
       <Card>
