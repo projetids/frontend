@@ -547,11 +547,13 @@ export function UserPermissionsPage() {
             role="note"
             className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm"
           >
-            Dans Administration &gt; Permissions, sélectionnez le caissier et
-            laissez A42 « Vente avec stock négatif » désactivée, puis
-            enregistrez. Ainsi, les articles au stock nul ou négatif sont
-            bloqués et les quantités sont limitées au stock disponible. Si A42
-            est activée, ce compte peut vendre au-delà du stock disponible.
+            A42 « Vente avec stock négatif » est désactivée par défaut. Le badge
+            « Active » dans le catalogue signifie seulement que la permission
+            peut être attribuée ; il ne l'active pas pour les comptes. Laissez
+            A42 décochée pour empêcher chaque caissier de vendre au-delà du
+            stock disponible. Si aucun utilisateur n'apparaît ci-dessous,
+            créez d'abord un caissier dans Administration &gt; Validation des
+            comptes ; son compte apparaîtra ici.
           </p>
         ) : null}
       </header>
@@ -581,7 +583,10 @@ export function UserPermissionsPage() {
               <Skeleton className="h-9 w-full sm:max-w-md" />
             ) : users.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Aucun utilisateur disponible pour le moment.
+                Aucun caissier créé par vous pour ce point de vente. Créez un
+                compte depuis Administration &gt; Validation des comptes pour
+                pouvoir régler ses permissions ici. A42 reste désactivée par
+                défaut sur les nouveaux comptes.
               </p>
             ) : (
               <div className="sm:max-w-md">

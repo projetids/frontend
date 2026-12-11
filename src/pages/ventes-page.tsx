@@ -2593,7 +2593,7 @@ export default function VentesPage() {
             <DialogDescription>
               Une facture est émise depuis une vente au comptant ou depuis des
               bons de livraison validés et non facturés. Le numéro est attribué
-              par l'API (FAV-00001-AAAAMMJJ).
+              par l'API (FAV-00000001).
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="grid gap-4">

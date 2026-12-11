@@ -68,7 +68,7 @@ export function OFacturesAchatTable({
       <Table showRowDetails={false}>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-40">Code</TableHead>
+            <TableHead className="w-40">N° facture</TableHead>
             <TableHead>Fournisseur</TableHead>
             <TableHead className="w-40">Réf. fournisseur</TableHead>
             <TableHead>Rapprochement</TableHead>

@@ -167,7 +167,7 @@ export function OAdminSalesTable({
             <TableHeader>
               <TableRow>
                 <TableHead className="w-36">Point de vente</TableHead>
-                <TableHead className="w-36">N° document</TableHead>
+                <TableHead className="w-36">N° facture</TableHead>
                 <TableHead className="w-36">Date</TableHead>
                 <TableHead className="w-48">Nom du client</TableHead>
                 <TableHead className="w-32 text-right">Montant</TableHead>
