@@ -3,10 +3,9 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { MConfirmDialog } from "@/components/molecules"
 import { TAppSidebar } from "@/components/templates/t-app-sidebar"
-import type { TAppSidebarItem } from "@/components/templates/t-app-sidebar"
 import { useAuth } from "@/context/auth-context"
 import { usePermissions } from "@/context/permissions-context"
-import { appNavigation } from "@/lib/navigation"
+import { getNavigationForRole } from "@/lib/navigation"
 import { roleLabel } from "@/lib/roles"
 
 // Enveloppe commune des routes protégées : barre latérale, déconnexion
@@ -19,36 +18,9 @@ export function TAuthenticatedLayout() {
   const { hasAllPermissions, hasAnyPermission } = usePermissions()
   const [confirmLogout, setConfirmLogout] = useState(false)
 
-  // Les entrées marquées `roles` ne sont visibles que pour ces rôles.
-  function filterItem(item: TAppSidebarItem): TAppSidebarItem | null {
-    const roleAllowed =
-      !item.roles || (user ? item.roles.includes(user.role) : false)
-    if (!roleAllowed) return null
-    const permissionAllowed =
-      !item.permissions?.length ||
-      (item.requireAllPermissions
-        ? hasAllPermissions(item.permissions)
-        : hasAnyPermission(item.permissions))
-    if (!permissionAllowed) return null
-
-    const children = item.children
-      ?.map(filterItem)
-      .filter((child): child is TAppSidebarItem => child !== null)
-    if (item.children && !children?.length) return null
-    return item.children ? { ...item, children } : item
-  }
-
-  const navigationForRole =
-    user?.role === "admin"
-      ? appNavigation.filter((group) => group.label !== "Pilotage")
-      : appNavigation
-
-  const groups = navigationForRole
-    .map((group) => ({
-      ...group,
-      items: group.items.map(filterItem).filter((item) => item !== null),
-    }))
-    .filter((group) => group.items.length > 0)
+  const groups = getNavigationForRole(user?.role, (permissions, requireAll) =>
+    requireAll ? hasAllPermissions(permissions) : hasAnyPermission(permissions)
+  )
 
   async function handleLogout() {
     try {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Link, useLocation, useSearchParams } from "react-router-dom"
+import { useLocation, useSearchParams } from "react-router-dom"
 import {
   BanIcon,
   ClipboardListIcon,
@@ -2593,7 +2593,7 @@ export default function VentesPage() {
             <DialogDescription>
               Une facture est émise depuis une vente au comptant ou depuis des
               bons de livraison validés et non facturés. Le numéro est attribué
-              par l'API (FAV-année-00001).
+              par l'API (FAV-00001-AAAAMMJJ).
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="grid gap-4">
@@ -2832,14 +2832,6 @@ export default function VentesPage() {
             ? "Consultez les ventes et leur mode de paiement. Cet écran est en lecture seule : aucune vente ne peut y être enregistrée."
             : "Passez les commandes clients, livrez les marchandises et encaissez les ventes au comptant. Les livraisons et les ventes validées sortent le stock du dépôt source ; les rapports agrègent uniquement les documents validés."}
         </p>
-        {isAdmin && activeTab !== "comptant" && activeTab !== "commandes" ? (
-          <Link
-            to="/ventes?tab=comptant"
-            className="w-fit text-sm font-medium text-primary underline underline-offset-4"
-          >
-            Afficher la liste des ventes avec cases à cocher
-          </Link>
-        ) : null}
       </header>
 
       <Card>

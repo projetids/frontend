@@ -78,7 +78,7 @@ Réponse `200` :
       { "mode_paiement": "CARTE", "total_ht": 150000, "count": 5 }
     ],
     "ventes_recentes": [
-      { "vente_id": "<uuid>", "vente_code": "VC-20260131-001", "montant_ttc": 45000, "created_at": "2026-01-31T14:30:00.000Z" }
+      { "vente_id": "<uuid>", "vente_code": "VCP-00001-20260131", "montant_ttc": 45000, "created_at": "2026-01-31T14:30:00.000Z" }
     ],
     "period": { "date_from": "2026-01-01T00:00:00.000Z", "date_to": "2026-01-31T23:59:59.000Z" }
   },

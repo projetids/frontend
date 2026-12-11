@@ -36,7 +36,6 @@ export function OStockBonsTable({
   onRetry,
 }: OStockBonsTableProps) {
   const columnCount = showPointOfSale ? 6 : 5
-  const prefix = type === "BON_ENTREE" ? "BE" : "BS"
   const label = type === "BON_ENTREE" ? "d’entrée" : "de sortie"
 
   if (error) {
@@ -83,7 +82,7 @@ export function OStockBonsTable({
             </TableRow>
           ) : (
             bons.map((bon) => {
-              const reference = `${prefix}-${shortStockId(bon.bon_id)}`
+              const reference = bon.bon_code ?? "Référence indisponible"
               return (
                 <TableRow key={bon.bon_id}>
                   <TableCell>
@@ -95,7 +94,13 @@ export function OStockBonsTable({
                     </span>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                    {formatStockDateTime(bon.movement_date || bon.created_at)}
+                    {bon.document_date
+                      ? new Date(`${bon.document_date}T12:00:00`).toLocaleDateString("fr-FR", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : formatStockDateTime(bon.movement_date || bon.created_at)}
                   </TableCell>
                   <TableCell className="max-w-56">
                     <span

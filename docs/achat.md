@@ -2,6 +2,8 @@
 
 Base `/api/v1`, enveloppe IDS `{ success, statusCode, code, message, timestamp, data }`. Auth Bearer JWT + `RolesGuard`. Tag Swagger : `Achats`. Rôles : `ADMIN|SUPERADMIN`. `ADMIN` scopé à son `point_of_sale_id` (`applyPointOfSaleScope`, `404` hors scope, `403` sans PO) ; `SUPERADMIN` global (peut cibler `point_of_sale_id`).
 
+Les bons de commande, bons de réception et factures d’achat ont le format `TYPE-NNNNN-AAAAMMJJ` (types `BCA`, `BR`, `FAA`). La date de facture est utilisée lorsqu’elle est renseignée. La migration renumérote les documents existants, sans conserver d’alias pour les anciens codes. Les listes restent triées par date métier.
+
 ## Flux réel (conforme plan)
 - **BC achat** (`BCA`, `VALIDEE`) : engagement fournisseur, **0 impact stock**.
 - **BR achat** (réception) : **ENTRÉE stock** au dépôt choisi → génère mouvements append-only `ENTREE` (ref `ACHAT_BR`, `ref_id` réception) via `StockService.recordMovement` (garde/verrou/synchro). Met à jour `qty_received`/statut BC (`PARTIELLE`/`CLOTUREE`). Réception partielle supportée (`commande_ligne_id` optionnel).
@@ -19,9 +21,9 @@ Base `/api/v1`, enveloppe IDS `{ success, statusCode, code, message, timestamp, 
 | POST | `/achats/commandes` | non | Crée BC `BCA` + lignes (tx). |
 | GET | `/achats/commandes` | non | Liste paginée (scopée POS). |
 | GET | `/achats/commandes/:id` | non | Détail + lignes (qty_ordered/received). |
-| POST | `/achats/receptions` | **oui (ENTRÉE)** | BR `BR-…` + lignes + ENTREE stock dépôt (ref `ACHAT_BR`, tx) ; MAJ BC. |
+| POST | `/achats/receptions` | **oui (ENTRÉE)** | BR `BR-NNNNN-AAAAMMJJ` + lignes + ENTREE stock dépôt (ref `ACHAT_BR`, tx) ; MAJ BC. |
 | GET | `/achats/receptions` / `/:id` | non | Liste/détail réceptions (scopé). |
-| POST | `/achats/factures` | **oui si aucune réception liée** | Facture `FAA-…` + lignes ; `depot_id` requis sans réception. Avec réception validée, aucun mouvement supplémentaire. |
+| POST | `/achats/factures` | **oui si aucune réception liée** | Facture `FAA-NNNNN-AAAAMMJJ` + lignes ; `depot_id` requis sans réception. Avec réception validée, aucun mouvement supplémentaire. |
 | GET | `/achats/factures` / `/:id` | non | Liste/détail factures (scopé). |
 | GET | `/achats/report/par-article` | non | Agrégat qty/HT sur factures `VALIDEE` par article (filtres dates/famille). |
 | GET | `/achats/report/par-famille` | non | Agrégat qty/HT par `article_families_id`. |

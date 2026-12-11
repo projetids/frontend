@@ -12,7 +12,7 @@ import type { ApiArticleOption, ApiSupplier } from "@/types/api"
 
 // Formulaire de création d'un bon de commande achat (BCA). Aucun impact stock :
 // c'est un engagement fournisseur. Les lignes portent la quantité commandée et
-// le prix unitaire HT. Le code `BCA-…` est généré par le backend.
+// le prix unitaire HT. Le code `BCA-NNNNN-AAAAMMJJ` est généré par le backend.
 
 export type MCommandeAchatFormValues = {
   supplier_id: string

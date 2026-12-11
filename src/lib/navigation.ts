@@ -20,6 +20,7 @@ import {
   WarehouseIcon,
 } from "lucide-react"
 import type { TAppSidebarGroup } from "@/components/templates/t-app-sidebar"
+import type { ApiRole } from "@/types/api"
 
 // Navigation organisée par modules, avec les vues disponibles dans chaque page.
 // Les rôles et permissions reproduisent les règles du routeur.
@@ -49,12 +50,6 @@ export const appNavigation: TAppSidebarGroup[] = [
         icon: WalletIcon,
         roles: ["admin"],
         children: [
-          {
-            label: "Suivi des ventes",
-            icon: WalletIcon,
-            href: "/ventes?tab=comptant",
-            roles: ["admin"],
-          },
           {
             label: "Bon de commande",
             icon: ClipboardListIcon,
@@ -240,3 +235,86 @@ export const appNavigation: TAppSidebarGroup[] = [
     items: [{ label: "Mon profil", icon: UserRoundIcon, href: "/profile" }],
   },
 ]
+
+/** Navigation visible pour un rôle et les permissions de l'utilisateur. */
+export function getNavigationForRole(
+  role: ApiRole | undefined,
+  canAccessPermissions: (
+    permissions: string[],
+    requireAllPermissions: boolean
+  ) => boolean
+): TAppSidebarGroup[] {
+  if (!role) return []
+  const activeRole = role
+
+  function filterItem(
+    item: TAppSidebarGroup["items"][number]
+  ): TAppSidebarGroup["items"][number] | null {
+    if (item.roles && !item.roles.includes(activeRole)) return null
+    if (
+      item.permissions?.length &&
+      !canAccessPermissions(
+        item.permissions,
+        item.requireAllPermissions ?? false
+      )
+    ) {
+      return null
+    }
+
+    const children = item.children
+      ?.map(filterItem)
+      .filter(
+        (child): child is TAppSidebarGroup["items"][number] => child !== null
+      )
+    if (item.children && !children?.length) return null
+    return item.children ? { ...item, children } : item
+  }
+
+  const groups =
+    activeRole === "admin"
+      ? appNavigation.filter((group) => group.label !== "Pilotage")
+      : appNavigation
+
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .map(filterItem)
+        .filter(
+          (item): item is TAppSidebarGroup["items"][number] => item !== null
+        ),
+    }))
+    .filter((group) => group.items.length > 0)
+}
+
+/** Vérifie que le chemin courant correspond à une entrée visible du menu. */
+export function isSidebarRoute(
+  groups: TAppSidebarGroup[],
+  pathname: string,
+  search: string
+): boolean {
+  const currentQuery = new URLSearchParams(search)
+
+  function matchesItem(item: TAppSidebarGroup["items"][number]): boolean {
+    if (item.href && !item.href.startsWith("#")) {
+      const separator = item.href.indexOf("?")
+      const hrefPath = separator < 0 ? item.href : item.href.slice(0, separator)
+      const hrefQuery = separator < 0 ? "" : item.href.slice(separator + 1)
+
+      if (hrefPath === pathname) {
+        const requiredQuery = new URLSearchParams(hrefQuery)
+        if (
+          [...requiredQuery.entries()].every(
+            ([key, value]) => currentQuery.get(key) === value
+          )
+        ) {
+          return true
+        }
+      }
+    }
+
+    return item.children?.some(matchesItem) ?? false
+  }
+
+  return groups.some((group) => group.items.some(matchesItem))
+}

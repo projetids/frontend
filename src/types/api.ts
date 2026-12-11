@@ -591,6 +591,7 @@ export type ApiStockMovement = {
   qty: string
   ref_type: ApiMouvementRefType
   ref_id?: string | null
+  bon_code?: string | null
   motif?: string | null
   movement_date: string
   created_by?: string | null
@@ -599,8 +600,10 @@ export type ApiStockMovement = {
 
 export type ApiStockBon = {
   bon_id: string
+  bon_code: string | null
   depot_id: string
   point_of_sale_id: string
+  document_date: string | null
   movement_date: string
   created_at: string
   lines_count: number
@@ -665,6 +668,7 @@ export type CreateStockBonPayload = {
 /** Réponse 201 des bons : mouvements créés dans la transaction. */
 export type CreateStockBonResponse = {
   depot_id: string
+  bon_code: string | null
   count: number
   movements: ApiStockMovement[]
 }

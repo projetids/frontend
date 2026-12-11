@@ -25,6 +25,7 @@ import Register from "@/components/shadcn-studio/blocks/register-page-01/registe
 import { ForgotPasswordPage, ResetPasswordPage } from "@/pages"
 import { TAuthenticatedLayout } from "@/components/templates"
 import { ProtectedRoute } from "./protected-route"
+import { NotFoundPage } from "@/pages/not-found-page"
 import type { ApiRole } from "@/types/api"
 import { useAuth } from "@/context/auth-context"
 
@@ -47,7 +48,7 @@ function AppHomeRoute() {
   const { user } = useAuth()
   if (user?.role === "cashier") return <HomePage />
   if (user?.role === "admin") {
-    return <Navigate to="/ventes?tab=comptant" replace />
+    return <Navigate to="/ventes/factures" replace />
   }
   return <Navigate to="/dashboard" replace />
 }
@@ -243,6 +244,11 @@ export const router = createBrowserRouter([
             path: "/palettes",
             element: <PalettesPage />,
             handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "*",
+            element: <NotFoundPage />,
+            handle: { roles: allRoles },
           },
         ],
       },

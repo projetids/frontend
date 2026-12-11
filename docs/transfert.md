@@ -13,7 +13,7 @@ Déplacement d’articles d’un **dépôt source** vers un **dépôt cible**. G
 - **Visibilité (liste/détail)** : `ADMIN` voit les transferts dont **POS source OU POS cible** = son PO ; `SUPERADMIN` voit tout. (Permet à un PO destinataire de voir un transfert inter-POS entrant validé par un SUPERADMIN.)
 
 ## Entités
-- `transferts` : `transfert_id` (uuid PK), `transfert_code` unique `TRF-<hex>`, `depot_source_id`/`depot_cible_id` FK `depots` RESTRICT (distincts), `pos_source_id`/`pos_cible_id` FK `point_of_sales` RESTRICT, `is_inter_pos` bool, `status` `transfert_status_enum` (`VALIDE|ANNULE`, défaut `VALIDE`), `commentaire`, `created_by/at`.
+- `transferts` : `transfert_id` (uuid PK), `transfert_code` unique (format `TRF-NNNNN-AAAAMMJJ`; la migration renumérote les numéros existants sans alias), `depot_source_id`/`depot_cible_id` FK `depots` RESTRICT (distincts), `pos_source_id`/`pos_cible_id` FK `point_of_sales` RESTRICT, `is_inter_pos` bool, `status` `transfert_status_enum` (`VALIDE|ANNULE`, défaut `VALIDE`), `commentaire`, `created_by/at`.
 - `transfert_lignes` : `ligne_id`, `transfert_id` FK CASCADE, `article_id` FK RESTRICT, `qty` (>0). 
 
 ## Endpoints

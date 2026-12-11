@@ -2,6 +2,8 @@ import { Navigate, Outlet, useLocation, useMatches } from "react-router-dom"
 import { useAuth } from "@/context/auth-context"
 import { usePermissions } from "@/context/permissions-context"
 import { AtomIcon } from "@/components/atoms"
+import { getNavigationForRole, isSidebarRoute } from "@/lib/navigation"
+import { NotFoundPage } from "@/pages/not-found-page"
 import type { ApiRole } from "@/types/api"
 
 /** `handle` déclaré sur les routes pour restreindre l'accès par rôle/flags. */
@@ -22,17 +24,23 @@ export type ProtectedRouteHandle = {
  */
 export function ProtectedRoute() {
   const { status, user } = useAuth()
-  const { loading: permissionsLoading, hasAllPermissions, hasAnyPermission } =
-    usePermissions()
+  const {
+    loading: permissionsLoading,
+    hasAllPermissions,
+    hasAnyPermission,
+  } = usePermissions()
   const location = useLocation()
   const matches = useMatches()
 
-  if (status === "loading" || (status === "authenticated" && permissionsLoading)) {
+  if (
+    status === "loading" ||
+    (status === "authenticated" && permissionsLoading)
+  ) {
     return (
       <div className="flex min-h-svh items-center justify-center">
         <AtomIcon
           name="layers"
-          className="text-muted-foreground size-6 animate-pulse"
+          className="size-6 animate-pulse text-muted-foreground"
         />
       </div>
     )
@@ -40,6 +48,19 @@ export function ProtectedRoute() {
 
   if (status === "unauthenticated") {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
+
+  if (user && location.pathname !== "/") {
+    const navigation = getNavigationForRole(
+      user.role,
+      (permissions, requireAll) =>
+        requireAll
+          ? hasAllPermissions(permissions)
+          : hasAnyPermission(permissions)
+    )
+    if (!isSidebarRoute(navigation, location.pathname, location.search)) {
+      return <NotFoundPage />
+    }
   }
 
   const handle = matches.reduce<ProtectedRouteHandle | undefined>(

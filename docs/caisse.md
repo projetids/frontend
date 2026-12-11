@@ -2,6 +2,8 @@
 
 Base `/api/v1`, enveloppe IDS (`data`, `message`, `status`, `error`, `signature: "IDS"`). Auth Bearer JWT + `RolesGuard`. Tag Swagger : `Caisses`.
 
+Les sessions utilisent le numéro `CAI-NNNNN-AAAAMMJJ`, où la date correspond à `business_date`. La migration renumérote les sessions existantes et ne conserve pas d’alias des anciens codes. La liste reste triée par date de caisse.
+
 ## Rôle métier
 
 Chaque **caissier** ouvre **sa** caisse en début de journée (fond de caisse), vend au comptant, puis ferme sa caisse (montant compté → écart). Une seule caisse ouverte par caissier (garanti en base). **Aucune vente au comptant n'est possible pour un caissier sans caisse du jour ouverte.** Les ventes d'un ADMIN/SUPERADMIN ne sont pas rattachées à une caisse.
@@ -13,7 +15,7 @@ Jour de caisse (`business_date`) = date locale du **serveur** à l'ouverture (YY
 | Attribut | Type | Description |
 |---|---|---|
 | `session_id` | uuid PK | Identifiant |
-| `session_code` | varchar unique | `CAI-<12 hex>` |
+| `session_code` | varchar unique | Format `CAI-NNNNN-AAAAMMJJ`. |
 | `cashier_id` | uuid FK `users` RESTRICT | Caissier |
 | `point_of_sale_id` | uuid FK `point_of_sales` RESTRICT | PO du caissier |
 | `business_date` | date | Jour de caisse |

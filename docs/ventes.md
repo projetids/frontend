@@ -2,6 +2,8 @@
 
 Base `/api/v1`, enveloppe IDS `{ success, statusCode, code, message, timestamp, data }`. Auth Bearer JWT + `RolesGuard` + **`PermissionGuard`/`@RequirePermission`** (SUPERADMIN bypass). Tag Swagger : `Ventes`. Rôles base : `ADMIN|SUPERADMIN`.
 
+Les documents utilisent `TYPE-NNNNN-AAAAMMJJ` : commandes `BCV`, livraisons `BL`, ventes `VCP`, factures `FAV` et proformas `PRO`. La séquence quotidienne est protégée contre les créations simultanées et partagée entre points de vente. Les listes restent triées par date métier, pas par ordre lexical du code. Les compteurs annuels par point de vente des factures et proformas restent conservés dans leurs champs dédiés. La migration renumérote les documents existants sans conserver d’alias pour les anciens codes.
+
 ## Flux réel (conforme plan)
 - **BC vente** (`BCV`, `VALIDEE`) : engagement, **0 impact stock**. Permission `A40`.
 - **BL** (livraison) : **SORTIE stock** dépôt source → mouvements append-only `SORTIE` (ref `VENTE_BL`) via `StockService.recordMovement` (garde/verrou `409` si insuffisant, sauf A42 activé sur le compte). A42 ne s’applique qu’aux sorties de vente; le bypass SUPERADMIN ne l’active pas. MAJ `qty_delivered`/statut BC. Livraison partielle : `commande_ligne_id` optionnel - absent, la ligne est rattachée à la ligne du BC portant le **même article** (`commande_ligne_id` inconnu → `404`, autre article → `400`) ; PU HT absent → PU HT de la ligne BC. Permissions `A40`,`A31`.
@@ -85,11 +87,11 @@ Migration `1762300000000-CreateFacturesVente`. Tag Swagger `Ventes - Factures`. 
 | `POST` | `/ventes/factures` | Crée une facture. Body : **exactement un** de `vente_id` (source `COMPTANT`) ou `livraison_ids[]` (source `LIVRAISON`) ; `invoice_date?` (défaut aujourd'hui), `notes?`. `201`. |
 | `GET` | `/ventes/factures` | Liste paginée : `client_id`, `source`, `date_from`/`date_to` (date de facture), `search` (numéro), `point_of_sale_id` (SUPERADMIN). |
 | `GET` | `/ventes/factures/:id` | Détail + `lignes` + `client` + `point_of_sale`. |
-| `GET` | `/ventes/factures/:id/pdf?format=a4\|ticket` | PDF de la facture : `a4` (défaut, `attachment; filename="FAV-….pdf"`) ou `ticket` (rouleau 80 mm, `filename="FAV-…-ticket.pdf"`). Format inconnu → `400`. |
+| `GET` | `/ventes/factures/:id/pdf?format=a4\|ticket` | PDF de la facture : `a4` (défaut, nom basé sur le code daté `FAV-NNNNN-AAAAMMJJ`) ou `ticket` (rouleau 80 mm, même code avec suffixe `-ticket`). Format inconnu → `400`. |
 
 **Règles**
 
-- **Numéro** `FAV-<année>-<00001>` : séquentiel **par point de vente et par année** (année de `invoice_date`), sans trou, attribué sous verrou transactionnel (`pg_advisory_xact_lock`). Unicité `(point_of_sale_id, facture_code)`.
+- **Numéro** `FAV-NNNNN-AAAAMMJJ` : date = `invoice_date`, séquence journalière globale ; `facture_number` conserve le compteur annuel **par point de vente**. Attribution sous verrou transactionnel. Unicité `(point_of_sale_id, facture_code)`.
 - **Depuis une vente au comptant** : vente `VALIDEE` du PO (caissier : uniquement ses propres ventes), non déjà facturée (`409`) ; une seule facture par vente. Lignes = lignes de la vente (PU HT/TTC, TVA, montants), `mode_paiement` repris. Une vente facturée ne peut plus être annulée (`409`).
 - **Depuis des BL** (SUPERADMIN ; ADMIN et caissier → `403`) : BL `VALIDE`, non facturés (`409` en listant les codes), même PO, **même client renseigné** (`400` sinon). Lignes = lignes des BL (PU HT du BL, **TVA actuelle de l'article**, TTC calculé). Les BL reçoivent `facture_id` ; une BC `LIVREE` dont tous les BL sont facturés passe en `FACTUREE`.
 - Les lignes **figent** code article, désignation, prix et TVA : modifier l'article ensuite ne change pas la facture.

@@ -2,11 +2,13 @@
 
 Base `/api/v1`, enveloppe IDS. Auth Bearer JWT + `RolesGuard`. Tag Swagger : `Inventaires`. Rôles : `ADMIN|SUPERADMIN`.
 
+Les inventaires utilisent le format `INV-NNNNN-AAAAMMJJ`. La migration renumérote les documents existants sans alias des anciens codes. La liste reste triée par date de validation, ou par date de création avant validation.
+
 ## Rôle
 Session de comptage physique sur un **dépôt** (article×dépôt) → validation génère des **régularisations** de stock (écarts théorique vs compté) via le moteur `mouvements_stock` (append-only).
 
 ## Entités
-- `inventaires` : `inventaire_id` (uuid PK), `inventaire_code` unique `INV-<hex>` (généré), `depot_id` FK `depots` RESTRICT, `point_of_sale_id` FK `point_of_sales` RESTRICT, `status` enum `inventaire_status_enum` (`BROUILLON|VALIDE|ANNULE`, défaut `VALIDE` à création), `commentaire`, `validated_at/by`, `created_by/at/updated_at`.
+- `inventaires` : `inventaire_id` (uuid PK), `inventaire_code` unique (format `INV-NNNNN-AAAAMMJJ`), `depot_id` FK `depots` RESTRICT, `point_of_sale_id` FK `point_of_sales` RESTRICT, `status` enum `inventaire_status_enum` (`BROUILLON|VALIDE|ANNULE`, défaut `VALIDE` à création), `commentaire`, `validated_at/by`, `created_by/at/updated_at`.
 - `inventaire_lignes` : `ligne_id` PK, `inventaire_id` FK CASCADE, `article_id` FK `articles` RESTRICT, `qty_theorique` (snapshot au moment de la validation, somme `mouvements_stock` article×dépôt), `qty_comptee`, `ecart` (= comptée − théorique). Unique `(inventaire_id, article_id)`.
 
 ## Endpoints
