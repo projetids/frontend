@@ -483,9 +483,7 @@ export function CaissePage() {
           normalizeDecimal(String(line.article.article_available_qty ?? ""))
         )
         return (
-          !Number.isFinite(available) ||
-          available <= 0 ||
-          line.qty > available
+          !Number.isFinite(available) || available <= 0 || line.qty > available
         )
       }),
     [allowNegativeStock, cart]
@@ -1102,7 +1100,13 @@ export function CaissePage() {
                 A42 est activée : cette caisse peut vendre au-delà du stock
                 disponible et créer un solde négatif.
               </p>
-            ) : null}
+            ) : (
+              <p className="text-xs text-muted-foreground" role="note">
+                Les articles dont le stock disponible est nul ou négatif ne
+                peuvent pas être ajoutés à une vente. La quantité vendue est
+                également limitée au stock disponible.
+              </p>
+            )}
             <div className="overflow-hidden rounded-lg border">
               <Table>
                 <TableHeader>

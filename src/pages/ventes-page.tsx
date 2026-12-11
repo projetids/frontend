@@ -969,6 +969,8 @@ export default function VentesPage() {
 
   const activeTab =
     parseVentesPath(pathname) ?? parseVentesTab(searchParams.get("tab"))
+  const isAdminSalesView =
+    isAdmin && (activeTab === "comptant" || activeTab === "factures")
   const reportView =
     parseVentesReportPath(pathname) ??
     parseVentesReportView(searchParams.get("report"))
@@ -1371,9 +1373,10 @@ export default function VentesPage() {
   ])
 
   useEffect(() => {
-    if (activeTab !== "comptant") return
+    if (activeTab !== "comptant" && !(isAdmin && activeTab === "factures"))
+      return
     queueMicrotask(() => void loadVentesComptant())
-  }, [activeTab, loadVentesComptant])
+  }, [activeTab, isAdmin, loadVentesComptant])
 
   // --- Rapports ---
   const loadReports = useCallback(async () => {
@@ -1552,9 +1555,9 @@ export default function VentesPage() {
   ])
 
   useEffect(() => {
-    if (activeTab !== "factures") return
+    if (activeTab !== "factures" || isAdmin) return
     queueMicrotask(() => void loadFactures())
-  }, [activeTab, loadFactures])
+  }, [activeTab, isAdmin, loadFactures])
 
   // --- Détails ---
   async function openCommandeDetails(commande: ApiCommandeVente) {
@@ -1940,7 +1943,8 @@ export default function VentesPage() {
     if (activeTab === "commandes") void loadCommandes()
     else if (activeTab === "livraisons") void loadLivraisons()
     else if (activeTab === "comptant") void loadVentesComptant()
-    else if (activeTab === "factures") void loadFactures()
+    else if (activeTab === "factures")
+      void (isAdmin ? loadVentesComptant() : loadFactures())
     else {
       void loadReports()
       if (reportView === "all") void loadAnalyses()
@@ -1975,7 +1979,9 @@ export default function VentesPage() {
         : activeTab === "comptant"
           ? `${ventesComptantTotal} vente${ventesComptantTotal > 1 ? "s" : ""}`
           : activeTab === "factures"
-            ? `${facturesTotal} facture${facturesTotal > 1 ? "s" : ""}`
+            ? isAdmin
+              ? `${ventesComptantTotal} vente${ventesComptantTotal > 1 ? "s" : ""}`
+              : `${facturesTotal} facture${facturesTotal > 1 ? "s" : ""}`
             : `${
                 reportView === "famille"
                   ? reportParFamille.length
@@ -1996,7 +2002,9 @@ export default function VentesPage() {
         : activeTab === "comptant"
           ? ventesComptantLoading
           : activeTab === "factures"
-            ? facturesLoading
+            ? isAdmin
+              ? ventesComptantLoading
+              : facturesLoading
             : reportLoading ||
               (reportView === "all" &&
                 (reportPeriodesLoading || reportCaissiersLoading))
@@ -2004,6 +2012,26 @@ export default function VentesPage() {
   // ============================================================================
   // Rendu
   // ============================================================================
+
+  const adminSalesTable = isAdmin ? (
+    <OAdminSalesTable
+      sales={ventesComptant}
+      clients={clients}
+      pointOfSaleNames={
+        pointOfSaleId && user?.point_of_sale?.name
+          ? { [pointOfSaleId]: user.point_of_sale.name }
+          : {}
+      }
+      page={ventesComptantPage}
+      limit={PAGE_SIZE}
+      total={ventesComptantTotal}
+      loading={ventesComptantLoading}
+      error={ventesComptantError}
+      onView={(vente) => void openVenteDetails(vente)}
+      onRetry={() => void loadVentesComptant()}
+      onPageChange={setVentesComptantPage}
+    />
+  ) : null
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -2792,19 +2820,17 @@ export default function VentesPage() {
           ) : null}
         </div>
         <h1 className="text-3xl font-semibold tracking-tight">
-          {isAdmin && activeTab === "comptant"
-            ? "Suivi des ventes"
-            : "Ventes / Caisse"}
+          {isAdminSalesView ? "Factures ventes" : "Ventes / Caisse"}
         </h1>
         <p className="text-muted-foreground">
           {isAdmin
-            ? "Consultez les ventes au comptant du point de vente, qu’elles soient facturées ou non."
+            ? "Consultez les ventes et leur mode de paiement. Cet écran est en lecture seule : aucune vente ne peut y être enregistrée."
             : "Passez les commandes clients, livrez les marchandises et encaissez les ventes au comptant. Les livraisons et les ventes validées sortent le stock du dépôt source ; les rapports agrègent uniquement les documents validés."}
         </p>
       </header>
 
       <Card>
-        {!(isAdmin && activeTab === "comptant") ? (
+        {!isAdminSalesView ? (
           <CardHeader>
             <CardTitle>
               {activeTab === "commandes"
@@ -2868,8 +2894,20 @@ export default function VentesPage() {
           </CardHeader>
         ) : null}
         <CardContent className="flex flex-col gap-4">
-          {isAdmin && activeTab === "comptant" ? (
+          {isAdminSalesView ? (
             <div className="flex flex-wrap items-end gap-3">
+              <div className="flex w-full items-center justify-end gap-2">
+                <AtomBadge variant="secondary">{countLabel}</AtomBadge>
+                <AtomButton
+                  size="sm"
+                  variant="ghost"
+                  iconLeft={RefreshCwIcon}
+                  onClick={refreshCurrent}
+                  disabled={currentLoading}
+                >
+                  Actualiser
+                </AtomButton>
+              </div>
               <div className="grid gap-1.5">
                 <AtomLabel>Du</AtomLabel>
                 <MDatePicker
@@ -2971,7 +3009,7 @@ export default function VentesPage() {
                     </SelectContent>
                   </Select>
                 ) : null}
-                {activeTab === "factures" ? (
+                {activeTab === "factures" && !isAdmin ? (
                   <>
                     <AtomInput
                       value={factureSearchInput}
@@ -3172,23 +3210,7 @@ export default function VentesPage() {
             </>
           ) : activeTab === "comptant" ? (
             isAdmin ? (
-              <OAdminSalesTable
-                sales={ventesComptant}
-                clients={clients}
-                pointOfSaleNames={
-                  pointOfSaleId && user?.point_of_sale?.name
-                    ? { [pointOfSaleId]: user.point_of_sale.name }
-                    : {}
-                }
-                page={ventesComptantPage}
-                limit={PAGE_SIZE}
-                total={ventesComptantTotal}
-                loading={ventesComptantLoading}
-                error={ventesComptantError}
-                onView={(vente) => void openVenteDetails(vente)}
-                onRetry={() => void loadVentesComptant()}
-                onPageChange={setVentesComptantPage}
-              />
+              adminSalesTable
             ) : (
               <>
                 <OVentesComptantTable
@@ -3217,30 +3239,34 @@ export default function VentesPage() {
               </>
             )
           ) : activeTab === "factures" ? (
-            <>
-              <OFacturesVenteTable
-                factures={factures}
-                clients={clients}
-                loading={facturesLoading}
-                error={facturesError}
-                showPointOfSale={isSuperadmin}
-                onView={(facture) => void openFactureDetails(facture)}
-                onDownloadPdf={
-                  canDownloadInvoice
-                    ? (facture, format) =>
-                        void handleDownloadFacture(facture, format)
-                    : undefined
-                }
-                onRetry={() => void loadFactures()}
-              />
-              <MPagination
-                page={facturesPage}
-                limit={PAGE_SIZE}
-                total={facturesTotal}
-                disabled={facturesLoading}
-                onPageChange={setFacturesPage}
-              />
-            </>
+            isAdmin ? (
+              adminSalesTable
+            ) : (
+              <>
+                <OFacturesVenteTable
+                  factures={factures}
+                  clients={clients}
+                  loading={facturesLoading}
+                  error={facturesError}
+                  showPointOfSale={isSuperadmin}
+                  onView={(facture) => void openFactureDetails(facture)}
+                  onDownloadPdf={
+                    canDownloadInvoice
+                      ? (facture, format) =>
+                          void handleDownloadFacture(facture, format)
+                      : undefined
+                  }
+                  onRetry={() => void loadFactures()}
+                />
+                <MPagination
+                  page={facturesPage}
+                  limit={PAGE_SIZE}
+                  total={facturesTotal}
+                  disabled={facturesLoading}
+                  onPageChange={setFacturesPage}
+                />
+              </>
+            )
           ) : (
             <div className="grid gap-6">
               {reportView !== "famille" ? (

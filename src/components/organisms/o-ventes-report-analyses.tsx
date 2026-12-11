@@ -8,10 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import {
-  formatVenteMoney,
-  modePaiementLabel,
-} from "@/lib/ventes"
+import { formatVenteMoney, modePaiementLabel } from "@/lib/ventes"
 import type {
   ApiVentesReportParCaissier,
   ApiVentesReportPeriodes,
@@ -26,7 +23,10 @@ type ReportProps = {
   onRetry: () => void
 }
 
-function ReportError({ error, onRetry }: Pick<ReportProps, "error" | "onRetry">) {
+function ReportError({
+  error,
+  onRetry,
+}: Pick<ReportProps, "error" | "onRetry">) {
   return (
     <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6">
       <p className="text-sm text-destructive">{error}</p>
@@ -72,15 +72,17 @@ export function OVentesReportPeriodes({
   if (error) return <ReportError error={error} onRetry={onRetry} />
 
   const columns = 7
+  const totals = report?.totaux
+  const periodes = Array.isArray(report?.periodes) ? report.periodes : []
   return (
     <div className="grid gap-4">
-      {report ? (
+      {totals ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            ["Documents", String(report.totaux.nb_ventes)],
-            ["Total HT", formatVenteMoney(report.totaux.total_ht)],
-            ["TVA", formatVenteMoney(report.totaux.total_tva)],
-            ["Total TTC", formatVenteMoney(report.totaux.total_ttc)],
+            ["Documents", String(totals.nb_ventes)],
+            ["Total HT", formatVenteMoney(totals.total_ht)],
+            ["TVA", formatVenteMoney(totals.total_tva)],
+            ["Total TTC", formatVenteMoney(totals.total_ttc)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-lg border px-3 py-2">
               <p className="text-xs text-muted-foreground">{label}</p>
@@ -105,7 +107,7 @@ export function OVentesReportPeriodes({
           <TableBody>
             {loading ? (
               reportSkeleton(columns)
-            ) : !report || report.periodes.length === 0 ? (
+            ) : periodes.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={columns}
@@ -115,7 +117,7 @@ export function OVentesReportPeriodes({
                 </TableCell>
               </TableRow>
             ) : (
-              report.periodes.map((periode) => (
+              periodes.map((periode) => (
                 <TableRow key={`${periode.periode}-${periode.label}`}>
                   <TableCell>
                     <span className="block font-medium">{periode.label}</span>
@@ -124,7 +126,9 @@ export function OVentesReportPeriodes({
                       {periode.periode_fin ? ` → ${periode.periode_fin}` : ""}
                     </span>
                   </TableCell>
-                  <TableCell className="tabular-nums">{periode.nb_ventes}</TableCell>
+                  <TableCell className="tabular-nums">
+                    {periode.nb_ventes}
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {formatVenteMoney(periode.total_ht)}
                   </TableCell>
@@ -163,6 +167,7 @@ export function OVentesReportCaissiers({
   if (error) return <ReportError error={error} onRetry={onRetry} />
 
   const columns = 8
+  const caissiers = Array.isArray(report?.caissiers) ? report.caissiers : []
   return (
     <div className="overflow-hidden rounded-lg border">
       <Table>
@@ -181,7 +186,7 @@ export function OVentesReportCaissiers({
         <TableBody>
           {loading ? (
             reportSkeleton(columns)
-          ) : !report || report.caissiers.length === 0 ? (
+          ) : caissiers.length === 0 ? (
             <TableRow>
               <TableCell
                 colSpan={columns}
@@ -191,13 +196,17 @@ export function OVentesReportCaissiers({
               </TableCell>
             </TableRow>
           ) : (
-            report.caissiers.map((caissier) => (
+            caissiers.map((caissier) => (
               <TableRow key={caissier.user_id}>
-                <TableCell className="font-medium">{caissier.user_name}</TableCell>
+                <TableCell className="font-medium">
+                  {caissier.user_name}
+                </TableCell>
                 <TableCell className="text-xs text-muted-foreground">
                   {caissier.role}
                 </TableCell>
-                <TableCell className="tabular-nums">{caissier.nb_ventes}</TableCell>
+                <TableCell className="tabular-nums">
+                  {caissier.nb_ventes}
+                </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatVenteMoney(caissier.total_ttc)}
                 </TableCell>
@@ -218,7 +227,9 @@ export function OVentesReportCaissiers({
                       ? `${caissier.caisses.nb_sessions} session(s), ${caissier.caisses.sessions_ouvertes} ouverte(s), écart ${formatVenteMoney(caissier.caisses.ecart_total)}`
                       : "-"}
                   </span>
-                  <span className="block">{parModeLabel(caissier.par_mode)}</span>
+                  <span className="block">
+                    {parModeLabel(caissier.par_mode)}
+                  </span>
                 </TableCell>
               </TableRow>
             ))

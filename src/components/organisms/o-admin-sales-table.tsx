@@ -1,4 +1,4 @@
-import { CheckIcon, EyeIcon } from "lucide-react"
+import { EyeIcon } from "lucide-react"
 import { AtomButton } from "@/components/atoms"
 import { MPagination } from "@/components/molecules"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -15,61 +15,11 @@ import {
   formatVenteDateTime,
   formatVenteMoney,
   shortVenteId,
+  ventePaymentLabel,
 } from "@/lib/ventes"
 import type { ApiClientOption, ApiVenteComptant } from "@/types/api"
 
-const CASH_PAYMENT_COLUMN = {
-  key: "ESPECES",
-  label: "Espèces",
-  matches: (sale: ApiVenteComptant) => sale.mode_paiement === "ESPECES",
-}
-
-const MOBILE_PAYMENT_COLUMNS: {
-  key: string
-  label: string
-  matches: (sale: ApiVenteComptant) => boolean
-}[] = [
-  {
-    key: "MVOLA",
-    label: "Mvola",
-    matches: (sale) => sale.mobile_money_provider === "MVOLA",
-  },
-  {
-    key: "AIRTEL_MONEY",
-    label: "Airtel Money",
-    matches: (sale) => sale.mobile_money_provider === "AIRTEL_MONEY",
-  },
-  {
-    key: "ORANGE_MONEY",
-    label: "Orange Money",
-    matches: (sale) => sale.mobile_money_provider === "ORANGE_MONEY",
-  },
-]
-
-const TABLE_COLUMN_COUNT = 5 + 1 + MOBILE_PAYMENT_COLUMNS.length + 3
-
-function TableIndicator({
-  checked,
-  label,
-}: {
-  checked: boolean
-  label: string
-}) {
-  return (
-    <span
-      role="img"
-      aria-label={label}
-      title={label}
-      className={`mx-auto flex size-4 items-center justify-center rounded-[3px] border ${
-        checked
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-input bg-background text-transparent"
-      }`}
-    >
-      {checked ? <CheckIcon className="size-3" /> : null}
-    </span>
-  )
-}
+const TABLE_COLUMN_COUNT = 7
 
 export type OAdminSalesTableProps = {
   sales: ApiVenteComptant[]
@@ -126,19 +76,7 @@ export function OAdminSalesTable({
                 <TableHead className="w-36">Date</TableHead>
                 <TableHead className="w-48">Nom du client</TableHead>
                 <TableHead className="w-32 text-right">Montant</TableHead>
-                <TableHead className="w-20 px-1 text-center text-xs whitespace-normal">
-                  {CASH_PAYMENT_COLUMN.label}
-                </TableHead>
-                <TableHead className="w-20 text-center">Annulé</TableHead>
-                <TableHead className="w-20 text-center">Offert</TableHead>
-                {MOBILE_PAYMENT_COLUMNS.map((column) => (
-                  <TableHead
-                    key={column.key}
-                    className="w-20 px-1 text-center text-xs whitespace-normal"
-                  >
-                    {column.label}
-                  </TableHead>
-                ))}
+                <TableHead className="w-36">Mode de paiement</TableHead>
                 <TableHead className="w-16 text-right">Détail</TableHead>
               </TableRow>
             </TableHeader>
@@ -196,35 +134,13 @@ export function OAdminSalesTable({
                       <TableCell className="text-right font-medium tabular-nums">
                         {formatVenteMoney(sale.montant_ttc)}
                       </TableCell>
-                      <TableCell className="text-center">
-                        <TableIndicator
-                          checked={CASH_PAYMENT_COLUMN.matches(sale)}
-                          label={`Espèces: ${CASH_PAYMENT_COLUMN.matches(sale) ? "oui" : "non"}`}
-                        />
+                      <TableCell className="text-sm">
+                        {ventePaymentLabel({
+                          offert: sale.offert,
+                          mode: sale.mode_paiement,
+                          provider: sale.mobile_money_provider,
+                        })}
                       </TableCell>
-                      <TableCell className="text-center">
-                        <TableIndicator
-                          checked={sale.status === "ANNULEE"}
-                          label={`Annulé: ${sale.status === "ANNULEE" ? "oui" : "non"}`}
-                        />
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <TableIndicator
-                          checked={sale.offert}
-                          label={`Offert: ${sale.offert ? "oui" : "non"}`}
-                        />
-                      </TableCell>
-                      {MOBILE_PAYMENT_COLUMNS.map((column) => {
-                        const checked = column.matches(sale)
-                        return (
-                          <TableCell key={column.key} className="text-center">
-                            <TableIndicator
-                              checked={checked}
-                              label={`${column.label}: ${checked ? "oui" : "non"}`}
-                            />
-                          </TableCell>
-                        )
-                      })}
                       <TableCell className="text-right">
                         <AtomButton
                           size="icon-sm"

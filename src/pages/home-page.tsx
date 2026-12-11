@@ -6,45 +6,34 @@ import {
   LockKeyholeIcon,
   LogOutIcon,
   PlayCircleIcon,
+  RefreshCwIcon,
 } from "lucide-react"
-import { AtomBadge } from "@/components/atoms"
+import { AtomBadge, AtomButton } from "@/components/atoms"
+import { MPagination } from "@/components/molecules"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Input } from "@/components/ui/input"
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { useAuth } from "@/context/auth-context"
 import { ApiError } from "@/lib/api-client"
-import { normalizeDecimal } from "@/lib/articles"
 import { roleLabel } from "@/lib/roles"
-import { getSession } from "@/lib/token-store"
+import {
+  formatVenteDateTime,
+  formatVenteMoney,
+  venteComptantStatusLabel,
+  ventePaymentLabel,
+} from "@/lib/ventes"
 import * as caisseService from "@/services/caisse.service"
-import type { ApiCaisseSession } from "@/types/api"
+import * as venteService from "@/services/vente.service"
+import type { ApiCaisseSession, ApiVenteComptant } from "@/types/api"
 
-function parseAmount(value: string): number | null {
-  const normalized = normalizeDecimal(value)
-  const parsed = Number(normalized)
-  return value.trim() && Number.isFinite(parsed) && parsed >= 0 ? parsed : null
-}
-
-function shouldPromptForSession(caisseSessionId: string): boolean {
-  const authSessionId = getSession()?.session_id
-  if (!authSessionId) return true
-
-  const key = `ids.cashier-session-choice:${authSessionId}:${caisseSessionId}`
-  try {
-    if (window.sessionStorage.getItem(key)) return false
-    window.sessionStorage.setItem(key, "shown")
-  } catch {
-    // Le choix reste affiché si le stockage navigateur est indisponible.
-  }
-  return true
-}
+const SALES_PAGE_SIZE = 10
 
 export function HomePage() {
   const navigate = useNavigate()
@@ -54,12 +43,13 @@ export function HomePage() {
   )
   const [sessionLoading, setSessionLoading] = useState(true)
   const [sessionError, setSessionError] = useState<string | null>(null)
-  const [sessionPromptOpen, setSessionPromptOpen] = useState(false)
-  const [closeAmount, setCloseAmount] = useState("")
-  const [closeNotes, setCloseNotes] = useState("")
-  const [closeError, setCloseError] = useState<string | null>(null)
-  const [closingSession, setClosingSession] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [sales, setSales] = useState<ApiVenteComptant[]>([])
+  const [salesPage, setSalesPage] = useState(1)
+  const [salesReloadKey, setSalesReloadKey] = useState(0)
+  const [salesTotal, setSalesTotal] = useState(0)
+  const [salesLoading, setSalesLoading] = useState(false)
+  const [salesError, setSalesError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -71,17 +61,6 @@ export function HomePage() {
         const { session } = await caisseService.getCurrentCaisseSession()
         if (!cancelled) {
           setCurrentSession(session)
-          if (
-            session?.status === "OUVERTE" &&
-            shouldPromptForSession(session.session_id)
-          ) {
-            setSessionPromptOpen(true)
-            setCloseAmount(
-              String(
-                session.montant_theorique_especes ?? session.fond_ouverture
-              )
-            )
-          }
         }
       } catch {
         if (!cancelled) {
@@ -101,6 +80,50 @@ export function HomePage() {
     }
   }, [])
 
+  useEffect(() => {
+    if (currentSession?.status !== "OUVERTE") {
+      setSales([])
+      setSalesTotal(0)
+      setSalesLoading(false)
+      setSalesError(null)
+      return
+    }
+
+    const sessionId = currentSession.session_id
+    let cancelled = false
+
+    async function loadSessionSales() {
+      setSalesLoading(true)
+      setSalesError(null)
+      try {
+        const response = await venteService.listVentesComptant({
+          caisse_session_id: sessionId,
+          page: salesPage,
+          limit: SALES_PAGE_SIZE,
+        })
+        if (cancelled) return
+        setSales(response.ventes)
+        setSalesTotal(response.meta.total)
+      } catch (error) {
+        if (cancelled) return
+        setSales([])
+        setSalesTotal(0)
+        setSalesError(
+          error instanceof ApiError
+            ? error.details || error.message
+            : "Impossible de charger les ventes de cette session."
+        )
+      } finally {
+        if (!cancelled) setSalesLoading(false)
+      }
+    }
+
+    void loadSessionSales()
+    return () => {
+      cancelled = true
+    }
+  }, [currentSession, salesPage, salesReloadKey])
+
   async function quit() {
     setLoggingOut(true)
     try {
@@ -111,47 +134,6 @@ export function HomePage() {
       navigate("/login", { replace: true })
       setLoggingOut(false)
     }
-  }
-
-  async function closeAndLogout() {
-    if (!currentSession) return
-    const amount = parseAmount(closeAmount)
-    if (amount === null) {
-      setCloseError(
-        "Saisissez le montant réel des espèces comptées dans le tiroir."
-      )
-      return
-    }
-
-    setClosingSession(true)
-    setCloseError(null)
-    try {
-      await caisseService.closeCaisseSession({
-        montant_compte: amount,
-        ...(closeNotes.trim() ? { notes: closeNotes.trim() } : {}),
-      })
-      setSessionPromptOpen(false)
-      await quit()
-    } catch (err) {
-      setCloseError(
-        err instanceof ApiError
-          ? err.details || err.message
-          : "La clôture de la caisse a échoué. Réessayez."
-      )
-    } finally {
-      setClosingSession(false)
-    }
-  }
-
-  function continueSession() {
-    if (currentSession?.is_previous_day) return
-    setSessionPromptOpen(false)
-    navigate("/caisse")
-  }
-
-  async function logoutOnly() {
-    setSessionPromptOpen(false)
-    await quit()
   }
 
   if (!user) return null
@@ -171,10 +153,14 @@ export function HomePage() {
       disabled: sessionLoading || !hasOpenSession || Boolean(sessionError),
     },
     {
-      label: hasOpenSession ? "Quitter sans clôturer" : "Quitter",
+      label: loggingOut
+        ? "Déconnexion…"
+        : hasOpenSession
+          ? "Quitter sans clôturer"
+          : "Quitter",
       icon: LogOutIcon,
       onClick: () => void quit(),
-      disabled: false,
+      disabled: loggingOut,
     },
   ]
 
@@ -187,9 +173,9 @@ export function HomePage() {
         <h1 className="mt-4 text-3xl font-semibold">Caisse</h1>
         <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">
           Au début du service, ouvrez la caisse avec le fond compté. Les ventes
-          exigent une caisse ouverte. À la fin, comptez toutes les espèces,
-          fond compris, puis clôturez pour calculer l&apos;écart. Se déconnecter
-          seul ne clôture pas la caisse.
+          exigent une caisse ouverte. À la fin, comptez toutes les espèces, fond
+          compris, puis clôturez pour calculer l&apos;écart. Se déconnecter seul
+          ne clôture pas la caisse.
         </p>
         {sessionError ? (
           <p role="alert" className="mt-2 text-sm text-destructive">
@@ -231,114 +217,111 @@ export function HomePage() {
         </Button>
       </section>
 
-      {currentSession?.status === "OUVERTE" ? (
-        <AlertDialog open={sessionPromptOpen}>
-          <AlertDialogContent className="sm:max-w-lg">
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                Une session de caisse est encore ouverte
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                Session {currentSession.session_code} du{" "}
-                {currentSession.business_date}.
-                {currentSession.is_previous_day
-                  ? " Elle doit être clôturée avant toute nouvelle vente."
-                  : " Choisissez si vous souhaitez la reprendre ou terminer votre connexion."}
-                {" "}Une déconnexion seule laisse la caisse ouverte. Pour la
-                clôturer, saisissez le total des espèces comptées, fond compris.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-
-            <div className="grid gap-3">
-              <div className="grid gap-1.5">
-                <label
-                  htmlFor="cashierCloseAmount"
-                  className="text-sm font-medium"
-                >
-                  Espèces comptées dans le tiroir (Ariary)
-                </label>
-                <Input
-                  id="cashierCloseAmount"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={closeAmount}
-                  onChange={(event) => setCloseAmount(event.target.value)}
-                  disabled={closingSession || loggingOut}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Le montant théorique actuel est{" "}
-                  {currentSession.montant_theorique_especes ??
-                    currentSession.fond_ouverture}{" "}
-                  Ariary. Comptez tout l&apos;argent du tiroir, fond compris;
-                  l&apos;écart est calculé à la clôture.
-                </p>
-              </div>
-              <div className="grid gap-1.5">
-                <label
-                  htmlFor="cashierCloseNotes"
-                  className="text-sm font-medium"
-                >
-                  Note de clôture (optionnel)
-                </label>
-                <Input
-                  id="cashierCloseNotes"
-                  value={closeNotes}
-                  onChange={(event) => setCloseNotes(event.target.value)}
-                  disabled={closingSession || loggingOut}
-                  placeholder="Commentaire sur la clôture"
-                />
-              </div>
-              {closeError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {closeError}
-                </p>
-              ) : null}
+      {hasOpenSession ? (
+        <section aria-labelledby="session-sales-title" className="grid gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="session-sales-title" className="text-xl font-semibold">
+                Ventes de la session
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Liste des ventes enregistrées depuis l’ouverture de la caisse.
+              </p>
             </div>
+            <AtomButton
+              size="sm"
+              variant="outline"
+              iconLeft={RefreshCwIcon}
+              disabled={salesLoading}
+              onClick={() => setSalesReloadKey((key) => key + 1)}
+            >
+              Actualiser
+            </AtomButton>
+          </div>
 
-            <AlertDialogFooter className="sm:flex-col sm:items-stretch">
-              <Button
+          {salesError ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 p-4"
+            >
+              <p className="text-sm text-destructive">{salesError}</p>
+              <AtomButton
+                size="sm"
                 variant="outline"
-                className="w-full"
-                disabled={
-                  closingSession ||
-                  loggingOut ||
-                  Boolean(currentSession.is_previous_day)
-                }
-                onClick={continueSession}
+                onClick={() => setSalesReloadKey((key) => key + 1)}
               >
-                <PlayCircleIcon />
-                Continuer la session précédente
-              </Button>
-              <Button
-                variant="destructive"
-                className="w-full"
-                disabled={
-                  closingSession ||
-                  loggingOut ||
-                  parseAmount(closeAmount) === null
-                }
-                onClick={() => void closeAndLogout()}
-              >
-                <LockKeyholeIcon />
-                {closingSession
-                  ? "Clôture…"
-                  : "Clôturer la caisse et se déconnecter"}
-              </Button>
-              <Button
-                variant="ghost"
-                className="w-full"
-                disabled={closingSession || loggingOut}
-                onClick={() => void logoutOnly()}
-              >
-                <LogOutIcon />
-                {loggingOut
-                  ? "Déconnexion…"
-                  : "Se déconnecter sans clôturer"}
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+                Réessayer
+              </AtomButton>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>N° vente</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Mode de paiement</TableHead>
+                    <TableHead>État</TableHead>
+                    <TableHead className="text-right">Montant TTC</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {salesLoading ? (
+                    Array.from({ length: 4 }).map((_, index) => (
+                      <TableRow key={`sale-skeleton-${index}`}>
+                        <TableCell colSpan={5}>
+                          <Skeleton className="h-8 w-full" />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : sales.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={5}
+                        className="py-10 text-center text-sm text-muted-foreground"
+                      >
+                        Aucune vente enregistrée pour cette session.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    sales.map((sale) => (
+                      <TableRow key={sale.vente_id}>
+                        <TableCell className="font-mono text-xs">
+                          {sale.vente_code}
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {formatVenteDateTime(sale.created_at)}
+                        </TableCell>
+                        <TableCell>
+                          {ventePaymentLabel({
+                            offert: sale.offert,
+                            mode: sale.mode_paiement,
+                            provider: sale.mobile_money_provider,
+                          })}
+                        </TableCell>
+                        <TableCell>
+                          {venteComptantStatusLabel(sale.status)}
+                        </TableCell>
+                        <TableCell className="text-right font-medium tabular-nums">
+                          {formatVenteMoney(sale.montant_ttc)}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+          {!salesError ? (
+            <MPagination
+              page={salesPage}
+              limit={SALES_PAGE_SIZE}
+              total={salesTotal}
+              disabled={salesLoading}
+              onPageChange={setSalesPage}
+            />
+          ) : null}
+        </section>
       ) : null}
     </div>
   )

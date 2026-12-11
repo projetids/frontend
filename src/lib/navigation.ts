@@ -50,12 +50,6 @@ export const appNavigation: TAppSidebarGroup[] = [
         roles: ["admin"],
         children: [
           {
-            label: "Suivi des ventes",
-            icon: WalletIcon,
-            href: "/ventes?tab=comptant",
-            roles: ["admin"],
-          },
-          {
             label: "Bon de commande",
             icon: ClipboardListIcon,
             href: "/ventes/commandes",
@@ -68,7 +62,7 @@ export const appNavigation: TAppSidebarGroup[] = [
             roles: ["admin"],
           },
           {
-            label: "Factures de ventes",
+            label: "Factures ventes",
             icon: FileTextIcon,
             href: "/ventes/factures",
             roles: ["admin"],
@@ -237,8 +231,6 @@ export const appNavigation: TAppSidebarGroup[] = [
   },
   {
     label: "Compte",
-    items: [
-      { label: "Mon profil", icon: UserRoundIcon, href: "/profile" },
-    ],
+    items: [{ label: "Mon profil", icon: UserRoundIcon, href: "/profile" }],
   },
 ]

@@ -542,6 +542,18 @@ export function UserPermissionsPage() {
             ? "Activez les flags POS/caisse de chaque utilisateur et gérez le catalogue dynamique des permissions. Les admins sont limités aux utilisateurs de leur point de vente ; le superadmin gère tout le catalogue."
             : "Consultez les permissions POS/caisse de votre compte. Seul un administrateur peut les modifier."}
         </p>
+        {canManageUsers ? (
+          <p
+            role="note"
+            className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm"
+          >
+            Dans Administration &gt; Permissions, sélectionnez le caissier et
+            laissez A42 « Vente avec stock négatif » désactivée, puis
+            enregistrez. Ainsi, les articles au stock nul ou négatif sont
+            bloqués et les quantités sont limitées au stock disponible. Si A42
+            est activée, ce compte peut vendre au-delà du stock disponible.
+          </p>
+        ) : null}
       </header>
 
       {/* Permissions d'un utilisateur */}
