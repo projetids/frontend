@@ -1,7 +1,11 @@
 import { useId } from "react"
 import { AtomButton, AtomLabel, AtomTextarea } from "@/components/atoms"
 import { Checkbox } from "@/components/ui/checkbox"
-import { ARTICLE_UNIT_OPTIONS, formatArticlePrice, formatArticleRate } from "@/lib/articles"
+import {
+  ARTICLE_UNIT_OPTIONS,
+  formatArticlePrice,
+  formatArticleRate,
+} from "@/lib/articles"
 import type {
   ApiArticleFamily,
   ApiArticlePrices,
@@ -9,6 +13,7 @@ import type {
 } from "@/types/api"
 import { MField } from "./m-field"
 import { MSelectField } from "./m-select-field"
+import { useCurrencyUpdates } from "@/lib/currency"
 
 // Formulaire d'article (création et modification). Reprend le DTO de l'API :
 // code, désignation, unité et famille sont requis ; les codes secondaires, les
@@ -109,6 +114,7 @@ export function MArticleForm({
   pricingPreview = null,
   pricingLoading = false,
 }: MArticleFormProps) {
+  useCurrencyUpdates()
   const barcodeId = useId()
   const locationId = useId()
   const publishId = useId()
@@ -139,10 +145,6 @@ export function MArticleForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Identification</h4>
-          <p className="text-xs text-muted-foreground">
-            La désignation, la famille et l&apos;unité sont obligatoires. Le
-            code article est généré automatiquement par le serveur.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {/* <MField
@@ -240,10 +242,6 @@ export function MArticleForm({
       <section className="grid gap-4 border-t pt-6">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Tarification</h4>
-          <p className="text-xs text-muted-foreground">
-            Montants en Ariary. Laissez à 0 si l&apos;article n&apos;est pas
-            encore valorisé.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <MField
@@ -331,7 +329,7 @@ export function MArticleForm({
             disabled={submitting}
           />
         </div>
-        {(pricingPreview || pricingLoading) ? (
+        {pricingPreview || pricingLoading ? (
           <div className="rounded-lg border bg-muted/40 p-3 text-xs">
             <p className="mb-2 flex items-center gap-2 font-medium">
               Aperçu du calcul
@@ -343,27 +341,43 @@ export function MArticleForm({
               <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">PA HT</dt>
-                  <dd className="font-medium">{formatArticlePrice(pricingPreview.article_purchase_price_ht)}</dd>
+                  <dd className="font-medium">
+                    {formatArticlePrice(
+                      pricingPreview.article_purchase_price_ht
+                    )}
+                  </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">PA TTC</dt>
-                  <dd className="font-medium">{formatArticlePrice(pricingPreview.article_purchase_price_ttc)}</dd>
+                  <dd className="font-medium">
+                    {formatArticlePrice(
+                      pricingPreview.article_purchase_price_ttc
+                    )}
+                  </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">PV HT</dt>
-                  <dd className="font-medium">{formatArticlePrice(pricingPreview.article_sale_price_ht)}</dd>
+                  <dd className="font-medium">
+                    {formatArticlePrice(pricingPreview.article_sale_price_ht)}
+                  </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">PV TTC</dt>
-                  <dd className="font-medium">{formatArticlePrice(pricingPreview.article_sale_price_ttc)}</dd>
+                  <dd className="font-medium">
+                    {formatArticlePrice(pricingPreview.article_sale_price_ttc)}
+                  </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">Marge</dt>
-                  <dd className="font-medium">{formatArticlePrice(pricingPreview.article_margin)}</dd>
+                  <dd className="font-medium">
+                    {formatArticlePrice(pricingPreview.article_margin)}
+                  </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">Taux de marge</dt>
-                  <dd className="font-medium">{formatArticleRate(pricingPreview.article_margin_rate)}</dd>
+                  <dd className="font-medium">
+                    {formatArticleRate(pricingPreview.article_margin_rate)}
+                  </dd>
                 </div>
               </dl>
             ) : null}
@@ -374,10 +388,6 @@ export function MArticleForm({
       <section className="grid gap-4 border-t pt-6">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Stock</h4>
-          <p className="text-xs text-muted-foreground">
-            Quantités dénormalisées, à titre indicatif : elles seront pilotées
-            par les mouvements de stock.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <MField
@@ -429,9 +439,6 @@ export function MArticleForm({
         <section className="grid gap-4 border-t pt-6">
           <div className="flex flex-col gap-0.5">
             <h4 className="text-sm font-medium">Rattachement</h4>
-            <p className="text-xs text-muted-foreground">
-              Chaque article appartient à un seul point de vente.
-            </p>
           </div>
           <MField
             label="Point de vente (UUID)"
@@ -462,10 +469,6 @@ export function MArticleForm({
           />
           <label htmlFor={publishId} className="grid cursor-pointer gap-0.5">
             <span className="text-sm font-medium">Article publié</span>
-            <span className="text-xs text-muted-foreground">
-              Un article en veille reste consultable mais n&apos;est plus
-              proposé dans les sélecteurs de vente.
-            </span>
           </label>
         </div>
       </section>

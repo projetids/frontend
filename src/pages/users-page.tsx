@@ -2,13 +2,7 @@ import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { MConfirmDialog } from "@/components/molecules"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -82,19 +76,22 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
 
   useEffect(() => {
     let cancelled = false
-    const loadPointOfSaleNames = user?.role === "superadmin"
-      ? listPointOfSaleOptions().then(({ options }) => options)
-      : user?.role === "admin"
-        ? authService.getCashierPointOfSales().then(({ pointsOfSale }) => pointsOfSale)
-        : Promise.resolve([])
+    const loadPointOfSaleNames =
+      user?.role === "superadmin"
+        ? listPointOfSaleOptions().then(({ options }) => options)
+        : user?.role === "admin"
+          ? authService
+              .getCashierPointOfSales()
+              .then(({ pointsOfSale }) => pointsOfSale)
+          : Promise.resolve([])
 
     void loadPointOfSaleNames
       .then((options) => {
         if (!cancelled) {
           setPointOfSaleNames(
             Object.fromEntries(
-              options.map((pointOfSale) => [pointOfSale.id, pointOfSale.name]),
-            ),
+              options.map((pointOfSale) => [pointOfSale.id, pointOfSale.name])
+            )
           )
         }
       })
@@ -121,14 +118,14 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
           ? await authService.getAdmins({
               ...query,
               sort_by: sortBy === "role" ? "user_name" : sortBy,
-              status:
-                statusFilter === "all" ? undefined : statusFilter,
+              status: statusFilter === "all" ? undefined : statusFilter,
             })
           : await authService.getUsers(query)
         if (cancelled) return
-        const filtered = isSuperadmin || statusFilter === "all"
-          ? list
-          : list.filter((u) => u.user_status === statusFilter)
+        const filtered =
+          isSuperadmin || statusFilter === "all"
+            ? list
+            : list.filter((u) => u.user_status === statusFilter)
         setUsers(filtered)
         setTotal(envelope.meta?.total ?? list.length)
       } catch (err) {
@@ -136,7 +133,7 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
         setError(
           err instanceof ApiError
             ? err.details || err.message
-            : "Impossible de charger les utilisateurs.",
+            : "Impossible de charger les utilisateurs."
         )
       } finally {
         if (!cancelled) setLoading(false)
@@ -308,9 +305,9 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
       <Card>
         <CardHeader>
           <CardTitle>Liste des utilisateurs</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-sm font-normal text-muted-foreground">
             {total} compte{total > 1 ? "s" : ""} au total.
-          </CardDescription>
+          </CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -363,8 +360,8 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
                     <TableCell>
                       {account.point_of_sale?.name ??
                         (account.point_of_sale_id
-                          ? pointOfSaleNames[account.point_of_sale_id] ??
-                            account.point_of_sale_id
+                          ? (pointOfSaleNames[account.point_of_sale_id] ??
+                            account.point_of_sale_id)
                           : "-")}
                     </TableCell>
                     <TableCell>
@@ -396,7 +393,10 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
                               size="sm"
                               variant="outline"
                               onClick={() =>
-                                setConfirmation({ action: "reactivate", account })
+                                setConfirmation({
+                                  action: "reactivate",
+                                  account,
+                                })
                               }
                             >
                               Réactiver

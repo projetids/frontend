@@ -46,7 +46,7 @@ export function OPointOfSalesTable({
     )
   }
 
-  const columnCount = 4
+  const columnCount = 5
 
   return (
     <div className="overflow-hidden rounded-lg border">
@@ -56,6 +56,7 @@ export function OPointOfSalesTable({
             <TableHead className="w-40">Code</TableHead>
             <TableHead>Nom</TableHead>
             <TableHead>Adresse</TableHead>
+            <TableHead>Devise</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -100,6 +101,9 @@ export function OPointOfSalesTable({
                   >
                     {pos.address?.trim() || "-"}
                   </span>
+                </TableCell>
+                <TableCell className="font-mono text-sm">
+                  {pos.currency_code ?? "MGA"}
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">

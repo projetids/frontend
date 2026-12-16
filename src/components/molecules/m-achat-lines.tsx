@@ -97,9 +97,6 @@ export function MAchatLinesEditor({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Lignes du document</h4>
-          <p className="text-xs text-muted-foreground">
-            Une quantité strictement positive par article.
-          </p>
         </div>
         <AtomButton
           type="button"
@@ -161,9 +158,7 @@ export function MAchatLinesEditor({
                   }
                   options={articleOptions}
                   placeholder={
-                    optionsLoading
-                      ? "Chargement…"
-                      : "Sélectionner un article…"
+                    optionsLoading ? "Chargement…" : "Sélectionner un article…"
                   }
                   error={lineError?.article_id}
                   disabled={disabled}
@@ -198,9 +193,6 @@ export function MAchatLinesEditor({
                   />
                 ) : null}
               </div>
-              {line.hint ? (
-                <p className="text-xs text-muted-foreground">{line.hint}</p>
-              ) : null}
             </div>
           )
         })}

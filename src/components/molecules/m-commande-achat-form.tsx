@@ -96,9 +96,6 @@ export function MCommandeAchatForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Commande fournisseur</h4>
-          <p className="text-xs text-muted-foreground">
-            Le bon de commande engage le fournisseur sans modifier le stock.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MSelectField
@@ -115,7 +112,9 @@ export function MCommandeAchatForm({
             searchPlaceholder="Rechercher un fournisseur…"
           />
           <div className="grid gap-1.5">
-            <label className="text-sm font-medium">Date de livraison prévue</label>
+            <label className="text-sm font-medium">
+              Date de livraison prévue
+            </label>
             <MDatePicker
               value={values.expected_date}
               onChange={(v) => onChange({ expected_date: v })}

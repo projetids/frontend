@@ -2,13 +2,7 @@ import { useState } from "react"
 import { UploadIcon } from "lucide-react"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/context/auth-context"
 import { roleLabel } from "@/lib/roles"
 import { splitArticlesFile, type SplitResult } from "@/lib/split-articles"
@@ -56,18 +50,14 @@ export function SplitArticlesPage() {
           Séparation Articles.xls
         </h1>
         <p className="text-muted-foreground">
-          Génère deux fichiers Excel prêts à importer : les familles d'articles et
-          les articles (avec l'identifiant de famille renseigné).
+          Génère deux fichiers Excel prêts à importer : les familles d'articles
+          et les articles (avec l'identifiant de famille renseigné).
         </p>
       </header>
 
       <Card>
         <CardHeader>
           <CardTitle>Fichier source</CardTitle>
-          <CardDescription>
-            Sélectionnez le fichier `Articles.xls`. Les deux fichiers seront
-            téléchargés automatiquement.
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <input
@@ -96,9 +86,6 @@ export function SplitArticlesPage() {
               <p>
                 <strong>{result.excludedCount}</strong> ligne(s) exclue(s) (sans
                 famille).
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Familles : {result.familyNames.join(", ")}
               </p>
             </div>
           ) : null}

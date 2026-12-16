@@ -15,6 +15,7 @@ import {
   venteReportLabel,
 } from "@/lib/ventes"
 import type { ApiArticleFamily, ApiVenteReportRow } from "@/types/api"
+import { useCurrencyUpdates } from "@/lib/currency"
 
 // Rapport de ventes agrégé (BL validés + ventes comptant validées) : par article
 // ou par famille. `total_qty` et `total_ht` sont des agrégats SQL.
@@ -36,6 +37,7 @@ export function OVentesReportTable({
   error,
   onRetry,
 }: OVentesReportTableProps) {
+  useCurrencyUpdates()
   if (error) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6">

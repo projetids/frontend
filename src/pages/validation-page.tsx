@@ -4,16 +4,8 @@ import { cn } from "cn"
 import { toast } from "sonner"
 import { AtomButton } from "@/components/atoms"
 import { MField, MPasswordField } from "@/components/molecules"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Checkbox,
-} from "@/components/ui/checkbox"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Select,
   SelectContent,
@@ -100,7 +92,7 @@ export function ValidationPage() {
   })
   const [creatingCaisier, setCreatingCaisier] = useState(false)
   const [tab, setTab] = useState<ValidationTab>(() =>
-    locationState?.validationTab === "validation" ? "validation" : "creation",
+    locationState?.validationTab === "validation" ? "validation" : "creation"
   )
 
   useEffect(() => {
@@ -137,7 +129,8 @@ export function ValidationPage() {
     if (isSuperadmin) return
 
     setPointOfSaleOptionsLoading(true)
-    void authService.getCashierPointOfSales()
+    void authService
+      .getCashierPointOfSales()
       .then(({ pointsOfSale }) => {
         if (cancelled) return
         setPointOfSaleOptions(pointsOfSale)
@@ -148,7 +141,10 @@ export function ValidationPage() {
       .catch((err) => {
         if (!cancelled) {
           toast.error("Chargement des points de vente impossibles", {
-            description: err instanceof ApiError ? err.details || err.message : "Erreur inattendue",
+            description:
+              err instanceof ApiError
+                ? err.details || err.message
+                : "Erreur inattendue",
           })
         }
       })
@@ -214,12 +210,13 @@ export function ValidationPage() {
       setCreatingCaisier(true)
       try {
         const phone = values.phone.trim()
-        const { envelope, temporary_password, email_sent } = await authService.createCashier({
-          user_name: values.name.trim(),
-          user_mail: values.mail.trim().toLowerCase(),
-          ...(phone ? { user_phone: phone } : {}),
-          point_of_sale_id: values.pointOfSale,
-        })
+        const { envelope, temporary_password, email_sent } =
+          await authService.createCashier({
+            user_name: values.name.trim(),
+            user_mail: values.mail.trim().toLowerCase(),
+            ...(phone ? { user_phone: phone } : {}),
+            point_of_sale_id: values.pointOfSale,
+          })
         if (email_sent) {
           toast.success("Caissier créé et identifiants envoyés", {
             description: `Un email a été envoyé à ${values.mail.trim().toLowerCase()}. Le changement du mot de passe sera obligatoire à la première connexion.`,
@@ -285,7 +282,7 @@ export function ValidationPage() {
                 "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
                 tab === "creation"
                   ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               Création
@@ -299,223 +296,236 @@ export function ValidationPage() {
                 "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
                 tab === "validation"
                   ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               Validation
             </button>
           </div>
 
-      {tab === "creation" && isSuperadmin ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Créer un compte admin</CardTitle>
-            <CardDescription>
-              Compte activé immédiatement. Un e-mail de confirmation sera envoyé à l’admin. Il sera rattaché au point de vente sélectionné.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateAdmin} className="grid gap-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <MField
-                  label="Nom complet"
-                  id="adminName"
-                  value={adminForm.values.name}
-                  error={adminForm.errors.name}
-                  onChange={adminForm.handleChange("name")}
-                  autoComplete="off"
-                  disabled={creating}
-                  required
-                />
-                <MField
-                  label="Adresse e-mail"
-                  type="email"
-                  id="adminMail"
-                  value={adminForm.values.mail}
-                  error={adminForm.errors.mail}
-                  onChange={adminForm.handleChange("mail")}
-                  autoComplete="off"
-                  disabled={creating}
-                  required
-                />
-                <MField
-                  label="Téléphone"
-                  id="adminPhone"
-                  value={adminForm.values.phone}
-                  error={adminForm.errors.phone}
-                  description="Optionnel - utilisé pour vous contacter."
-                  onChange={adminForm.handleChange("phone")}
-                  autoComplete="off"
-                  disabled={creating}
-                />
-                <MPasswordField
-                  label="Mot de passe"
-                  id="adminPassword"
-                  value={adminForm.values.password}
-                  error={adminForm.errors.password}
-                  description="8 caractères min., avec casse variée, chiffre et caractère spécial."
-                  onChange={adminForm.handleChange("password")}
-                  autoComplete="new-password"
-                  disabled={creating}
-                  required
-                />
-              </div>
-              <div className="grid gap-2">
-                <span className="text-sm font-medium">Points de vente attribués</span>
-                {pointOfSaleOptionsLoading ? (
-                  <p className="text-sm text-muted-foreground">
-                    Chargement des points de vente…
-                  </p>
-                ) : pointOfSaleOptions.length > 0 ? (
-                  <div className="grid gap-2 rounded-md border p-3 sm:grid-cols-2">
-                    {pointOfSaleOptions.map((pointOfSale) => (
-                      <label
-                        key={pointOfSale.id}
-                        className="flex items-center gap-2 text-sm"
-                      >
-                        <Checkbox
-                          checked={adminForm.values.pointOfSales.includes(
-                            pointOfSale.point_of_sale_code,
-                          )}
-                          disabled={creating}
-                          onCheckedChange={(checked) => {
-                            const selected = adminForm.values.pointOfSales
-                            adminForm.setFieldValue(
-                              "pointOfSales",
-                              checked
-                                ? [...selected, pointOfSale.point_of_sale_code]
-                                : selected.filter(
-                                    (value) => value !== pointOfSale.point_of_sale_code,
-                                  ),
-                            )
-                          }}
-                        />
-                        <span>
-                          {pointOfSale.name} ({pointOfSale.point_of_sale_code})
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Aucun point de vente disponible. Un POS et son dépôt principal seront créés automatiquement.
-                  </p>
-                )}
-                {adminForm.errors.pointOfSales ? (
-                  <p className="text-sm text-destructive">
-                    {adminForm.errors.pointOfSales}
-                  </p>
-                ) : null}
-                <p className="text-xs text-muted-foreground">
-                  Sélectionnez les POS à attribuer, ou laissez vide pour créer un POS et son dépôt principal automatiquement.
-                </p>
-              </div>
-              <div>
-                <AtomButton
-                  type="submit"
-                  disabled={creating || pointOfSaleOptionsLoading}
-                >
-                  {creating ? "Création…" : "Créer l'admin"}
-                </AtomButton>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {tab === "creation" && !isSuperadmin ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Créer un caissier</CardTitle>
-            <CardDescription>
-              Le compte est créé actif sur le point de vente choisi. Les identifiants
-              temporaires sont envoyés à l'adresse e-mail saisie ; le caissier
-              devra changer son mot de passe à sa première connexion.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateCaisier} className="grid gap-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <MField
-                  label="Nom complet"
-                  id="caissierName"
-                  value={caissierForm.values.name}
-                  error={caissierForm.errors.name}
-                  onChange={caissierForm.handleChange("name")}
-                  autoComplete="off"
-                  disabled={creatingCaisier}
-                  required
-                />
-                <MField
-                  label="Adresse e-mail"
-                  type="email"
-                  id="caissierMail"
-                  value={caissierForm.values.mail}
-                  error={caissierForm.errors.mail}
-                  onChange={caissierForm.handleChange("mail")}
-                  autoComplete="off"
-                  disabled={creatingCaisier}
-                  required
-                />
-                <MField
-                  label="Téléphone"
-                  id="caissierPhone"
-                  value={caissierForm.values.phone}
-                  error={caissierForm.errors.phone}
-                  description="Optionnel - utilisé pour vous contacter."
-                  onChange={caissierForm.handleChange("phone")}
-                  autoComplete="off"
-                  disabled={creatingCaisier}
-                />
-              </div>
-              <div className="grid max-w-xl gap-2">
-                <label htmlFor="cashierPointOfSale" className="text-sm font-medium">
-                  Point de vente du caissier
-                </label>
-                <Select
-                  value={caissierForm.values.pointOfSale}
-                  onValueChange={(value) =>
-                    caissierForm.setFieldValue("pointOfSale", value)
-                  }
-                  disabled={creatingCaisier || pointOfSaleOptionsLoading || pointOfSaleOptions.length === 0}
-                >
-                  <SelectTrigger id="cashierPointOfSale">
-                    <SelectValue
-                      placeholder={
-                        pointOfSaleOptionsLoading
-                          ? "Chargement des points de vente…"
-                          : "Choisir un point de vente"
-                      }
+          {tab === "creation" && isSuperadmin ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Créer un compte admin</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleCreateAdmin} className="grid gap-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <MField
+                      label="Nom complet"
+                      id="adminName"
+                      value={adminForm.values.name}
+                      error={adminForm.errors.name}
+                      onChange={adminForm.handleChange("name")}
+                      autoComplete="off"
+                      disabled={creating}
+                      required
                     />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {pointOfSaleOptions.map((pointOfSale) => (
-                      <SelectItem key={pointOfSale.id} value={pointOfSale.id}>
-                        {pointOfSale.name} ({pointOfSale.point_of_sale_code})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {caissierForm.errors.pointOfSale ? (
-                  <p className="text-sm text-destructive">
-                    {caissierForm.errors.pointOfSale}
-                  </p>
-                ) : null}
-              </div>
-              <div>
-                <AtomButton
-                  type="submit"
-                  disabled={creatingCaisier || pointOfSaleOptionsLoading || pointOfSaleOptions.length === 0}
-                >
-                  {creatingCaisier ? "Création…" : "Créer le caissier"}
-                </AtomButton>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      ) : null}
+                    <MField
+                      label="Adresse e-mail"
+                      type="email"
+                      id="adminMail"
+                      value={adminForm.values.mail}
+                      error={adminForm.errors.mail}
+                      onChange={adminForm.handleChange("mail")}
+                      autoComplete="off"
+                      disabled={creating}
+                      required
+                    />
+                    <MField
+                      label="Téléphone"
+                      id="adminPhone"
+                      value={adminForm.values.phone}
+                      error={adminForm.errors.phone}
+                      description="Optionnel - utilisé pour vous contacter."
+                      onChange={adminForm.handleChange("phone")}
+                      autoComplete="off"
+                      disabled={creating}
+                    />
+                    <MPasswordField
+                      label="Mot de passe"
+                      id="adminPassword"
+                      value={adminForm.values.password}
+                      error={adminForm.errors.password}
+                      description="8 caractères min., avec casse variée, chiffre et caractère spécial."
+                      onChange={adminForm.handleChange("password")}
+                      autoComplete="new-password"
+                      disabled={creating}
+                      required
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <span className="text-sm font-medium">
+                      Points de vente attribués
+                    </span>
+                    {pointOfSaleOptionsLoading ? (
+                      <p className="text-sm text-muted-foreground">
+                        Chargement des points de vente…
+                      </p>
+                    ) : pointOfSaleOptions.length > 0 ? (
+                      <div className="grid gap-2 rounded-md border p-3 sm:grid-cols-2">
+                        {pointOfSaleOptions.map((pointOfSale) => (
+                          <label
+                            key={pointOfSale.id}
+                            className="flex items-center gap-2 text-sm"
+                          >
+                            <Checkbox
+                              checked={adminForm.values.pointOfSales.includes(
+                                pointOfSale.point_of_sale_code
+                              )}
+                              disabled={creating}
+                              onCheckedChange={(checked) => {
+                                const selected = adminForm.values.pointOfSales
+                                adminForm.setFieldValue(
+                                  "pointOfSales",
+                                  checked
+                                    ? [
+                                        ...selected,
+                                        pointOfSale.point_of_sale_code,
+                                      ]
+                                    : selected.filter(
+                                        (value) =>
+                                          value !==
+                                          pointOfSale.point_of_sale_code
+                                      )
+                                )
+                              }}
+                            />
+                            <span>
+                              {pointOfSale.name} (
+                              {pointOfSale.point_of_sale_code})
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Aucun point de vente disponible. Un POS et son dépôt
+                        principal seront créés automatiquement.
+                      </p>
+                    )}
+                    {adminForm.errors.pointOfSales ? (
+                      <p className="text-sm text-destructive">
+                        {adminForm.errors.pointOfSales}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div>
+                    <AtomButton
+                      type="submit"
+                      disabled={creating || pointOfSaleOptionsLoading}
+                    >
+                      {creating ? "Création…" : "Créer l'admin"}
+                    </AtomButton>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          ) : null}
 
-      {tab === "validation" ? <UsersPage embedded /> : null}
+          {tab === "creation" && !isSuperadmin ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Créer un caissier</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleCreateCaisier} className="grid gap-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <MField
+                      label="Nom complet"
+                      id="caissierName"
+                      value={caissierForm.values.name}
+                      error={caissierForm.errors.name}
+                      onChange={caissierForm.handleChange("name")}
+                      autoComplete="off"
+                      disabled={creatingCaisier}
+                      required
+                    />
+                    <MField
+                      label="Adresse e-mail"
+                      type="email"
+                      id="caissierMail"
+                      value={caissierForm.values.mail}
+                      error={caissierForm.errors.mail}
+                      onChange={caissierForm.handleChange("mail")}
+                      autoComplete="off"
+                      disabled={creatingCaisier}
+                      required
+                    />
+                    <MField
+                      label="Téléphone"
+                      id="caissierPhone"
+                      value={caissierForm.values.phone}
+                      error={caissierForm.errors.phone}
+                      description="Optionnel - utilisé pour vous contacter."
+                      onChange={caissierForm.handleChange("phone")}
+                      autoComplete="off"
+                      disabled={creatingCaisier}
+                    />
+                  </div>
+                  <div className="grid max-w-xl gap-2">
+                    <label
+                      htmlFor="cashierPointOfSale"
+                      className="text-sm font-medium"
+                    >
+                      Point de vente du caissier
+                    </label>
+                    <Select
+                      value={caissierForm.values.pointOfSale}
+                      onValueChange={(value) =>
+                        caissierForm.setFieldValue("pointOfSale", value)
+                      }
+                      disabled={
+                        creatingCaisier ||
+                        pointOfSaleOptionsLoading ||
+                        pointOfSaleOptions.length === 0
+                      }
+                    >
+                      <SelectTrigger id="cashierPointOfSale">
+                        <SelectValue
+                          placeholder={
+                            pointOfSaleOptionsLoading
+                              ? "Chargement des points de vente…"
+                              : "Choisir un point de vente"
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {pointOfSaleOptions.map((pointOfSale) => (
+                          <SelectItem
+                            key={pointOfSale.id}
+                            value={pointOfSale.id}
+                          >
+                            {pointOfSale.name} ({pointOfSale.point_of_sale_code}
+                            )
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {caissierForm.errors.pointOfSale ? (
+                      <p className="text-sm text-destructive">
+                        {caissierForm.errors.pointOfSale}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div>
+                    <AtomButton
+                      type="submit"
+                      disabled={
+                        creatingCaisier ||
+                        pointOfSaleOptionsLoading ||
+                        pointOfSaleOptions.length === 0
+                      }
+                    >
+                      {creatingCaisier ? "Création…" : "Créer le caissier"}
+                    </AtomButton>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {tab === "validation" ? <UsersPage embedded /> : null}
         </CardContent>
       </Card>
     </div>

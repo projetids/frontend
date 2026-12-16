@@ -11,6 +11,7 @@ import type {
   ApiFactureAchatStatus,
   ApiSupplier,
 } from "@/types/api"
+import { formatCurrencyValue } from "@/lib/currency"
 
 // Libellés et helpers d'affichage du module Achats. Les montants et quantités
 // sont renvoyés par l'API sous forme de chaînes décimales ; les rapports
@@ -98,14 +99,9 @@ export function formatAchatQuantity(value?: string | number | null): string {
   }).format(parsed)
 }
 
-/** Montant lisible avec devise (Ariary), « - » si absent ou invalide. */
+/** Montant lisible dans la devise du point de vente, « - » si invalide. */
 export function formatAchatMoney(value?: string | number | null): string {
-  const parsed = toNumber(value)
-  if (parsed === null) return "-"
-  return `${new Intl.NumberFormat("fr-FR", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(parsed)} Ariary`
+  return formatCurrencyValue(value)
 }
 
 /** Date courte française, « - » si la valeur est absente ou invalide. */

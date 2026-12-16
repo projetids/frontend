@@ -11,13 +11,7 @@ import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { MConfirmDialog, MPagination } from "@/components/molecules"
 import { OCaisseAdminPanel } from "@/components/organisms"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -48,6 +42,7 @@ import {
   normalizeDecimal,
   type ArticleStatusFilter,
 } from "@/lib/articles"
+import { formatCurrencyValue, useCurrencyUpdates } from "@/lib/currency"
 import { roleLabel } from "@/lib/roles"
 import * as articleFamilyService from "@/services/article-family.service"
 import * as articleService from "@/services/article.service"
@@ -94,12 +89,17 @@ function money(value?: string | number | null): string {
   return Number.isFinite(parsed) ? parsed.toFixed(2) : "0.00"
 }
 
+function displayMoney(value?: string | number | null): string {
+  return formatCurrencyValue(value)
+}
+
 function parseAmount(value: string): number | null {
   const parsed = Number(normalizeDecimal(value))
   return value.trim() && Number.isFinite(parsed) && parsed >= 0 ? parsed : null
 }
 
 export function CaissePage() {
+  useCurrencyUpdates()
   const location = useLocation()
   const navigate = useNavigate()
   const closeActionHandled = useRef(false)
@@ -543,7 +543,7 @@ export function CaissePage() {
       toast.success(`Caisse ${closed.session_code} clôturée`, {
         description:
           closed.ecart !== undefined && closed.ecart !== null
-            ? `Écart : ${money(closed.ecart)}`
+            ? `Écart : ${displayMoney(closed.ecart)}`
             : undefined,
       })
     } catch (err) {
@@ -585,7 +585,7 @@ export function CaissePage() {
         : totalTtc
     if (!Number.isFinite(encaisse) || encaisse < totalTtc) {
       toast.error("Montant encaissé insuffisant", {
-        description: `Le montant doit être au moins égal au TTC (${money(totalTtc)}).`,
+        description: `Le montant doit être au moins égal au TTC (${displayMoney(totalTtc)}).`,
       })
       return
     }
@@ -714,11 +714,11 @@ export function CaissePage() {
         <Card className="w-full">
           <CardHeader>
             <CardTitle>Ouverture de caisse</CardTitle>
-            <CardDescription>
+            <p className="text-sm text-muted-foreground">
               {user
                 ? `${user.user_name} · ${roleLabel(user.role)}`
                 : "Caissier"}
-            </CardDescription>
+            </p>
           </CardHeader>
           <CardContent className="grid gap-4">
             <p className="text-sm text-muted-foreground">
@@ -728,7 +728,7 @@ export function CaissePage() {
             </p>
             <div className="grid gap-1.5">
               <label htmlFor="caisseFond" className="text-sm font-medium">
-                Fond de caisse (Ariary)
+                Fond de caisse
               </label>
               <input
                 id="caisseFond"
@@ -771,7 +771,7 @@ export function CaissePage() {
           open={confirmOpenRegister}
           onOpenChange={setConfirmOpenRegister}
           title="Ouvrir la caisse ?"
-          description={`Le fond de ${money(parseAmount(fondOuverture) ?? 0)} sera enregistré pour la journée.`}
+          description={`Le fond de ${displayMoney(parseAmount(fondOuverture) ?? 0)} sera enregistré pour la journée.`}
           confirmLabel="Ouvrir la caisse"
           confirmDisabled={parseAmount(fondOuverture) === null}
           onConfirm={() => void handleOpenRegister()}
@@ -789,10 +789,6 @@ export function CaissePage() {
             <CardTitle>
               Caisse du {session.business_date} encore ouverte
             </CardTitle>
-            <CardDescription>
-              Session {session.session_code} - fermez-la avant d&apos;ouvrir la
-              caisse du jour. Les ventes sont bloquées.
-            </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="grid gap-1.5">
@@ -800,7 +796,7 @@ export function CaissePage() {
                 htmlFor="caissePreviousAmount"
                 className="text-sm font-medium"
               >
-                Total des espèces présentes dans le tiroir (Ariary)
+                Total des espèces présentes dans le tiroir
               </label>
               <input
                 id="caissePreviousAmount"
@@ -811,12 +807,6 @@ export function CaissePage() {
                 onChange={(event) => setMontantCompte(event.target.value)}
                 className="rounded-md border px-3 py-2 text-sm"
               />
-              <p className="text-xs text-muted-foreground">
-                Le fond d&apos;ouverture est déjà enregistré. Saisissez
-                seulement le total réellement compté dans le tiroir, fond
-                compris. La clôture calcule l&apos;écart et doit précéder toute
-                vente du nouveau jour.
-              </p>
             </div>
             <div className="grid gap-1.5">
               <label
@@ -908,15 +898,19 @@ export function CaissePage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Fond d&apos;ouverture</CardDescription>
+              <CardTitle className="text-sm font-normal text-muted-foreground">
+                Fond d&apos;ouverture
+              </CardTitle>
               <CardTitle className="text-lg">
-                {money(session.fond_ouverture)}
+                {displayMoney(session.fond_ouverture)}
               </CardTitle>
             </CardHeader>
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Ventes</CardDescription>
+              <CardTitle className="text-sm font-normal text-muted-foreground">
+                Ventes
+              </CardTitle>
               <CardTitle className="text-lg">
                 {session.nb_ventes ?? 0}
               </CardTitle>
@@ -924,17 +918,21 @@ export function CaissePage() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Total TTC</CardDescription>
+              <CardTitle className="text-sm font-normal text-muted-foreground">
+                Total TTC
+              </CardTitle>
               <CardTitle className="text-lg">
-                {money(session.total_ttc)}
+                {displayMoney(session.total_ttc)}
               </CardTitle>
             </CardHeader>
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Encaissé</CardDescription>
+              <CardTitle className="text-sm font-normal text-muted-foreground">
+                Encaissé
+              </CardTitle>
               <CardTitle className="text-lg">
-                {money(session.total_encaisse)}
+                {displayMoney(session.total_encaisse)}
               </CardTitle>
             </CardHeader>
           </Card>
@@ -950,7 +948,7 @@ export function CaissePage() {
               key={key}
               className="rounded-md border bg-muted/40 px-2 py-1 text-muted-foreground"
             >
-              {key} · {total.nb_ventes} vente(s) · {money(total.total_encaisse)}
+              {key} · {total.nb_ventes} vente(s) · {displayMoney(total.total_encaisse)}
             </span>
           ))}
         </div>
@@ -977,12 +975,6 @@ export function CaissePage() {
           <CardHeader className="flex flex-col gap-3">
             <div>
               <CardTitle>Produits</CardTitle>
-              {!isCashier ? (
-                <CardDescription>
-                  Recherche et pagination serveur - cliquez sur « Ajouter » pour
-                  alimenter le panier.
-                </CardDescription>
-              ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <div className="relative min-w-52 flex-1">
@@ -1095,18 +1087,6 @@ export function CaissePage() {
             </div>
           </CardHeader>
           <CardContent className="grid gap-4">
-            {allowNegativeStock ? (
-              <p className="text-xs text-amber-700" role="note">
-                A42 est activée : cette caisse peut vendre au-delà du stock
-                disponible et créer un solde négatif.
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground" role="note">
-                Les articles dont le stock disponible est nul ou négatif ne
-                peuvent pas être ajoutés à une vente. La quantité vendue est
-                également limitée au stock disponible.
-              </p>
-            )}
             <div className="overflow-hidden rounded-lg border">
               <Table>
                 <TableHeader>
@@ -1226,7 +1206,6 @@ export function CaissePage() {
         <Card>
           <CardHeader>
             <CardTitle>Panier</CardTitle>
-            <CardDescription>{cart.length} article(s)</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="grid gap-2">
@@ -1286,7 +1265,7 @@ export function CaissePage() {
                     className="w-14 rounded border px-1 text-center"
                   />
                   <span className="w-20 text-right">
-                    {money(
+                    {displayMoney(
                       Number(money(l.article.article_sale_price_ttc)) * l.qty
                     )}
                   </span>
@@ -1316,11 +1295,11 @@ export function CaissePage() {
             <div className="flex flex-col gap-2 border-t pt-3">
               <div className="flex justify-between text-sm">
                 <span>Total HT</span>
-                <span>{money(totalHt)}</span>
+                <span>{displayMoney(totalHt)}</span>
               </div>
               <div className="flex justify-between font-semibold">
                 <span>Total TTC</span>
-                <span>{money(totalTtc)}</span>
+                <span>{displayMoney(totalTtc)}</span>
               </div>
             </div>
 
@@ -1377,7 +1356,7 @@ export function CaissePage() {
                   step="0.01"
                   value={montantEncaisse}
                   onChange={(e) => setMontantEncaisse(e.target.value)}
-                  placeholder={money(totalTtc)}
+                  placeholder={displayMoney(totalTtc)}
                   className="rounded border px-2 py-1 text-sm"
                 />
               </div>
@@ -1408,7 +1387,7 @@ export function CaissePage() {
           open={confirmCloseOpen}
           onOpenChange={setConfirmCloseOpen}
           title="Clôturer la caisse ?"
-          description={`Session ${session.session_code} · théorique espèces ${money(session.montant_theorique_especes)}. Saisissez le total réellement présent dans le tiroir, fond compris. Le fond d'ouverture est déjà enregistré; la caisse calcule ensuite l'écart entre le montant compté et le montant théorique.`}
+          description={`Session ${session.session_code} · théorique espèces ${displayMoney(session.montant_theorique_especes)}. Saisissez le total réellement présent dans le tiroir, fond compris. Le fond d'ouverture est déjà enregistré; la caisse calcule ensuite l'écart entre le montant compté et le montant théorique.`}
           confirmLabel="Clôturer la caisse"
           destructive
           confirmDisabled={parseAmount(montantCompte) === null}
@@ -1420,7 +1399,7 @@ export function CaissePage() {
                 htmlFor="caisseCloseAmount"
                 className="text-sm font-medium"
               >
-                Total des espèces présentes dans le tiroir (Ariary)
+                Total des espèces présentes dans le tiroir
               </label>
               <input
                 id="caisseCloseAmount"
@@ -1429,7 +1408,7 @@ export function CaissePage() {
                 step="0.01"
                 value={montantCompte}
                 onChange={(event) => setMontantCompte(event.target.value)}
-                placeholder={money(
+                placeholder={displayMoney(
                   session.montant_theorique_especes ?? session.fond_ouverture
                 )}
                 className="rounded-md border px-3 py-2 text-sm"
@@ -1456,7 +1435,7 @@ export function CaissePage() {
         open={confirmCheckoutOpen}
         onOpenChange={setConfirmCheckoutOpen}
         title="Valider la vente ?"
-        description={`Le panier (${cart.length} article(s)) sera encaissé pour un total de ${money(totalTtc)}.${canPrintTicket ? " Un ticket sera imprimé." : ""}`}
+        description={`Le panier (${cart.length} article(s)) sera encaissé pour un total de ${displayMoney(totalTtc)}.${canPrintTicket ? " Un ticket sera imprimé." : ""}`}
         confirmLabel={
           canPrintTicket ? "Valider et imprimer" : "Valider la vente"
         }

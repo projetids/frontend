@@ -78,7 +78,12 @@ import {
   supplierAchatLabel,
 } from "@/lib/achats"
 import { isDecimalInput, normalizeDecimal } from "@/lib/articles"
-import { maxLengthRule, requiredRule, UUID_REGEX, uuidRule } from "@/lib/validation"
+import {
+  maxLengthRule,
+  requiredRule,
+  UUID_REGEX,
+  uuidRule,
+} from "@/lib/validation"
 import * as achatService from "@/services/achat.service"
 import * as articleFamilyService from "@/services/article-family.service"
 import * as articleService from "@/services/article.service"
@@ -152,7 +157,8 @@ function validateAchatLines(
     if (!line.article_id) {
       lineError.article_id = "L'article est requis."
     } else if (seen.has(line.article_id)) {
-      lineError.article_id = "Cet article est déjà présent dans une autre ligne."
+      lineError.article_id =
+        "Cet article est déjà présent dans une autre ligne."
     } else {
       seen.add(line.article_id)
     }
@@ -173,9 +179,7 @@ function validateAchatLines(
   return lineErrors
 }
 
-function buildReceptionLines(
-  commande: ApiCommandeAchat
-): MAchatLineValues[] {
+function buildReceptionLines(commande: ApiCommandeAchat): MAchatLineValues[] {
   return withFallbackLines(
     (commande.lignes ?? []).map((line) => {
       const ordered = Number(line.qty_ordered)
@@ -307,9 +311,8 @@ export function AchatsPage() {
   const [factureSaving, setFactureSaving] = useState(false)
 
   // Modales de détail.
-  const [viewingCommande, setViewingCommande] = useState<ApiCommandeAchat | null>(
-    null
-  )
+  const [viewingCommande, setViewingCommande] =
+    useState<ApiCommandeAchat | null>(null)
   const [commandeDetailLoading, setCommandeDetailLoading] = useState(false)
   const [viewingReception, setViewingReception] =
     useState<ApiBonReception | null>(null)
@@ -1164,8 +1167,8 @@ export function AchatsPage() {
             <div className="grid gap-1">
               <DialogTitle>Nouvelle réception achat</DialogTitle>
               <DialogDescription>
-                Chaque ligne reçue crée une entrée de stock dans le dépôt choisi.
-                Une réception partielle met à jour la commande source.
+                Chaque ligne reçue crée une entrée de stock dans le dépôt
+                choisi. Une réception partielle met à jour la commande source.
               </DialogDescription>
             </div>
           </DialogHeader>
@@ -1225,9 +1228,9 @@ export function AchatsPage() {
             <div className="grid gap-1">
               <DialogTitle>Nouvelle facture d&apos;achat</DialogTitle>
               <DialogDescription>
-                Sans réception liée, les quantités sont ajoutées au dépôt choisi.
-                Si une réception est liée, son entrée de stock n&apos;est pas
-                répétée.
+                Sans réception liée, les quantités sont ajoutées au dépôt
+                choisi. Si une réception est liée, son entrée de stock
+                n&apos;est pas répétée.
               </DialogDescription>
             </div>
           </DialogHeader>
@@ -1544,9 +1547,7 @@ export function AchatsPage() {
                     label: "Statut",
                     value: (
                       <AtomBadge
-                        variant={achatStatusBadgeVariant(
-                          viewingFacture.status
-                        )}
+                        variant={achatStatusBadgeVariant(viewingFacture.status)}
                       >
                         {factureAchatStatusLabel(viewingFacture.status)}
                       </AtomBadge>
@@ -1642,62 +1643,62 @@ export function AchatsPage() {
                 aria-label="Vues des achats"
                 className="inline-flex flex-wrap items-center gap-1 rounded-lg border bg-muted/40 p-1"
               >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "commandes"}
-                onClick={() => setTab("commandes")}
-                className={
-                  tab === "commandes"
-                    ? "inline-flex h-7 items-center gap-1.5 rounded-md bg-background px-2.5 text-sm font-medium text-foreground shadow-sm transition-colors"
-                    : "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                }
-              >
-                <ClipboardListIcon className="size-4" />
-                Commandes
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "receptions"}
-                onClick={() => setTab("receptions")}
-                className={
-                  tab === "receptions"
-                    ? "inline-flex h-7 items-center gap-1.5 rounded-md bg-background px-2.5 text-sm font-medium text-foreground shadow-sm transition-colors"
-                    : "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                }
-              >
-                <PackageCheckIcon className="size-4" />
-                Réceptions
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "factures"}
-                onClick={() => setTab("factures")}
-                className={
-                  tab === "factures"
-                    ? "inline-flex h-7 items-center gap-1.5 rounded-md bg-background px-2.5 text-sm font-medium text-foreground shadow-sm transition-colors"
-                    : "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                }
-              >
-                <FileTextIcon className="size-4" />
-                Factures
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "rapports"}
-                onClick={() => setTab("rapports")}
-                className={
-                  tab === "rapports"
-                    ? "inline-flex h-7 items-center gap-1.5 rounded-md bg-background px-2.5 text-sm font-medium text-foreground shadow-sm transition-colors"
-                    : "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                }
-              >
-                <ChartNoAxesCombinedIcon className="size-4" />
-                Rapports
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "commandes"}
+                  onClick={() => setTab("commandes")}
+                  className={
+                    tab === "commandes"
+                      ? "inline-flex h-7 items-center gap-1.5 rounded-md bg-background px-2.5 text-sm font-medium text-foreground shadow-sm transition-colors"
+                      : "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  }
+                >
+                  <ClipboardListIcon className="size-4" />
+                  Commandes
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "receptions"}
+                  onClick={() => setTab("receptions")}
+                  className={
+                    tab === "receptions"
+                      ? "inline-flex h-7 items-center gap-1.5 rounded-md bg-background px-2.5 text-sm font-medium text-foreground shadow-sm transition-colors"
+                      : "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  }
+                >
+                  <PackageCheckIcon className="size-4" />
+                  Réceptions
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "factures"}
+                  onClick={() => setTab("factures")}
+                  className={
+                    tab === "factures"
+                      ? "inline-flex h-7 items-center gap-1.5 rounded-md bg-background px-2.5 text-sm font-medium text-foreground shadow-sm transition-colors"
+                      : "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  }
+                >
+                  <FileTextIcon className="size-4" />
+                  Factures
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "rapports"}
+                  onClick={() => setTab("rapports")}
+                  className={
+                    tab === "rapports"
+                      ? "inline-flex h-7 items-center gap-1.5 rounded-md bg-background px-2.5 text-sm font-medium text-foreground shadow-sm transition-colors"
+                      : "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  }
+                >
+                  <ChartNoAxesCombinedIcon className="size-4" />
+                  Rapports
+                </button>
               </div>
             ) : null}
             <div className="flex items-center gap-2">
@@ -1764,10 +1765,7 @@ export function AchatsPage() {
                   onChange={setDateTo}
                   className="w-40"
                 />
-                <Select
-                  value={familyFilter}
-                  onValueChange={setFamilyFilter}
-                >
+                <Select value={familyFilter} onValueChange={setFamilyFilter}>
                   <SelectTrigger
                     size="sm"
                     className="w-56"
@@ -1876,9 +1874,6 @@ export function AchatsPage() {
               <section className="grid gap-3">
                 <div className="flex flex-col gap-0.5">
                   <h3 className="text-sm font-medium">Achats par article</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Agrégat des quantités et montants HT des factures validées.
-                  </p>
                 </div>
                 <OAchatsReportTable
                   mode="article"
@@ -1892,9 +1887,6 @@ export function AchatsPage() {
               <section className="grid gap-3">
                 <div className="flex flex-col gap-0.5">
                   <h3 className="text-sm font-medium">Achats par famille</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Répartition des achats validés par famille d&apos;articles.
-                  </p>
                 </div>
                 <OAchatsReportTable
                   mode="famille"

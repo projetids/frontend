@@ -12,6 +12,7 @@ import type {
   VenteReportGranularite,
   VenteReportSource,
 } from "@/types/api"
+import { formatCurrencyValue } from "@/lib/currency"
 
 // --- Status labels ---
 
@@ -200,10 +201,9 @@ export function formatVenteAmount(value?: string | number | null): string {
   }).format(parsed)
 }
 
-/** Montant lisible avec devise (Ariary), « - » si absent ou invalide. */
+/** Montant lisible dans la devise du point de vente, « - » si invalide. */
 export function formatVenteMoney(value?: string | number | null): string {
-  const amount = formatVenteAmount(value)
-  return amount === "-" ? amount : `${amount} Ariary`
+  return formatCurrencyValue(value)
 }
 
 /** Date courte française, « - » si la valeur est absente ou invalide. */

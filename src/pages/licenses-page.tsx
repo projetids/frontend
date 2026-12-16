@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from "react"
-import { CheckIcon, Loader2Icon, RefreshCwIcon, XIcon } from "lucide-react"
+import {
+  BanIcon,
+  CheckIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  XIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/context/auth-context"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { MConfirmDialog } from "@/components/molecules"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -43,6 +45,8 @@ function licenseStatusLabel(status: ApiLicense["status"]) {
       return "Active"
     case "rejected":
       return "Refusée"
+    case "revoked":
+      return "Révoquée"
     case "expired":
       return "Expirée"
   }
@@ -92,16 +96,15 @@ function AdminLicenseView() {
   }
 
   const canRequest =
-    !license || license.status === "expired" || license.status === "rejected"
+    !license ||
+    license.status === "expired" ||
+    license.status === "rejected" ||
+    license.status === "revoked"
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Ma licence d’utilisation</CardTitle>
-        <CardDescription>
-          Une licence approuvée donne accès aux opérations du point de vente
-          pendant 12 mois.
-        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-4">
         {loading ? (
@@ -144,6 +147,18 @@ function AdminLicenseView() {
                 {license.rejection_reason}
               </p>
             ) : null}
+            {license.revocation_reason ? (
+              <p className="sm:col-span-2">
+                <span className="font-medium">Motif de révocation :</span>{" "}
+                {license.revocation_reason}
+              </p>
+            ) : null}
+            {license.revoked_at ? (
+              <p>
+                <span className="font-medium">Révoquée le :</span>{" "}
+                {formatDate(license.revoked_at)}
+              </p>
+            ) : null}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
@@ -152,9 +167,7 @@ function AdminLicenseView() {
         )}
         {canRequest && !loading && !loadError ? (
           <Button onClick={() => void handleRequest()} disabled={requesting}>
-            {requesting ? (
-              <Loader2Icon className="animate-spin" />
-            ) : null}
+            {requesting ? <Loader2Icon className="animate-spin" /> : null}
             {license ? "Demander une nouvelle licence" : "Demander une licence"}
           </Button>
         ) : null}
@@ -170,12 +183,14 @@ function SuperadminLicenseQueue() {
   const [decisionId, setDecisionId] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
+  const [revokeTarget, setRevokeTarget] = useState<ApiLicense | null>(null)
+  const [revocationReason, setRevocationReason] = useState("")
 
   const load = useCallback(async () => {
     setLoading(true)
     setLoadError(false)
     try {
-      const result = await licenseService.getPendingLicenses(
+      const result = await licenseService.getLicenses(
         page,
         LICENSE_QUEUE_PAGE_SIZE
       )
@@ -183,7 +198,7 @@ function SuperadminLicenseQueue() {
       setTotal(result.meta.total)
     } catch (error) {
       setLoadError(true)
-      toast.error("Impossible de charger les demandes de licence", {
+      toast.error("Impossible de charger les licences", {
         description:
           error instanceof Error ? error.message : "Erreur inattendue",
       })
@@ -204,14 +219,39 @@ function SuperadminLicenseQueue() {
           ? await licenseService.approveLicense(license.license_id)
           : await licenseService.rejectLicense(license.license_id)
       toast.success(result.envelope.message)
-      const remaining = licenses.filter(
-        (item) => item.license_id !== license.license_id
+      setLicenses((current) =>
+        current.map((item) =>
+          item.license_id === license.license_id ? result.license : item
+        )
       )
-      setLicenses(remaining)
-      setTotal((current) => Math.max(0, current - 1))
-      if (remaining.length === 0 && page > 1) setPage((current) => current - 1)
     } catch (error) {
       toast.error("Décision impossible", {
+        description:
+          error instanceof Error ? error.message : "Erreur inattendue",
+      })
+    } finally {
+      setDecisionId(null)
+    }
+  }
+
+  async function revoke() {
+    if (!revokeTarget) return
+    setDecisionId(revokeTarget.license_id)
+    try {
+      const result = await licenseService.revokeLicense(
+        revokeTarget.license_id,
+        revocationReason.trim() || undefined
+      )
+      setLicenses((current) =>
+        current.map((item) =>
+          item.license_id === revokeTarget.license_id ? result.license : item
+        )
+      )
+      toast.success(result.envelope.message)
+      setRevokeTarget(null)
+      setRevocationReason("")
+    } catch (error) {
+      toast.error("Révocation impossible", {
         description:
           error instanceof Error ? error.message : "Erreur inattendue",
       })
@@ -223,10 +263,7 @@ function SuperadminLicenseQueue() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Demandes de licence</CardTitle>
-        <CardDescription>
-          L’approbation active la licence pour 12 mois à compter de la décision.
-        </CardDescription>
+        <CardTitle>Gestion des licences</CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -236,7 +273,7 @@ function SuperadminLicenseQueue() {
         ) : loadError ? (
           <div className="flex flex-col items-center gap-3 py-6">
             <p className="text-sm text-destructive">
-              La file des demandes n’a pas pu être chargée.
+              La liste des licences n’a pas pu être chargée.
             </p>
             <Button variant="outline" onClick={() => void load()}>
               <RefreshCwIcon />
@@ -245,7 +282,7 @@ function SuperadminLicenseQueue() {
           </div>
         ) : licenses.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            Aucune demande en attente.
+            Aucune licence à afficher.
           </p>
         ) : (
           <Table>
@@ -253,8 +290,10 @@ function SuperadminLicenseQueue() {
               <TableRow>
                 <TableHead>Administrateur</TableHead>
                 <TableHead>Point(s) de vente</TableHead>
-                <TableHead>Demandée le</TableHead>
-                <TableHead className="text-right">Décision</TableHead>
+                <TableHead>Statut</TableHead>
+                <TableHead>Demande / décision</TableHead>
+                <TableHead>Expiration / révocation</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -275,30 +314,67 @@ function SuperadminLicenseQueue() {
                           .join(", ")
                       : "Non renseigné"}
                   </TableCell>
-                  <TableCell>{formatDate(license.requested_at)}</TableCell>
+                  <TableCell>{licenseStatusLabel(license.status)}</TableCell>
+                  <TableCell>
+                    <div>Demande : {formatDate(license.requested_at)}</div>
+                    {license.reviewed_at ? (
+                      <div>Décision : {formatDate(license.reviewed_at)}</div>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>
+                    {license.expires_at ? (
+                      <div>Expiration : {formatDate(license.expires_at)}</div>
+                    ) : null}
+                    {license.revoked_at ? (
+                      <div>Révocation : {formatDate(license.revoked_at)}</div>
+                    ) : null}
+                    {license.revocation_reason ? (
+                      <div className="text-muted-foreground">
+                        {license.revocation_reason}
+                      </div>
+                    ) : null}
+                  </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-2">
-                      <Button
-                        size="sm"
-                        disabled={decisionId !== null}
-                        onClick={() => void decide(license, "approve")}
-                      >
-                        {decisionId === license.license_id ? (
-                          <Loader2Icon className="animate-spin" />
-                        ) : (
-                          <CheckIcon />
-                        )}
-                        Approuver
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        disabled={decisionId !== null}
-                        onClick={() => void decide(license, "reject")}
-                      >
-                        <XIcon />
-                        Refuser
-                      </Button>
+                      {license.status === "pending" ? (
+                        <>
+                          <Button
+                            size="sm"
+                            disabled={decisionId !== null}
+                            onClick={() => void decide(license, "approve")}
+                          >
+                            {decisionId === license.license_id ? (
+                              <Loader2Icon className="animate-spin" />
+                            ) : (
+                              <CheckIcon />
+                            )}
+                            Approuver
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            disabled={decisionId !== null}
+                            onClick={() => void decide(license, "reject")}
+                          >
+                            <XIcon />
+                            Refuser
+                          </Button>
+                        </>
+                      ) : null}
+                      {license.status === "approved" ? (
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          disabled={decisionId !== null}
+                          onClick={() => {
+                            setRevocationReason("")
+                            setRevokeTarget(license)
+                          }}
+                        >
+                          <BanIcon />
+                          Révoquer
+                        </Button>
+                      ) : null}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -312,7 +388,7 @@ function SuperadminLicenseQueue() {
               Page {page} sur{" "}
               {Math.max(1, Math.ceil(total / LICENSE_QUEUE_PAGE_SIZE))}
               {" · "}
-              {total} demande(s)
+              {total} licence(s)
             </p>
             <div className="flex gap-2">
               <Button
@@ -335,6 +411,33 @@ function SuperadminLicenseQueue() {
           </div>
         ) : null}
       </CardContent>
+      <MConfirmDialog
+        open={revokeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && decisionId === null) setRevokeTarget(null)
+        }}
+        title="Révoquer cette licence ?"
+        description="L’accès aux opérations sera retiré immédiatement. Cette action ne peut pas être annulée."
+        confirmLabel="Révoquer"
+        destructive
+        confirmDisabled={decisionId !== null}
+        onConfirm={() => void revoke()}
+      >
+        <div className="grid gap-2">
+          <label
+            htmlFor="license-revocation-reason"
+            className="text-sm font-medium"
+          >
+            Motif (facultatif)
+          </label>
+          <Input
+            id="license-revocation-reason"
+            maxLength={500}
+            value={revocationReason}
+            onChange={(event) => setRevocationReason(event.target.value)}
+          />
+        </div>
+      </MConfirmDialog>
     </Card>
   )
 }

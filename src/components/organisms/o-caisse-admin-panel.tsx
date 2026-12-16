@@ -2,13 +2,7 @@ import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { MConfirmDialog, MDatePicker } from "@/components/molecules"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Select,
   SelectContent,
@@ -27,6 +21,7 @@ import {
 import { useAuth } from "@/context/auth-context"
 import { ApiError } from "@/lib/api-client"
 import { normalizeDecimal } from "@/lib/articles"
+import { formatCurrencyValue, useCurrencyUpdates } from "@/lib/currency"
 import * as caisseService from "@/services/caisse.service"
 import * as pointOfSaleService from "@/services/point-of-sale.service"
 import type { ApiCaisseDailyReport, ApiCaisseSession } from "@/types/api"
@@ -36,8 +31,7 @@ import type { ApiCaisseDailyReport, ApiCaisseSession } from "@/types/api"
 // consulte le rapport journalier et clôture les sessions oubliées.
 
 function money(value?: string | number | null): string {
-  const parsed = Number(normalizeDecimal(String(value ?? "0")))
-  return Number.isFinite(parsed) ? parsed.toFixed(2) : "0.00"
+  return formatCurrencyValue(value)
 }
 
 function today(): string {
@@ -45,11 +39,14 @@ function today(): string {
 }
 
 export function OCaisseAdminPanel() {
+  useCurrencyUpdates()
   const { user } = useAuth()
   const isSuperadmin = user?.role === "superadmin"
   const [date, setDate] = useState(today)
   const [posId, setPosId] = useState("")
-  const [posOptions, setPosOptions] = useState<{ value: string; label: string }[]>([])
+  const [posOptions, setPosOptions] = useState<
+    { value: string; label: string }[]
+  >([])
   const [report, setReport] = useState<ApiCaisseDailyReport | null>(null)
   const [sessions, setSessions] = useState<ApiCaisseSession[]>([])
   const [loading, setLoading] = useState(false)
@@ -104,7 +101,9 @@ export function OCaisseAdminPanel() {
       setSessions(listRes.sessions)
     } catch (err) {
       const message =
-        err instanceof ApiError ? err.details || err.message : "Erreur inattendue"
+        err instanceof ApiError
+          ? err.details || err.message
+          : "Erreur inattendue"
       setError(message)
     } finally {
       setLoading(false)
@@ -119,7 +118,9 @@ export function OCaisseAdminPanel() {
     if (!toClose) return
     setClosing(true)
     try {
-      const amount = closeAmount.trim() ? Number(normalizeDecimal(closeAmount)) : undefined
+      const amount = closeAmount.trim()
+        ? Number(normalizeDecimal(closeAmount))
+        : undefined
       const { session } = await caisseService.forceCloseCaisseSession(
         toClose.session_id,
         amount !== undefined ? { montant_compte: amount } : undefined
@@ -131,7 +132,9 @@ export function OCaisseAdminPanel() {
     } catch (err) {
       toast.error("Fermeture impossible", {
         description:
-          err instanceof ApiError ? err.details || err.message : "Erreur inattendue",
+          err instanceof ApiError
+            ? err.details || err.message
+            : "Erreur inattendue",
       })
     } finally {
       setClosing(false)
@@ -143,9 +146,6 @@ export function OCaisseAdminPanel() {
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle>Rapport journalier des caisses</CardTitle>
-          <CardDescription>
-            Sessions du {date} - consultation et fermeture forcée.
-          </CardDescription>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <div className="grid gap-1">
@@ -173,7 +173,12 @@ export function OCaisseAdminPanel() {
               </Select>
             </div>
           ) : null}
-          <AtomButton size="sm" variant="outline" onClick={() => void load()} disabled={loading}>
+          <AtomButton
+            size="sm"
+            variant="outline"
+            onClick={() => void load()}
+            disabled={loading}
+          >
             Actualiser
           </AtomButton>
         </div>
@@ -183,8 +188,12 @@ export function OCaisseAdminPanel() {
         {report ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Caisse(s) ouverte(s)</p>
-              <p className="text-lg font-semibold">{report.sessions_ouvertes}</p>
+              <p className="text-xs text-muted-foreground">
+                Caisse(s) ouverte(s)
+              </p>
+              <p className="text-lg font-semibold">
+                {report.sessions_ouvertes}
+              </p>
             </div>
             <div className="rounded-lg border p-3">
               <p className="text-xs text-muted-foreground">Ventes</p>
@@ -192,11 +201,15 @@ export function OCaisseAdminPanel() {
             </div>
             <div className="rounded-lg border p-3">
               <p className="text-xs text-muted-foreground">Total TTC</p>
-              <p className="text-lg font-semibold">{money(report.totaux.total_ttc)}</p>
+              <p className="text-lg font-semibold">
+                {money(report.totaux.total_ttc)}
+              </p>
             </div>
             <div className="rounded-lg border p-3">
               <p className="text-xs text-muted-foreground">Écart total</p>
-              <p className="text-lg font-semibold">{money(report.totaux.ecart_total)}</p>
+              <p className="text-lg font-semibold">
+                {money(report.totaux.ecart_total)}
+              </p>
             </div>
           </div>
         ) : null}
@@ -218,30 +231,50 @@ export function OCaisseAdminPanel() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
+                  <TableCell
+                    colSpan={8}
+                    className="py-8 text-center text-sm text-muted-foreground"
+                  >
                     Chargement…
                   </TableCell>
                 </TableRow>
               ) : sessions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
+                  <TableCell
+                    colSpan={8}
+                    className="py-8 text-center text-sm text-muted-foreground"
+                  >
                     Aucune session de caisse pour cette date.
                   </TableCell>
                 </TableRow>
               ) : (
                 sessions.map((session) => (
                   <TableRow key={session.session_id}>
-                    <TableCell className="font-mono text-xs">{session.session_code}</TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {session.session_code}
+                    </TableCell>
                     <TableCell>{session.cashier_id}</TableCell>
                     <TableCell>
-                      <AtomBadge variant={session.status === "OUVERTE" ? "secondary" : "outline"}>
+                      <AtomBadge
+                        variant={
+                          session.status === "OUVERTE" ? "secondary" : "outline"
+                        }
+                      >
                         {session.status}
                       </AtomBadge>
                     </TableCell>
-                    <TableCell className="text-right">{money(session.fond_ouverture)}</TableCell>
-                    <TableCell className="text-right">{session.nb_ventes ?? 0}</TableCell>
-                    <TableCell className="text-right">{money(session.total_encaisse)}</TableCell>
-                    <TableCell className="text-right">{money(session.ecart)}</TableCell>
+                    <TableCell className="text-right">
+                      {money(session.fond_ouverture)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {session.nb_ventes ?? 0}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {money(session.total_encaisse)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {money(session.ecart)}
+                    </TableCell>
                     <TableCell className="text-right">
                       {session.status === "OUVERTE" ? (
                         <AtomButton

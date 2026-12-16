@@ -74,9 +74,6 @@ export function MSupplierForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Identité</h4>
-          <p className="text-xs text-muted-foreground">
-            Référence interne et informations du fournisseur.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MField
@@ -120,9 +117,6 @@ export function MSupplierForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Coordonnées</h4>
-          <p className="text-xs text-muted-foreground">
-            Facultatives, mais utiles pour contacter le fournisseur.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MField

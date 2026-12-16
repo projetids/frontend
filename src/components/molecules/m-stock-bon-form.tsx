@@ -146,11 +146,6 @@ export function MStockBonForm({
           <h4 className="text-sm font-medium">
             {mode === "entree" ? "Réception" : "Expédition"}
           </h4>
-          <p className="text-xs text-muted-foreground">
-            {mode === "entree"
-              ? "Les quantités reçues seront ajoutées au stock du dépôt choisi."
-              : "Le stock disponible est contrôlé dans la transaction : une quantité insuffisante annule tout le bon."}
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MSelectField
@@ -202,9 +197,6 @@ export function MStockBonForm({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
             <h4 className="text-sm font-medium">Lignes du bon</h4>
-            <p className="text-xs text-muted-foreground">
-              Une quantité strictement positive par article.
-            </p>
           </div>
           <AtomButton
             type="button"

@@ -121,9 +121,6 @@ export function MReceptionAchatForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Réception fournisseur</h4>
-          <p className="text-xs text-muted-foreground">
-            Les quantités reçues alimentent immédiatement le stock du dépôt.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MSelectField

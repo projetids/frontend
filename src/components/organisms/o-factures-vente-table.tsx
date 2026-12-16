@@ -22,6 +22,7 @@ import type {
   ApiFactureVente,
   FacturePdfFormat,
 } from "@/types/api"
+import { useCurrencyUpdates } from "@/lib/currency"
 
 // Liste des factures de vente (FAV). Le PDF est servi par l'API et téléchargé
 // avec le token courant (le lien direct ne fonctionne pas derrière le JWT).
@@ -48,6 +49,7 @@ export function OFacturesVenteTable({
   onDownloadPdf,
   onRetry,
 }: OFacturesVenteTableProps) {
+  useCurrencyUpdates()
   if (error) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6">

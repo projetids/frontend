@@ -47,8 +47,8 @@ export function MSelectField({
 }: MSelectFieldProps) {
   const generatedId = useId()
   const selectId = id ?? generatedId
-  const descriptionId =
-    description || error ? `${selectId}-description` : undefined
+  const descriptionId = error ? `${selectId}-error` : undefined
+  void description
 
   return (
     <div className="grid gap-1.5">
@@ -82,10 +82,6 @@ export function MSelectField({
       {error ? (
         <p id={descriptionId} className="text-xs text-destructive">
           {error}
-        </p>
-      ) : description ? (
-        <p id={descriptionId} className="text-xs text-muted-foreground">
-          {description}
         </p>
       ) : null}
     </div>

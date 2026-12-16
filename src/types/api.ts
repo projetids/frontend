@@ -291,6 +291,7 @@ export type ApiPointOfSale = {
   description?: string | null
   default_tva_rate?: string
   default_margin_rate?: string
+  currency_code?: PointOfSaleCurrency
   theme_palette?: ThemePalette | null
   phone?: string | null
   nif?: string | null
@@ -299,6 +300,21 @@ export type ApiPointOfSale = {
   ticket_logo_mime?: string | null
   created_at?: string
 }
+
+export const POINT_OF_SALE_CURRENCIES = [
+  "MGA",
+  "EUR",
+  "USD",
+  "GBP",
+  "CAD",
+  "CHF",
+  "XOF",
+  "XAF",
+  "MUR",
+  "KMF",
+  "ZAR",
+] as const
+export type PointOfSaleCurrency = (typeof POINT_OF_SALE_CURRENCIES)[number]
 
 export type PointOfSalesQuery = {
   page?: number
@@ -475,7 +491,10 @@ export type UpdateArticlePayload = Partial<CreateArticlePayload>
 export type ImportArticlesResult = {
   imported: number
   skipped: number
-  families_created: { article_families_id: number; article_families_name: string }[]
+  families_created: {
+    article_families_id: number
+    article_families_name: string
+  }[]
   errors: { row: number; message: string }[]
   entity: string
 }
@@ -528,6 +547,7 @@ export type ApiPointOfSaleSettings = {
   point_of_sale_id?: string | null
   default_tva_rate: string
   default_margin_rate: string
+  currency_code: PointOfSaleCurrency
   theme_palette?: ThemePalette | null
   phone?: string | null
   nif?: string | null
@@ -540,6 +560,7 @@ export type ApiPointOfSaleSettings = {
 export type UpdatePointOfSaleSettingsPayload = {
   default_tva_rate?: number
   default_margin_rate?: number
+  currency_code?: PointOfSaleCurrency
   theme_palette?: ThemePalette | null
   phone?: string | null
   nif?: string | null
@@ -684,14 +705,12 @@ export const COMMANDE_ACHAT_STATUSES = [
   "ANNULEE",
 ] as const
 
-export type ApiCommandeAchatStatus =
-  (typeof COMMANDE_ACHAT_STATUSES)[number]
+export type ApiCommandeAchatStatus = (typeof COMMANDE_ACHAT_STATUSES)[number]
 
 /** Enum `bon_reception_status_enum` de l'API. */
 export const BON_RECEPTION_STATUSES = ["VALIDE", "ANNULE"] as const
 
-export type ApiBonReceptionStatus =
-  (typeof BON_RECEPTION_STATUSES)[number]
+export type ApiBonReceptionStatus = (typeof BON_RECEPTION_STATUSES)[number]
 
 /** Enum `facture_achat_status_enum` de l'API. */
 export const FACTURE_ACHAT_STATUSES = [
@@ -700,8 +719,7 @@ export const FACTURE_ACHAT_STATUSES = [
   "ANNULEE",
 ] as const
 
-export type ApiFactureAchatStatus =
-  (typeof FACTURE_ACHAT_STATUSES)[number]
+export type ApiFactureAchatStatus = (typeof FACTURE_ACHAT_STATUSES)[number]
 
 /** Ligne d'un bon de commande achat (quantités et prix en chaînes décimales). */
 export type ApiCommandeAchatLigne = {
@@ -802,7 +820,6 @@ export type AchatsListQuery = {
   commande_id?: string
 }
 
-
 /** Filtres des rapports d'achats (factures `VALIDEE` uniquement). */
 export type AchatsReportQuery = {
   date_from?: string
@@ -811,7 +828,6 @@ export type AchatsReportQuery = {
   point_of_sale_id?: string
   article_families_id?: number
 }
-
 
 // --- Transferts (module /transferts) ---
 
@@ -863,7 +879,6 @@ export type CreateTransfertPayload = {
 }
 
 // --- Inventaires (module /inventaires) ---
-
 
 export const INVENTAIRE_STATUSES = ["BROUILLON", "VALIDE", "ANNULE"] as const
 export type ApiInventaireStatus = (typeof INVENTAIRE_STATUSES)[number]
@@ -1041,18 +1056,15 @@ export const COMMANDE_VENTE_STATUSES = [
   "CLOTUREE",
   "ANNULEE",
 ] as const
-export type ApiCommandeVenteStatus =
-  (typeof COMMANDE_VENTE_STATUSES)[number]
+export type ApiCommandeVenteStatus = (typeof COMMANDE_VENTE_STATUSES)[number]
 
 /** Enum `bon_livraison_status_enum` de l'API. */
 export const BON_LIVRAISON_STATUSES = ["VALIDE", "ANNULE"] as const
-export type ApiBonLivraisonStatus =
-  (typeof BON_LIVRAISON_STATUSES)[number]
+export type ApiBonLivraisonStatus = (typeof BON_LIVRAISON_STATUSES)[number]
 
 /** Enum `vente_comptant_status_enum` de l'API. */
 export const VENTE_COMPTANT_STATUSES = ["VALIDEE", "ANNULEE"] as const
-export type ApiVenteComptantStatus =
-  (typeof VENTE_COMPTANT_STATUSES)[number]
+export type ApiVenteComptantStatus = (typeof VENTE_COMPTANT_STATUSES)[number]
 
 /** Enum `mode_paiement_enum` de l'API. */
 export const MODE_PAIEMENT = [
@@ -1066,7 +1078,11 @@ export const MODE_PAIEMENT = [
   "AUTRE",
 ] as const
 export type ApiModePaiement = (typeof MODE_PAIEMENT)[number]
-export const MOBILE_MONEY_PROVIDERS = ["MVOLA", "AIRTEL_MONEY", "ORANGE_MONEY"] as const
+export const MOBILE_MONEY_PROVIDERS = [
+  "MVOLA",
+  "AIRTEL_MONEY",
+  "ORANGE_MONEY",
+] as const
 export type ApiMobileMoneyProvider = (typeof MOBILE_MONEY_PROVIDERS)[number]
 
 /** Ligne d'une commande vente (BCV, 0 impact stock). */
@@ -1303,7 +1319,10 @@ export type ApiFactureVente = {
   /** Présent uniquement sur GET /ventes/factures/:id. */
   lignes?: ApiFactureVenteLigne[]
   client?: { client_id: string; client_name: string } | null
-  point_of_sale?: { point_of_sale_id: string; point_of_sale_name: string } | null
+  point_of_sale?: {
+    point_of_sale_id: string
+    point_of_sale_name: string
+  } | null
 }
 
 export type FacturesVenteListQuery = {
@@ -1468,10 +1487,7 @@ export type ApiStatsVentes = {
 }
 
 export type ApiLicenseStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "expired"
+  "pending" | "approved" | "rejected" | "revoked" | "expired"
 
 export type ApiLicense = {
   license_id: string
@@ -1480,6 +1496,9 @@ export type ApiLicense = {
   reviewed_at: string | null
   expires_at: string | null
   rejection_reason: string | null
+  revoked_at: string | null
+  revoked_by: string | null
+  revocation_reason: string | null
   admin?: {
     user_id: string
     user_name: string

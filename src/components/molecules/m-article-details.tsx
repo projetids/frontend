@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { AtomBadge } from "@/components/atoms"
 import { cn } from "cn"
+import { useCurrencyUpdates } from "@/lib/currency"
 import {
   articleUnitLabel,
   formatArticleDate,
@@ -93,6 +94,7 @@ export type MArticleDetailsProps = {
 }
 
 export function MArticleDetails({ article, familyName }: MArticleDetailsProps) {
+  useCurrencyUpdates()
   return (
     <div className="grid gap-6">
       <div className="flex items-start gap-4 rounded-lg border bg-muted/40 p-4">

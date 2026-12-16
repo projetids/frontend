@@ -1,5 +1,6 @@
 import type { ApiArticleFamily, ApiArticleUnit } from "@/types/api"
 import { DECIMAL_REGEX } from "@/lib/validation"
+import { formatCurrencyValue } from "@/lib/currency"
 
 // Libellés et helpers d'affichage du module Articles.
 // L'API renvoie les montants et quantités sous forme de chaînes décimales.
@@ -51,14 +52,9 @@ export function formatArticleQuantity(value?: string | number | null): string {
   }).format(parsed)
 }
 
-/** Montant lisible avec devise (Ariary), « - » si absent ou invalide. */
+/** Montant lisible dans la devise du point de vente, « - » si invalide. */
 export function formatArticlePrice(value?: string | number | null): string {
-  const parsed = toNumber(value)
-  if (parsed === null) return "-"
-  return `${new Intl.NumberFormat("fr-FR", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(parsed)} Ariary`
+  return formatCurrencyValue(value)
 }
 
 /** Taux de TVA lisible : « 18 % ». */

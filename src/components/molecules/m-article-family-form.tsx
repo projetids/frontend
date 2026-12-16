@@ -54,9 +54,6 @@ export function MArticleFamilyForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Informations</h4>
-          <p className="text-xs text-muted-foreground">
-            Le nom de la famille sert à regrouper les articles du catalogue.
-          </p>
         </div>
         <MField
           label="Nom de la famille"

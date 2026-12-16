@@ -1,13 +1,7 @@
 import { PaletteIcon } from "lucide-react"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { usePalette } from "@/components/palette-provider"
 
 // Page dédiée à la gestion des palettes de couleurs du frontend.
@@ -52,7 +46,7 @@ export function PalettesPage() {
                   onClick={() => handleSelect(palette.id)}
                   className={`group flex flex-col items-stretch gap-2 rounded-xl border p-3 text-left transition-all ${
                     active
-                      ? "border-primary ring-2 ring-primary shadow-sm"
+                      ? "border-primary shadow-sm ring-2 ring-primary"
                       : "border-border hover:border-primary/50 hover:shadow-sm"
                   }`}
                 >
@@ -95,9 +89,6 @@ export function PalettesPage() {
       <Card>
         <CardHeader>
           <CardTitle>Aperçu</CardTitle>
-          <CardDescription>
-            Rendu des principaux éléments avec la palette active.
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -110,16 +101,10 @@ export function PalettesPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border bg-card p-4 shadow-sm">
               <p className="text-sm font-medium">Carte exemple</p>
-              <p className="text-xs text-muted-foreground">
-                Texte secondaire pour vérifier le contraste.
-              </p>
               <div className="mt-3 h-2 w-2/3 rounded-full bg-primary" />
             </div>
             <div className="rounded-lg border bg-muted/40 p-4">
               <p className="text-sm font-medium">Zone atténuée</p>
-              <p className="text-xs text-muted-foreground">
-                Fond muted avec accent primaire.
-              </p>
             </div>
           </div>
         </CardContent>

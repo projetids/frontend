@@ -48,7 +48,6 @@ export type MPermissionFormProps = {
 type BooleanOptionProps = {
   id: string
   label: string
-  description: string
   checked: boolean
   disabled?: boolean
   onCheckedChange: (checked: boolean) => void
@@ -57,7 +56,6 @@ type BooleanOptionProps = {
 function BooleanOption({
   id,
   label,
-  description,
   checked,
   disabled,
   onCheckedChange,
@@ -72,7 +70,6 @@ function BooleanOption({
       />
       <label htmlFor={id} className="grid cursor-pointer gap-0.5">
         <span className="text-sm font-medium">{label}</span>
-        <span className="text-xs text-muted-foreground">{description}</span>
       </label>
     </div>
   )
@@ -104,13 +101,7 @@ export function MPermissionForm({
       }}
     >
       <section className="grid gap-4">
-        <div className="flex flex-col gap-0.5">
-          <h4 className="text-sm font-medium">Identité</h4>
-          <p className="text-xs text-muted-foreground">
-            Le code identifie la permission dans l'API ; le libellé est affiché
-            aux utilisateurs.
-          </p>
-        </div>
+        <h4 className="text-sm font-medium">Identité</h4>
         <div className="grid gap-4 sm:grid-cols-2">
           <MField
             label="Code"
@@ -139,17 +130,11 @@ export function MPermissionForm({
       </section>
 
       <section className="grid gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h4 className="text-sm font-medium">Options</h4>
-          <p className="text-xs text-muted-foreground">
-            Valeurs appliquées par défaut et visibilité de la permission.
-          </p>
-        </div>
+        <h4 className="text-sm font-medium">Options</h4>
         <div className="grid gap-2">
           <BooleanOption
             id={`${idPrefix}-reserved`}
             label="Réservée"
-            description="Permission considérée comme réservée (information éditable)."
             checked={values.reserved}
             disabled={submitting}
             onCheckedChange={(checked) => onChange({ reserved: checked })}
@@ -157,7 +142,6 @@ export function MPermissionForm({
           <BooleanOption
             id={`${idPrefix}-default`}
             label="Activée par défaut"
-            description="Nouveaux utilisateurs et utilisateurs sans flag : permission activée."
             checked={values.default_enabled}
             disabled={submitting}
             onCheckedChange={(checked) =>
@@ -168,7 +152,6 @@ export function MPermissionForm({
             <BooleanOption
               id={`${idPrefix}-active`}
               label="Permission active"
-              description="Une permission inactive reste cataloguée mais n'est pas appliquée."
               checked={values.is_active}
               disabled={submitting}
               onCheckedChange={(checked) => onChange({ is_active: checked })}

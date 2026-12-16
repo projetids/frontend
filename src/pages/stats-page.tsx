@@ -12,13 +12,7 @@ import type { LucideIcon } from "lucide-react"
 import { AtomButton } from "@/components/atoms"
 import { MDatePicker, MVenteDocumentDetails } from "@/components/molecules"
 import { OAdminSalesTable } from "@/components/organisms"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogBody,
@@ -42,6 +36,7 @@ import {
   formatArticleQuantity,
 } from "@/lib/articles"
 import { roleLabel } from "@/lib/roles"
+import { useCurrencyUpdates } from "@/lib/currency"
 import {
   clientVenteLabel,
   formatVenteDate,
@@ -110,25 +105,22 @@ function buildQuery(filters: StatsFilters): StatsQuery {
 function StatCard({
   label,
   value,
-  hint,
   icon: Icon,
 }: {
   label: string
   value: string
-  hint?: string
   icon: LucideIcon
 }) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardDescription>{label}</CardDescription>
+        <CardTitle className="text-sm font-normal text-muted-foreground">
+          {label}
+        </CardTitle>
         <Icon className="size-4 text-muted-foreground" />
       </CardHeader>
       <CardContent className="flex flex-col gap-1">
         <span className="text-2xl font-semibold tracking-tight">{value}</span>
-        {hint ? (
-          <span className="text-xs text-muted-foreground">{hint}</span>
-        ) : null}
       </CardContent>
     </Card>
   )
@@ -148,6 +140,7 @@ function RoleRow({ role, count }: { role: ApiRole; count: number }) {
 }
 
 export function StatsPage() {
+  useCurrencyUpdates()
   const { user } = useAuth()
   const isAdmin = user?.role === "admin"
   const canViewSales = isAdmin
@@ -168,8 +161,7 @@ export function StatsPage() {
   const [salesPage, setSalesPage] = useState(1)
   const [salesSortBy, setSalesSortBy] =
     useState<VentesComptantSortBy>("vente_code")
-  const [salesSortOrder, setSalesSortOrder] =
-    useState<VentesSortOrder>("DESC")
+  const [salesSortOrder, setSalesSortOrder] = useState<VentesSortOrder>("DESC")
   const [salesTotal, setSalesTotal] = useState(0)
   const [salesLoading, setSalesLoading] = useState(false)
   const [salesError, setSalesError] = useState<string | null>(null)
@@ -212,7 +204,9 @@ export function StatsPage() {
         clientsResult.status === "fulfilled" ? clientsResult.value.options : []
       )
       setSalesArticles(
-        articlesResult.status === "fulfilled" ? articlesResult.value.options : []
+        articlesResult.status === "fulfilled"
+          ? articlesResult.value.options
+          : []
       )
     })
     return () => {
@@ -296,11 +290,15 @@ export function StatsPage() {
     setViewingSale(sale)
     setSaleDetailLoading(true)
     try {
-      const { vente: detail } = await venteService.getVenteComptant(sale.vente_id)
+      const { vente: detail } = await venteService.getVenteComptant(
+        sale.vente_id
+      )
       setViewingSale(detail)
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Impossible de charger le détail de la vente."
+        err instanceof Error
+          ? err.message
+          : "Impossible de charger le détail de la vente."
       )
     } finally {
       setSaleDetailLoading(false)
@@ -308,7 +306,11 @@ export function StatsPage() {
   }
 
   function handleApply() {
-    if (filters.date_from && filters.date_to && filters.date_to < filters.date_from) {
+    if (
+      filters.date_from &&
+      filters.date_to &&
+      filters.date_to < filters.date_from
+    ) {
       setError("La date de fin doit être postérieure à la date de début.")
       return
     }
@@ -407,8 +409,9 @@ export function StatsPage() {
       ) : null}
 
       {!isAdmin && dashboard ? (
-        <p className="text-muted-foreground text-sm">
-          Période&nbsp;: {formatArticleDate(dashboard.period.date_from ?? undefined)} -{" "}
+        <p className="text-sm text-muted-foreground">
+          Période&nbsp;:{" "}
+          {formatArticleDate(dashboard.period.date_from ?? undefined)} -{" "}
           {formatArticleDate(dashboard.period.date_to ?? undefined)}
         </p>
       ) : null}
@@ -443,183 +446,171 @@ export function StatsPage() {
 
       {!isAdmin ? (
         <>
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="CA TTC"
-          value={formatArticlePrice(
-            dashboard?.ventes.total_ttc ?? ventes?.total_ttc
-          )}
-          hint={`${formatArticleQuantity(
-            dashboard?.ventes.nb_ventes ?? ventes?.nb_ventes
-          )} vente(s)`}
-          icon={WalletIcon}
-        />
-        <StatCard
-          label="CA HT"
-          value={formatArticlePrice(
-            dashboard?.ventes.total_ht ?? ventes?.total_ht
-          )}
-          hint="Hors taxes"
-          icon={ChartNoAxesCombinedIcon}
-        />
-        <StatCard
-          label="Articles en stock"
-          value={formatArticleQuantity(
-            stock?.nb_articles ?? dashboard?.stock.nb_articles
-          )}
-          hint={`Valeur achat : ${formatArticlePrice(
-            stock?.valeur_stock_achat ?? dashboard?.stock.valeur_stock_achat
-          )}`}
-          icon={PackageIcon}
-        />
-        <StatCard
-          label="Utilisateurs"
-          value={formatArticleQuantity(
-            utilisateurs?.total ?? dashboard?.utilisateurs.total
-          )}
-          hint={`${formatArticleQuantity(
-            stock?.stock_bas ?? dashboard?.stock.stock_bas
-          )} article(s) en stock bas`}
-          icon={UsersIcon}
-        />
-      </section>
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              label="CA TTC"
+              value={formatArticlePrice(
+                dashboard?.ventes.total_ttc ?? ventes?.total_ttc
+              )}
+              icon={WalletIcon}
+            />
+            <StatCard
+              label="CA HT"
+              value={formatArticlePrice(
+                dashboard?.ventes.total_ht ?? ventes?.total_ht
+              )}
+              icon={ChartNoAxesCombinedIcon}
+            />
+            <StatCard
+              label="Articles en stock"
+              value={formatArticleQuantity(
+                stock?.nb_articles ?? dashboard?.stock.nb_articles
+              )}
+              icon={PackageIcon}
+            />
+            <StatCard
+              label="Utilisateurs"
+              value={formatArticleQuantity(
+                utilisateurs?.total ?? dashboard?.utilisateurs.total
+              )}
+              icon={UsersIcon}
+            />
+          </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Ventes par mode de paiement</CardTitle>
-            <CardDescription>
-              Répartition du CA HT sur la période sélectionnée.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {ventes?.par_moyen_paiement.length ? (
-              <Table showRowDetails>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Mode</TableHead>
-                    <TableHead className="text-right">Nombre</TableHead>
-                    <TableHead className="text-right">CA HT</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ventes.par_moyen_paiement.map((row) => (
-                    <TableRow key={row.mode_paiement}>
-                      <TableCell className="px-2 py-1.5 text-left">
-                        {modePaiementLabel(row.mode_paiement)}
-                      </TableCell>
-                      <TableCell className="px-2 py-1.5 text-right">
-                        {row.count}
-                      </TableCell>
-                      <TableCell className="px-2 py-1.5 text-right">
-                        {formatArticlePrice(row.total_ht)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <p className="text-muted-foreground text-sm">
-                Aucune vente sur cette période.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Utilisateurs par rôle</CardTitle>
-            <CardDescription>
-              {utilisateurs?.point_of_sale_id
-                ? `Point de vente ${utilisateurs.point_of_sale_id}`
-                : "Tous les points de vente"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table showRowDetails={false} className="w-full min-w-0">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Rôle</TableHead>
-                  <TableHead className="text-right">Effectif</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(utilisateurs?.par_role ?? dashboard?.utilisateurs.par_role ?? []).map(
-                  (row) => (
-                    <RoleRow key={row.role} role={row.role} count={row.count} />
-                  )
+          <section className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Ventes par mode de paiement</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {ventes?.par_moyen_paiement.length ? (
+                  <Table showRowDetails>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Mode</TableHead>
+                        <TableHead className="text-right">Nombre</TableHead>
+                        <TableHead className="text-right">CA HT</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {ventes.par_moyen_paiement.map((row) => (
+                        <TableRow key={row.mode_paiement}>
+                          <TableCell className="px-2 py-1.5 text-left">
+                            {modePaiementLabel(row.mode_paiement)}
+                          </TableCell>
+                          <TableCell className="px-2 py-1.5 text-right">
+                            {row.count}
+                          </TableCell>
+                          <TableCell className="px-2 py-1.5 text-right">
+                            {formatArticlePrice(row.total_ht)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Aucune vente sur cette période.
+                  </p>
                 )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </section>
+              </CardContent>
+            </Card>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Valorisation du stock</CardTitle>
-            <CardDescription>
-              Valeurs d'achat et de vente HT des articles.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-md bg-muted/50 px-3 py-2">
-              <p className="text-muted-foreground text-xs">Valeur achat</p>
-              <p className="text-lg font-semibold">
-                {formatArticlePrice(stock?.valeur_stock_achat)}
-              </p>
-            </div>
-            <div className="rounded-md bg-muted/50 px-3 py-2">
-              <p className="text-muted-foreground text-xs">Valeur vente HT</p>
-              <p className="text-lg font-semibold">
-                {formatArticlePrice(stock?.valeur_stock_vente)}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Ventes récentes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {ventes?.ventes_recentes.length ? (
-              <div className="max-h-64 overflow-auto">
-                <Table showRowDetails>
-                  <TableHeader className="sticky top-0 bg-card">
+            <Card>
+              <CardHeader>
+                <CardTitle>Utilisateurs par rôle</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table showRowDetails={false} className="w-full min-w-0">
+                  <TableHeader>
                     <TableRow>
-                      <TableHead>Code</TableHead>
-                      <TableHead className="text-right">Montant TTC</TableHead>
-                      <TableHead className="text-right">Date</TableHead>
+                      <TableHead>Rôle</TableHead>
+                      <TableHead className="text-right">Effectif</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {ventes.ventes_recentes.map((row) => (
-                      <TableRow key={row.vente_id}>
-                        <TableCell className="px-2 py-1.5 text-left font-medium">
-                          {row.vente_code}
-                        </TableCell>
-                        <TableCell className="px-2 py-1.5 text-right">
-                          {formatArticlePrice(row.montant_ttc)}
-                        </TableCell>
-                        <TableCell className="px-2 py-1.5 text-right">
-                          {formatArticleDate(row.created_at)}
-                        </TableCell>
-                      </TableRow>
+                    {(
+                      utilisateurs?.par_role ??
+                      dashboard?.utilisateurs.par_role ??
+                      []
+                    ).map((row) => (
+                      <RoleRow
+                        key={row.role}
+                        role={row.role}
+                        count={row.count}
+                      />
                     ))}
                   </TableBody>
                 </Table>
-              </div>
-            ) : (
-              <p className="text-muted-foreground text-sm">
-                Aucune vente récente.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </section>
+              </CardContent>
+            </Card>
+          </section>
 
+          <section className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Valorisation du stock</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-md bg-muted/50 px-3 py-2">
+                  <p className="text-xs text-muted-foreground">Valeur achat</p>
+                  <p className="text-lg font-semibold">
+                    {formatArticlePrice(stock?.valeur_stock_achat)}
+                  </p>
+                </div>
+                <div className="rounded-md bg-muted/50 px-3 py-2">
+                  <p className="text-xs text-muted-foreground">
+                    Valeur vente HT
+                  </p>
+                  <p className="text-lg font-semibold">
+                    {formatArticlePrice(stock?.valeur_stock_vente)}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Ventes récentes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {ventes?.ventes_recentes.length ? (
+                  <div className="max-h-64 overflow-auto">
+                    <Table showRowDetails>
+                      <TableHeader className="sticky top-0 bg-card">
+                        <TableRow>
+                          <TableHead>Code</TableHead>
+                          <TableHead className="text-right">
+                            Montant TTC
+                          </TableHead>
+                          <TableHead className="text-right">Date</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {ventes.ventes_recentes.map((row) => (
+                          <TableRow key={row.vente_id}>
+                            <TableCell className="px-2 py-1.5 text-left font-medium">
+                              {row.vente_code}
+                            </TableCell>
+                            <TableCell className="px-2 py-1.5 text-right">
+                              {formatArticlePrice(row.montant_ttc)}
+                            </TableCell>
+                            <TableCell className="px-2 py-1.5 text-right">
+                              {formatArticleDate(row.created_at)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Aucune vente récente.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </section>
         </>
       ) : null}
 
@@ -657,12 +648,16 @@ export function StatsPage() {
                     label: "Point de vente",
                     value:
                       posOptions.find(
-                        (option) => option.value === viewingSale.point_of_sale_id
+                        (option) =>
+                          option.value === viewingSale.point_of_sale_id
                       )?.label ?? viewingSale.point_of_sale_id,
                   },
                   {
                     label: "Client",
-                    value: clientVenteLabel(salesClients, viewingSale.client_id),
+                    value: clientVenteLabel(
+                      salesClients,
+                      viewingSale.client_id
+                    ),
                   },
                   {
                     label: "Mode de paiement",
@@ -685,7 +680,12 @@ export function StatsPage() {
                     value: formatVenteMoney(viewingSale.montant_encaisse),
                   },
                   ...(viewingSale.motif_annulation
-                    ? [{ label: "Motif d'annulation", value: viewingSale.motif_annulation }]
+                    ? [
+                        {
+                          label: "Motif d'annulation",
+                          value: viewingSale.motif_annulation,
+                        },
+                      ]
                     : []),
                   ...(viewingSale.notes
                     ? [{ label: "Notes", value: viewingSale.notes }]

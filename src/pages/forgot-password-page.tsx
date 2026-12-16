@@ -7,13 +7,7 @@ import { emailRule, requiredRule } from "@/lib/validation"
 import AuthBackgroundShape from "@/assets/svg/auth-background-shape"
 import { AtomButton } from "@/components/atoms"
 import { MConfirmDialog, MField, MThemeToggle } from "@/components/molecules"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import Logo from "@/components/shadcn-studio/logo"
 
 type ForgotPasswordFormValues = { email: string }
@@ -78,10 +72,6 @@ export function ForgotPasswordPage() {
             <CardTitle className="mb-2 text-2xl font-semibold">
               Mot de passe oublié
             </CardTitle>
-            <CardDescription className="text-base">
-              Saisissez votre adresse e-mail : un lien de réinitialisation vous
-              sera envoyé (valable 15 minutes).
-            </CardDescription>
           </div>
         </CardHeader>
 

@@ -76,10 +76,6 @@ export function MDepotForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Identité</h4>
-          <p className="text-xs text-muted-foreground">
-            Le code est généré automatiquement par le backend ; le nom est
-            affiché dans les sélecteurs de stock.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MField
@@ -99,9 +95,6 @@ export function MDepotForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Localisation</h4>
-          <p className="text-xs text-muted-foreground">
-            Facultatif, mais utile pour retrouver le lieu de stockage.
-          </p>
         </div>
         <div className="grid gap-4">
           <div className="grid gap-1.5">
@@ -147,9 +140,6 @@ export function MDepotForm({
         <section className="grid gap-4">
           <div className="flex flex-col gap-0.5">
             <h4 className="text-sm font-medium">Rattachement</h4>
-            <p className="text-xs text-muted-foreground">
-              Chaque dépôt appartient à un seul point de vente.
-            </p>
           </div>
           <MField
             label="Point de vente (UUID)"
@@ -178,10 +168,6 @@ export function MDepotForm({
           />
           <label htmlFor={activeId} className="grid cursor-pointer gap-0.5">
             <span className="text-sm font-medium">Dépôt actif</span>
-            <span className="text-xs text-muted-foreground">
-              Un dépôt inactif reste visible mais n&apos;est plus proposé dans
-              les sélecteurs de stock.
-            </span>
           </label>
         </div>
       </section>

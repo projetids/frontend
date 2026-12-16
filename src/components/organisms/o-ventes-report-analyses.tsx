@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatVenteMoney, modePaiementLabel } from "@/lib/ventes"
+import { useCurrencyUpdates } from "@/lib/currency"
 import type {
   ApiVentesReportParCaissier,
   ApiVentesReportPeriodes,
@@ -69,6 +70,7 @@ export function OVentesReportPeriodes({
   error,
   onRetry,
 }: OVentesReportPeriodesProps) {
+  useCurrencyUpdates()
   if (error) return <ReportError error={error} onRetry={onRetry} />
 
   const columns = 7
@@ -164,6 +166,7 @@ export function OVentesReportCaissiers({
   error,
   onRetry,
 }: OVentesReportCaissiersProps) {
+  useCurrencyUpdates()
   if (error) return <ReportError error={error} onRetry={onRetry} />
 
   const columns = 8

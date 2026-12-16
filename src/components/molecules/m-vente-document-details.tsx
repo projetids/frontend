@@ -15,6 +15,7 @@ import {
   venteLineAmount,
 } from "@/lib/ventes"
 import type { ApiArticleOption } from "@/types/api"
+import { useCurrencyUpdates } from "@/lib/currency"
 
 // Fiche de détail commune aux commandes, livraisons et ventes au comptant :
 // métadonnées du document puis lignes article × quantité × prix HT.
@@ -48,6 +49,7 @@ export function MVenteDocumentDetails({
   qtyLabel = "Quantité",
   showPrice = true,
 }: MVenteDocumentDetailsProps) {
+  useCurrencyUpdates()
   const total = lines.reduce(
     (sum, line) => sum + venteLineAmount(line.qty, line.unit_price_ht),
     0

@@ -537,9 +537,9 @@ export function UserPermissionsPage() {
             « Active » dans le catalogue signifie seulement que la permission
             peut être attribuée ; il ne l'active pas pour les comptes. Laissez
             A42 décochée pour empêcher chaque caissier de vendre au-delà du
-            stock disponible. Si aucun utilisateur n'apparaît ci-dessous,
-            créez d'abord un caissier dans Administration &gt; Validation des
-            comptes ; son compte apparaîtra ici.
+            stock disponible. Si aucun utilisateur n'apparaît ci-dessous, créez
+            d'abord un caissier dans Administration &gt; Validation des comptes
+            ; son compte apparaîtra ici.
           </p>
         ) : null}
       </header>
@@ -587,12 +587,7 @@ export function UserPermissionsPage() {
                 />
               </div>
             )
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Connecté en tant que {user?.user_name ?? "utilisateur"} - les
-              permissions ci-dessous reflètent votre compte.
-            </p>
-          )}
+          ) : null}
 
           {activeUserId ? (
             (catalogLoading && catalog.length === 0) || permissionsLoading ? (
@@ -636,9 +631,6 @@ export function UserPermissionsPage() {
 
                 {canManageUsers ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                    <p className="text-xs text-muted-foreground">
-                      Les flags non modifiés ne sont pas transmis.
-                    </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <AtomButton
                         size="sm"

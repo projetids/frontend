@@ -24,6 +24,17 @@ export async function getPendingLicenses(page = 1, limit = 20) {
   }
 }
 
+export async function getLicenses(page = 1, limit = 20) {
+  const envelope = await apiRequest<ApiLicense[]>("/licenses", {
+    query: { page, limit },
+  })
+  return {
+    envelope,
+    licenses: envelope.data,
+    meta: envelope.meta ?? { page, limit, total: envelope.data.length },
+  }
+}
+
 export async function approveLicense(licenseId: string) {
   const envelope = await apiRequest<ApiLicense>(
     `/licenses/${encodeURIComponent(licenseId)}/approve`,
@@ -36,6 +47,14 @@ export async function rejectLicense(licenseId: string) {
   const envelope = await apiRequest<ApiLicense>(
     `/licenses/${encodeURIComponent(licenseId)}/reject`,
     { method: "POST", body: {} }
+  )
+  return { envelope, license: envelope.data }
+}
+
+export async function revokeLicense(licenseId: string, reason?: string) {
+  const envelope = await apiRequest<ApiLicense>(
+    `/licenses/${encodeURIComponent(licenseId)}/revoke`,
+    { method: "POST", body: { reason } }
   )
   return { envelope, license: envelope.data }
 }

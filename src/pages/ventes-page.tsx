@@ -85,6 +85,7 @@ import {
   VENTE_REPORT_GRANULARITE_LABELS,
   VENTE_REPORT_SOURCE_LABELS,
 } from "@/lib/ventes"
+import { useCurrencyUpdates } from "@/lib/currency"
 import {
   decimalRule,
   maxLengthRule,
@@ -284,9 +285,6 @@ function CommandeVenteForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Nouvelle commande de vente</h4>
-          <p className="text-xs text-muted-foreground">
-            Bon de commande (BCV) : engagement client, aucun impact stock.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MSelectField
@@ -489,9 +487,6 @@ function BonLivraisonForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Nouveau bon de livraison</h4>
-          <p className="text-xs text-muted-foreground">
-            Sortie stock du dépôt source. Impact stock immédiat.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MSelectField
@@ -756,10 +751,6 @@ function VenteComptantForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Nouvelle vente au comptant</h4>
-          <p className="text-xs text-muted-foreground">
-            Encaissement + sortie stock à validation (BL implicite). Les
-            montants HT/TTC et la TVA sont calculés par l'API depuis le PU TTC.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex items-center gap-3 rounded-md border p-3 sm:col-span-2">
@@ -880,7 +871,7 @@ function VenteComptantForm({
             required
           />
           <MField
-            label="Prix unitaire TTC (Ariary)"
+            label="Prix unitaire TTC"
             value={values.unit_price_ttc}
             error={errors.unit_price_ttc}
             placeholder="Laissez vide pour utiliser le PV TTC de l'article"
@@ -895,7 +886,7 @@ function VenteComptantForm({
           !values.offert &&
           values.mode_paiement !== "COMPTE" ? (
             <MField
-              label="Montant encaissé (Ariary)"
+              label="Montant encaissé"
               type="number"
               value={values.montant_encaisse}
               error={errors.montant_encaisse}
@@ -947,6 +938,7 @@ function VenteComptantForm({
 // ============================================================================
 
 export default function VentesPage() {
+  useCurrencyUpdates()
   const { user } = useAuth()
   const { hasPermission } = usePermissions()
   const { pathname } = useLocation()
@@ -2702,9 +2694,6 @@ export default function VentesPage() {
                       </label>
                     ))}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Les BL doivent avoir le même client et le même point de vente.
-                </p>
               </div>
             )}
             <div className="grid gap-1.5">

@@ -70,9 +70,6 @@ export function MClientForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Identité</h4>
-          <p className="text-xs text-muted-foreground">
-            Le nom est obligatoire ; le téléphone facilite le contact.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MField
@@ -104,10 +101,6 @@ export function MClientForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Informations professionnelles</h4>
-          <p className="text-xs text-muted-foreground">
-            Facultatives, mais utiles pour identifier le client (matricule,
-            corps, grade).
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MField
@@ -149,9 +142,6 @@ export function MClientForm({
         <section className="grid gap-4">
           <div className="flex flex-col gap-0.5">
             <h4 className="text-sm font-medium">Rattachement</h4>
-            <p className="text-xs text-muted-foreground">
-              Chaque client appartient à un seul point de vente.
-            </p>
           </div>
           <MField
             label="Point de vente (UUID)"

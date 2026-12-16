@@ -65,7 +65,9 @@ const RegisterForm = () => {
       ),
       point_of_sale_code: (value) => {
         if (posMode !== "code") return null
-        return String(value).trim() ? null : "Le code du point de vente est requis."
+        return String(value).trim()
+          ? null
+          : "Le code du point de vente est requis."
       },
     },
   })
@@ -112,8 +114,7 @@ const RegisterForm = () => {
         else if (err.code === "TOO_MANY_ATTEMPTS")
           description = "Réessayez dans quelques minutes."
         else if (err.status === 400)
-          description =
-            "Les informations du point de vente sont invalides."
+          description = "Les informations du point de vente sont invalides."
         toast.error("Inscription refusée", { description })
       } else {
         toast.error("Inscription refusée", { description: "Erreur inattendue" })
@@ -200,11 +201,6 @@ const RegisterForm = () => {
             </Button>
           </div>
         </Field>
-        {posMode === "default" ? (
-          <p className="text-sm text-muted-foreground">
-            Un point de vente nommé d&apos;après votre compte et son dépôt principal seront créés automatiquement.
-          </p>
-        ) : null}
         {posMode === "code" ? (
           <Field className="gap-2">
             <FieldLabel htmlFor="posCode" className="leading-5" required>

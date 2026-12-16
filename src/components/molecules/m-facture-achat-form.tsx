@@ -144,10 +144,6 @@ export function MFactureAchatForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Facture fournisseur</h4>
-          <p className="text-xs text-muted-foreground">
-            Sans réception liée, la validation ajoute les quantités au dépôt
-            choisi. Une réception liée a déjà alimenté le stock.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MSelectField

@@ -120,7 +120,9 @@ export function MInventaireForm({
 
   function articleHint(article_id: string): string | undefined {
     const article = articles.find((item) => item.article_id === article_id)
-    return article ? `Unité : ${articleUnitLabel(article.article_unit)}` : undefined
+    return article
+      ? `Unité : ${articleUnitLabel(article.article_unit)}`
+      : undefined
   }
 
   return (
@@ -142,10 +144,6 @@ export function MInventaireForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Session de comptage</h4>
-          <p className="text-xs text-muted-foreground">
-            L&apos;inventaire est validé immédiatement : les écarts génèrent des
-            ajustements de stock pour le dépôt choisi.
-          </p>
         </div>
         <MSelectField
           label="Dépôt"
@@ -168,9 +166,7 @@ export function MInventaireForm({
             rows={2}
             value={values.commentaire}
             placeholder="Ex. Inventaire mensuel, comptage de fin d'année…"
-            onChange={(event) =>
-              onChange({ commentaire: event.target.value })
-            }
+            onChange={(event) => onChange({ commentaire: event.target.value })}
             disabled={disabled}
           />
         </div>
@@ -180,10 +176,6 @@ export function MInventaireForm({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
             <h4 className="text-sm font-medium">Articles comptés</h4>
-            <p className="text-xs text-muted-foreground">
-              Une quantité comptée positive ou nulle par article. Chaque article
-              ne peut apparaître qu&apos;une seule fois.
-            </p>
           </div>
           <AtomButton
             type="button"

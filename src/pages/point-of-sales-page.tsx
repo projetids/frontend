@@ -40,17 +40,22 @@ import { useAuth } from "@/context/auth-context"
 import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
+import {
+  POINT_OF_SALE_CURRENCY_OPTIONS,
+  setCurrencyCode,
+} from "@/lib/currency"
 import { requiredRule } from "@/lib/validation"
 import * as pointOfSaleService from "@/services/point-of-sale.service"
 import type {
   ApiPointOfSale,
   CreatePointOfSalePayload,
+  PointOfSaleCurrency,
   UpdatePointOfSaleSettingsPayload,
 } from "@/types/api"
 
 // Gestion des points de vente (module API /point-of-sales) : liste paginée et
 // recherchable, création et modification dans une modal, suppression confirmée.
-// Import/export Excel. Les admins sont limités à leur propre point de vente ;
+// Import/export Excel. Les admins sont limités aux points de vente attribués ;
 // le superadmin voit tout et peut créer/importer.
 
 const PAGE_SIZE = 10
@@ -94,6 +99,7 @@ export function PointOfSalesPage() {
   const [settingsLoading, setSettingsLoading] = useState(false)
   const [settingsSaving, setSettingsSaving] = useState(false)
   const [settingsForm, setSettingsForm] = useState({
+    currency_code: "MGA" as PointOfSaleCurrency,
     phone: "",
     nif: "",
     stat: "",
@@ -216,6 +222,7 @@ export function PointOfSalesPage() {
     setViewing(null)
     setSettingsPos(pos)
     setSettingsForm({
+      currency_code: pos.currency_code ?? "MGA",
       phone: pos.phone ?? "",
       nif: pos.nif ?? "",
       stat: pos.stat ?? "",
@@ -237,6 +244,7 @@ export function PointOfSalesPage() {
         if (requestId !== settingsRequestRef.current) return
         setSettingsPos(fresh)
         setSettingsForm({
+          currency_code: fresh.currency_code ?? "MGA",
           phone: fresh.phone ?? "",
           nif: fresh.nif ?? "",
           stat: fresh.stat ?? "",
@@ -276,6 +284,7 @@ export function PointOfSalesPage() {
       return
     }
     const payload: UpdatePointOfSaleSettingsPayload = {
+      currency_code: settingsForm.currency_code,
       phone: settingsForm.phone.trim() || null,
       nif: settingsForm.nif.trim() || null,
       stat: settingsForm.stat.trim() || null,
@@ -287,13 +296,16 @@ export function PointOfSalesPage() {
         settingsPos.id,
         payload
       )
+      if (user?.point_of_sale_id === settingsPos.id) {
+        setCurrencyCode(settingsForm.currency_code)
+      }
       if (logoFile) {
         await pointOfSaleService.uploadPointOfSaleTicketLogo(
           settingsPos.id,
           logoFile
         )
       }
-      toast.success(envelope.message || "Réglages du ticket enregistrés")
+      toast.success(envelope.message || "Réglages du point de vente enregistrés")
       closeSettings()
       reload()
     } catch (err) {
@@ -554,7 +566,7 @@ export function PointOfSalesPage() {
                 iconLeft={StoreIcon}
                 onClick={() => openSettings(viewing)}
               >
-                Réglages ticket
+                Réglages
               </AtomButton>
             ) : null}
             {viewing ? (
@@ -586,9 +598,9 @@ export function PointOfSalesPage() {
               <StoreIcon className="size-5" />
             </div>
             <div className="grid gap-1">
-              <DialogTitle>Réglages du ticket</DialogTitle>
+              <DialogTitle>Réglages du point de vente</DialogTitle>
               <DialogDescription>
-                {settingsPos?.name ?? "Point de vente"} · en-tête et pied du
+                {settingsPos?.name ?? "Point de vente"} · devise et en-tête du
                 ticket PDF 80 mm.
               </DialogDescription>
             </div>
@@ -601,6 +613,30 @@ export function PointOfSalesPage() {
               </div>
             ) : (
               <>
+                <div className="grid gap-2">
+                  <AtomLabel htmlFor="ticket-pos-currency">Devise</AtomLabel>
+                  <select
+                    id="ticket-pos-currency"
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    value={settingsForm.currency_code}
+                    onChange={(event) => {
+                      const currency = POINT_OF_SALE_CURRENCY_OPTIONS.find(
+                        (option) => option.value === event.target.value
+                      )?.value
+                      if (!currency) return
+                      setSettingsForm((prev) => ({
+                        ...prev,
+                        currency_code: currency,
+                      }))
+                    }}
+                  >
+                    {POINT_OF_SALE_CURRENCY_OPTIONS.map((currency) => (
+                      <option key={currency.value} value={currency.value}>
+                        {currency.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div className="grid gap-2">
                   <AtomLabel htmlFor="ticket-pos-phone">
                     Téléphone (30 caractères max)

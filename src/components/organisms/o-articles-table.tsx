@@ -16,6 +16,7 @@ import {
   formatArticleQuantity,
 } from "@/lib/articles"
 import type { ApiArticle, ApiArticleFamily } from "@/types/api"
+import { useCurrencyUpdates } from "@/lib/currency"
 
 // Tableau des articles. La colonne « Point de vente » n'est affichée qu'au
 // SUPERADMIN, seul rôle non scopé à un POS. Les prix et stocks proviennent de
@@ -51,6 +52,7 @@ export function OArticlesTable({
   onViewDetails,
   onRetry,
 }: OArticlesTableProps) {
+  useCurrencyUpdates()
   if (error) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6">

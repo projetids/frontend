@@ -15,6 +15,7 @@ import {
   formatAchatQuantity,
 } from "@/lib/achats"
 import type { ApiArticleOption } from "@/types/api"
+import { useCurrencyUpdates } from "@/lib/currency"
 
 // Fiche de détail commune aux commandes, réceptions et factures d'achat :
 // métadonnées du document puis lignes article × quantité × prix HT.
@@ -48,6 +49,7 @@ export function MAchatDocumentDetails({
   qtyLabel = "Quantité",
   showPrice = true,
 }: MAchatDocumentDetailsProps) {
+  useCurrencyUpdates()
   const total = lines.reduce(
     (sum, line) => sum + achatLineAmount(line.qty, line.unit_price_ht),
     0

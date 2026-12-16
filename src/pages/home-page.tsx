@@ -23,6 +23,7 @@ import {
 import { useAuth } from "@/context/auth-context"
 import { ApiError } from "@/lib/api-client"
 import { roleLabel } from "@/lib/roles"
+import { useCurrencyUpdates } from "@/lib/currency"
 import {
   formatVenteDateTime,
   formatVenteMoney,
@@ -36,6 +37,7 @@ import type { ApiCaisseSession, ApiVenteComptant } from "@/types/api"
 const SALES_PAGE_SIZE = 14
 
 export function HomePage() {
+  useCurrencyUpdates()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const [currentSession, setCurrentSession] = useState<ApiCaisseSession | null>(
@@ -171,12 +173,6 @@ export function HomePage() {
           {user.user_name} · {roleLabel(user.role)}
         </AtomBadge>
         <h1 className="mt-4 text-3xl font-semibold">Caisse</h1>
-        <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">
-          Au début du service, ouvrez la caisse avec le fond compté. Les ventes
-          exigent une caisse ouverte. À la fin, comptez toutes les espèces, fond
-          compris, puis clôturez pour calculer l&apos;écart. Se déconnecter seul
-          ne clôture pas la caisse.
-        </p>
         {sessionError ? (
           <p role="alert" className="mt-2 text-sm text-destructive">
             {sessionError}

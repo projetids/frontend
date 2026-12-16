@@ -61,10 +61,6 @@ export function MPointOfSaleForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Identité</h4>
-          <p className="text-xs text-muted-foreground">
-            Le code est généré automatiquement par le backend s'il est omis ; le
-            nom est affiché dans les sélecteurs.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MField
@@ -86,9 +82,6 @@ export function MPointOfSaleForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Localisation</h4>
-          <p className="text-xs text-muted-foreground">
-            Facultatif, mais utile pour retrouver le lieu commercial.
-          </p>
         </div>
         <div className="grid gap-4">
           <div className="grid gap-1.5">
@@ -113,7 +106,9 @@ export function MPointOfSaleForm({
               rows={3}
               value={values.description}
               placeholder="Ex. Point de vente principal…"
-              onChange={(event) => onChange({ description: event.target.value })}
+              onChange={(event) =>
+                onChange({ description: event.target.value })
+              }
               aria-invalid={errors.description ? true : undefined}
               disabled={submitting}
             />

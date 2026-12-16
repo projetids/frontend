@@ -11,13 +11,7 @@ import {
   MPasswordField,
   MThemeToggle,
 } from "@/components/molecules"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import Logo from "@/components/shadcn-studio/logo"
 
 type ResetPasswordFormValues = { password: string; confirm: string }
@@ -87,9 +81,6 @@ export function ResetPasswordPage() {
             <CardTitle className="mb-2 text-2xl font-semibold">
               Nouveau mot de passe
             </CardTitle>
-            <CardDescription className="text-base">
-              Redéfinissez le mot de passe de votre compte IDS.
-            </CardDescription>
           </div>
         </CardHeader>
 

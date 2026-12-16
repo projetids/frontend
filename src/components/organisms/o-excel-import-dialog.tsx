@@ -31,7 +31,10 @@ export type ExcelImportResponse = {
   envelope: { message: string }
   imported: number
   skipped?: number
-  families_created?: { article_families_id: number; article_families_name: string }[]
+  families_created?: {
+    article_families_id: number
+    article_families_name: string
+  }[]
   errors: ExcelImportError[]
 }
 
@@ -81,7 +84,10 @@ export function OExcelImportDialog({
   const [result, setResult] = useState<{
     imported: number
     skipped?: number
-    families_created?: { article_families_id: number; article_families_name: string }[]
+    families_created?: {
+      article_families_id: number
+      article_families_name: string
+    }[]
     errors: ExcelImportError[]
   } | null>(null)
 
@@ -101,7 +107,9 @@ export function OExcelImportDialog({
     setResult(null)
     if (selected && !hasAllowedExtension(selected, allowedExtensions)) {
       setFile(null)
-      setFileError(`Format non supporté : sélectionnez un fichier ${extensionsLabel}.`)
+      setFileError(
+        `Format non supporté : sélectionnez un fichier ${extensionsLabel}.`
+      )
       return
     }
     setFileError(null)
@@ -232,9 +240,6 @@ export function OExcelImportDialog({
                   <div className="grid gap-0.5">
                     <p className="text-sm font-medium">
                       Glissez-déposez ou cliquez pour sélectionner
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Formats acceptés : {extensionsLabel}
                     </p>
                   </div>
                 </>

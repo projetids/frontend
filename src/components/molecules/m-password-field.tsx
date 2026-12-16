@@ -29,8 +29,8 @@ export function MPasswordField({
 }: MPasswordFieldProps) {
   const generatedId = useId()
   const inputId = id ?? generatedId
-  const descriptionId =
-    description || error ? `${inputId}-description` : undefined
+  const descriptionId = error ? `${inputId}-error` : undefined
+  void description
   const [visible, setVisible] = useState(false)
 
   return (
@@ -61,7 +61,9 @@ export function MPasswordField({
             size="icon-xs"
             className="text-muted-foreground hover:bg-transparent"
             disabled={disabled}
-            aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            aria-label={
+              visible ? "Masquer le mot de passe" : "Afficher le mot de passe"
+            }
             onClick={() => setVisible((previous) => !previous)}
           >
             {visible ? <EyeOffIcon /> : <EyeIcon />}
@@ -72,10 +74,6 @@ export function MPasswordField({
       {error ? (
         <p id={descriptionId} className="text-xs text-destructive">
           {error}
-        </p>
-      ) : description ? (
-        <p id={descriptionId} className="text-xs text-muted-foreground">
-          {description}
         </p>
       ) : null}
     </div>

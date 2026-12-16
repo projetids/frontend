@@ -122,7 +122,9 @@ export function MTransfertForm({
 
   function articleHint(article_id: string): string | undefined {
     const article = articles.find((item) => item.article_id === article_id)
-    return article ? `Unité : ${articleUnitLabel(article.article_unit)}` : undefined
+    return article
+      ? `Unité : ${articleUnitLabel(article.article_unit)}`
+      : undefined
   }
 
   return (
@@ -144,10 +146,6 @@ export function MTransfertForm({
       <section className="grid gap-4">
         <div className="flex flex-col gap-0.5">
           <h4 className="text-sm font-medium">Dépôts source et cible</h4>
-          <p className="text-xs text-muted-foreground">
-            Les deux dépôts doivent être distincts et actifs. Un transfert entre
-            points de vente différents est réservé au superadmin.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MSelectField
@@ -184,9 +182,7 @@ export function MTransfertForm({
             rows={2}
             value={values.commentaire}
             placeholder="Ex. Réapprovisionnement du dépôt principal…"
-            onChange={(event) =>
-              onChange({ commentaire: event.target.value })
-            }
+            onChange={(event) => onChange({ commentaire: event.target.value })}
             disabled={disabled}
           />
         </div>
@@ -196,10 +192,6 @@ export function MTransfertForm({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
             <h4 className="text-sm font-medium">Articles transférés</h4>
-            <p className="text-xs text-muted-foreground">
-              Une quantité strictement positive par article. Chaque article ne
-              peut apparaître qu&apos;une seule fois.
-            </p>
           </div>
           <AtomButton
             type="button"

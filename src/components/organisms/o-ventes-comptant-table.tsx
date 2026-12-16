@@ -23,6 +23,7 @@ import type {
   ApiDepotOption,
   ApiVenteComptant,
 } from "@/types/api"
+import { useCurrencyUpdates } from "@/lib/currency"
 
 // Liste des ventes au comptant (VC). Validation = encaissement + sortie stock
 // (BL implicite) sur le dépôt source.
@@ -54,6 +55,7 @@ export function OVentesComptantTable({
   onAnnuler,
   onRetry,
 }: OVentesComptantTableProps) {
+  useCurrencyUpdates()
   if (error) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6">

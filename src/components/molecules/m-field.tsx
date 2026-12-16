@@ -18,7 +18,8 @@ export function MField({
 }: MFieldProps) {
   const generatedId = useId()
   const inputId = id ?? generatedId
-  const descriptionId = description || error ? `${inputId}-description` : undefined
+  const descriptionId = error ? `${inputId}-error` : undefined
+  void description
 
   return (
     <div className="grid gap-1.5">
@@ -26,7 +27,8 @@ export function MField({
         {label}
         {required ? (
           <span className="text-destructive" aria-hidden>
-            {" "}*
+            {" "}
+            *
           </span>
         ) : null}
       </AtomLabel>
@@ -40,10 +42,6 @@ export function MField({
       {error ? (
         <p id={descriptionId} className="text-xs text-destructive">
           {error}
-        </p>
-      ) : description ? (
-        <p id={descriptionId} className="text-xs text-muted-foreground">
-          {description}
         </p>
       ) : null}
     </div>

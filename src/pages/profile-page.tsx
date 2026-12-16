@@ -7,13 +7,7 @@ import {
   MPasswordField,
   MProfileDetails,
 } from "@/components/molecules"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/context/auth-context"
 import { usePalette } from "@/components/palette-provider"
 import { useFormValidation } from "@/hooks/use-form-validation"
@@ -249,11 +243,6 @@ export function ProfilePage() {
           <Card>
             <CardHeader>
               <CardTitle>Informations personnelles</CardTitle>
-              <CardDescription>
-                {isCashier
-                  ? "Vos informations personnelles (lecture seule). Seul le mot de passe peut être modifié."
-                  : "Votre nom, votre adresse e-mail et votre numéro de téléphone."}
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleProfileSubmit} className="grid gap-4">
@@ -307,10 +296,6 @@ export function ProfilePage() {
           <Card>
             <CardHeader>
               <CardTitle>Mot de passe</CardTitle>
-              <CardDescription>
-                Choisissez un mot de passe d&apos;au moins 8 caractères, avec
-                majuscule, minuscule, chiffre et caractère spécial.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handlePasswordSubmit} className="grid gap-4">
@@ -368,10 +353,6 @@ export function ProfilePage() {
             <Card>
               <CardHeader>
                 <CardTitle>Palette de couleurs</CardTitle>
-                <CardDescription>
-                  Choisissez l'identité visuelle appliquée à votre point de
-                  vente. Les utilisateurs liés en héritent.
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
@@ -402,9 +383,6 @@ export function ProfilePage() {
         <Card className="lg:sticky lg:top-6 lg:col-span-2">
           <CardHeader>
             <CardTitle>Détails du compte</CardTitle>
-            <CardDescription>
-              Métadonnées renvoyées par le serveur - non modifiables.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {user ? (

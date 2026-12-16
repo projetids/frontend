@@ -15,6 +15,7 @@ import {
   formatAchatQuantity,
 } from "@/lib/achats"
 import type { ApiAchatReportRow, ApiArticleFamily } from "@/types/api"
+import { useCurrencyUpdates } from "@/lib/currency"
 
 // Rapport d'achats agrégé (factures `VALIDEE` uniquement) : par article ou par
 // famille. `total_qty` et `total_ht` sont des agrégats SQL.
@@ -36,6 +37,7 @@ export function OAchatsReportTable({
   error,
   onRetry,
 }: OAchatsReportTableProps) {
+  useCurrencyUpdates()
   if (error) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6">
