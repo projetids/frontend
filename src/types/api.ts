@@ -1449,42 +1449,6 @@ export type ApiStatsDashboard = {
   period: ApiStatsPeriod
 }
 
-export type ApiSuperadminDashboard = {
-  period: {
-    date_from: string
-    date_to: string
-    jours: number
-    granularite: string
-    point_of_sale_id: string | null
-  }
-  resume: {
-    points_de_vente: { total: number; avec_ventes: number }
-    ca_ttc: number
-    ca_ht: number
-    nb_ventes: number
-    panier_moyen_ttc: number
-    ca_ttc_precedent: number
-    evolution_pct: number | null
-    utilisateurs: number
-    utilisateurs_actifs_7j: number
-    demandes_admin_en_attente: number
-    caisses_ouvertes: number
-    alertes: { critique: number; attention: number; info: number }
-  }
-  utilisateurs: unknown
-  activite: unknown
-  points_de_vente: unknown[]
-  evolution: unknown
-  caisses_et_alertes: {
-    alertes: { type: string; niveau: string; nb: number; message: string }[]
-    ouvertes: unknown[]
-    ecarts: unknown
-    stock_negatif: { nb: number; items: unknown[] }
-    connexions_echouees: unknown
-    ventes_annulees: { nb: number; montant_ttc: number }
-  }
-}
-
 export type ApiStatsVentes = {
   total_ht: string | number
   total_ttc: string | number
@@ -1501,6 +1465,28 @@ export type ApiStatsVentes = {
     created_at: string
   }[]
   period: ApiStatsPeriod
+}
+
+export type ApiLicenseStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "expired"
+
+export type ApiLicense = {
+  license_id: string
+  status: ApiLicenseStatus
+  requested_at: string
+  reviewed_at: string | null
+  expires_at: string | null
+  rejection_reason: string | null
+  admin?: {
+    user_id: string
+    user_name: string
+    user_mail: string
+    point_of_sale_id: string | null
+    point_of_sales: { id: string; name: string }[]
+  }
 }
 
 export type ApiStatsStock = {

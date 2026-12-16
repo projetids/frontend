@@ -10,7 +10,7 @@ import {
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { AtomButton } from "@/components/atoms"
-import { MDatePicker, MSelectField, MVenteDocumentDetails } from "@/components/molecules"
+import { MDatePicker, MVenteDocumentDetails } from "@/components/molecules"
 import { OAdminSalesTable } from "@/components/organisms"
 import {
   Card,
@@ -56,7 +56,6 @@ import { listPointOfSaleOptions } from "@/services/point-of-sale.service"
 import * as venteService from "@/services/vente.service"
 import {
   getDashboardStats,
-  getSuperadminDashboard,
   getStockStats,
   getUtilisateursStats,
   getVentesStats,
@@ -66,7 +65,6 @@ import type {
   ApiArticleOption,
   ApiClientOption,
   ApiStatsDashboard,
-  ApiSuperadminDashboard,
   ApiStatsStock,
   ApiStatsUtilisateurs,
   ApiStatsVentes,
@@ -152,12 +150,10 @@ function RoleRow({ role, count }: { role: ApiRole; count: number }) {
 export function StatsPage() {
   const { user } = useAuth()
   const isAdmin = user?.role === "admin"
-  const isSuperadmin = user?.role === "superadmin"
   const canViewSales = isAdmin
   const [filters, setFilters] = useState<StatsFilters>(EMPTY_FILTERS)
   const [applied, setApplied] = useState<StatsQuery>({})
   const [dashboard, setDashboard] = useState<ApiStatsDashboard | null>(null)
-  const [superadmin, setSuperadmin] = useState<ApiSuperadminDashboard | null>(null)
   const [ventes, setVentes] = useState<ApiStatsVentes | null>(null)
   const [stock, setStock] = useState<ApiStatsStock | null>(null)
   const [utilisateurs, setUtilisateurs] = useState<ApiStatsUtilisateurs | null>(
@@ -183,7 +179,7 @@ export function StatsPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!isSuperadmin && !isAdmin) return
+    if (!isAdmin) return
     let active = true
     listPointOfSaleOptions()
       .then(({ options }) => {
@@ -202,7 +198,7 @@ export function StatsPage() {
     return () => {
       active = false
     }
-  }, [isAdmin, isSuperadmin])
+  }, [isAdmin])
 
   useEffect(() => {
     if (!canViewSales) return
@@ -228,19 +224,16 @@ export function StatsPage() {
     setLoading(true)
     setError(null)
     try {
-      const [dashboardRes, ventesRes, stockRes, usersRes, superadminRes] =
-        await Promise.all([
-          getDashboardStats(query),
-          getVentesStats(query),
-          getStockStats(query),
-          getUtilisateursStats(query),
-          isSuperadmin ? getSuperadminDashboard(query) : Promise.resolve(null),
-        ])
+      const [dashboardRes, ventesRes, stockRes, usersRes] = await Promise.all([
+        getDashboardStats(query),
+        getVentesStats(query),
+        getStockStats(query),
+        getUtilisateursStats(query),
+      ])
       setDashboard(dashboardRes.stats)
       setVentes(ventesRes.stats)
       setStock(stockRes.stats)
       setUtilisateurs(usersRes.stats)
-      if (superadminRes) setSuperadmin(superadminRes.stats)
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erreur inattendue"
       setError(message)
@@ -248,7 +241,7 @@ export function StatsPage() {
     } finally {
       setLoading(false)
     }
-  }, [isSuperadmin])
+  }, [])
 
   useEffect(() => {
     if (isAdmin) return
@@ -350,66 +343,6 @@ export function StatsPage() {
         </AtomButton>
       </section>
 
-      {isSuperadmin && superadmin ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Tableau de bord superadmin</CardTitle>
-            <CardDescription>
-              Synthèse plateforme - {superadmin.period.date_from} →{" "}
-              {superadmin.period.date_to}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Points de vente</p>
-              <p className="text-2xl font-semibold">
-                {superadmin.resume.points_de_vente.total}{" "}
-                <span className="text-sm text-muted-foreground">
-                  ({superadmin.resume.points_de_vente.avec_ventes} avec ventes)
-                </span>
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">CA TTC</p>
-              <p className="text-2xl font-semibold">{superadmin.resume.ca_ttc}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Ventes</p>
-              <p className="text-2xl font-semibold">{superadmin.resume.nb_ventes}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Utilisateurs</p>
-              <p className="text-2xl font-semibold">
-                {superadmin.resume.utilisateurs}{" "}
-                <span className="text-sm text-muted-foreground">
-                  ({superadmin.resume.utilisateurs_actifs_7j} actifs 7j)
-                </span>
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Demandes admin en attente</p>
-              <p className="text-2xl font-semibold">
-                {superadmin.resume.demandes_admin_en_attente}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Caisses ouvertes</p>
-              <p className="text-2xl font-semibold">
-                {superadmin.resume.caisses_ouvertes}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Alertes</p>
-              <p className="text-2xl font-semibold">
-                {superadmin.resume.alertes.critique +
-                  superadmin.resume.alertes.attention +
-                  superadmin.resume.alertes.info}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-
       <Card size="sm">
         <CardContent
           className={`grid gap-4 pt-(--card-spacing) ${
@@ -446,22 +379,6 @@ export function StatsPage() {
               }
             />
           </div>
-          {isSuperadmin ? (
-            <MSelectField
-              label="Point de vente"
-              value={filters.point_of_sale_id}
-              onValueChange={(value) =>
-                setFilters((current) => ({
-                  ...current,
-                  point_of_sale_id: value,
-                }))
-              }
-              options={[
-                { value: ALL_POS, label: "Tous les points de vente" },
-                ...posOptions,
-              ]}
-            />
-          ) : null}
           <div className="flex items-end gap-2">
             <AtomButton
               disabled={isAdmin ? salesLoading : loading}

@@ -19,6 +19,7 @@ import {
   InventairesPage,
   VentesPage,
   HomePage,
+  LicensesPage,
 } from "@/pages"
 import Login from "@/components/shadcn-studio/blocks/login-page-01/login-page-01"
 import Register from "@/components/shadcn-studio/blocks/register-page-01/register-page-01"
@@ -50,6 +51,7 @@ function AppHomeRoute() {
   if (user?.role === "admin") {
     return <Navigate to="/ventes/factures" replace />
   }
+  if (user?.role === "superadmin") return <Navigate to="/licenses" replace />
   return <Navigate to="/dashboard" replace />
 }
 
@@ -68,12 +70,17 @@ export const router = createBrowserRouter([
           {
             path: "/dashboard",
             element: <StatsPage />,
-            handle: { roles: managementRoles },
+            handle: { roles: adminOnlyRoles },
           },
           {
             path: "/profile",
             element: <ProfilePage />,
             handle: { roles: allRoles },
+          },
+          {
+            path: "/licenses",
+            element: <LicensesPage />,
+            handle: { roles: managementRoles },
           },
           {
             path: "/validation",

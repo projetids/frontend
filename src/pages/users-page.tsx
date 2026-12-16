@@ -110,21 +110,25 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
       setLoading(true)
       setError(null)
       try {
-        const query: Record<string, unknown> = {
+        const query = {
           page,
           limit,
           sort_by: sortBy,
           sort_order: sortOrder,
+          ...(debouncedSearch ? { search: debouncedSearch } : {}),
         }
-        if (debouncedSearch) query.search = debouncedSearch
-        const { users: list, envelope } = await authService.getUsers(
-          query as Parameters<typeof authService.getUsers>[0],
-        )
+        const { users: list, envelope } = isSuperadmin
+          ? await authService.getAdmins({
+              ...query,
+              sort_by: sortBy === "role" ? "user_name" : sortBy,
+              status:
+                statusFilter === "all" ? undefined : statusFilter,
+            })
+          : await authService.getUsers(query)
         if (cancelled) return
-        const filtered =
-          statusFilter === "all"
-            ? list
-            : list.filter((u) => u.user_status === statusFilter)
+        const filtered = isSuperadmin || statusFilter === "all"
+          ? list
+          : list.filter((u) => u.user_status === statusFilter)
         setUsers(filtered)
         setTotal(envelope.meta?.total ?? list.length)
       } catch (err) {
@@ -142,7 +146,16 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [page, limit, debouncedSearch, sortBy, sortOrder, statusFilter, reloadKey])
+  }, [
+    isSuperadmin,
+    page,
+    limit,
+    debouncedSearch,
+    sortBy,
+    sortOrder,
+    statusFilter,
+    reloadKey,
+  ])
 
   const reload = useCallback(() => {
     setLoading(true)

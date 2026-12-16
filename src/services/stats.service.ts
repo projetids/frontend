@@ -1,25 +1,17 @@
 import { apiRequest } from "@/lib/api-client"
 import type {
   ApiStatsDashboard,
-  ApiSuperadminDashboard,
   ApiStatsStock,
   ApiStatsUtilisateurs,
   ApiStatsVentes,
   StatsQuery,
 } from "@/types/api"
 
-// Statistiques de gestion : lectures seules, réservées à ADMIN/SUPERADMIN.
-// Les filtres sont envoyés tels quels ; le backend force le PO d'un ADMIN.
+// Statistiques de gestion : lectures seules, réservées aux admins de point de vente.
+// Le backend force le PO de l'admin connecté.
 
 export async function getDashboardStats(query: StatsQuery = {}) {
   const envelope = await apiRequest<ApiStatsDashboard>("/stats/dashboard", {
-    query,
-  })
-  return { envelope, stats: envelope.data }
-}
-
-export async function getSuperadminDashboard(query: StatsQuery = {}) {
-  const envelope = await apiRequest<ApiSuperadminDashboard>("/stats/superadmin", {
     query,
   })
   return { envelope, stats: envelope.data }

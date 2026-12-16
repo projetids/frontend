@@ -32,7 +32,7 @@ export const appNavigation: TAppSidebarGroup[] = [
         label: "Tableau de bord",
         icon: ChartNoAxesCombinedIcon,
         href: "/dashboard",
-        roles: ["superadmin", "admin"],
+        roles: ["admin"],
       },
       {
         label: "Rapports",
@@ -210,6 +210,12 @@ export const appNavigation: TAppSidebarGroup[] = [
   {
     label: "Administration",
     items: [
+      {
+        label: "Licences",
+        icon: KeyRoundIcon,
+        href: "/licenses",
+        roles: ["superadmin", "admin"],
+      },
       {
         label: "Validation des comptes",
         icon: ShieldCheckIcon,

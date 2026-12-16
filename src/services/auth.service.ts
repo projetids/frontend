@@ -273,7 +273,14 @@ export async function rejectCaisier(user_id: string) {
 }
 
 /** GET /auth/admins (superadmin) - liste paginée des admins. */
-export async function getAdmins(query: { page?: number; limit?: number; status?: string; search?: string } = {}) {
+export async function getAdmins(query: {
+  page?: number
+  limit?: number
+  status?: string
+  search?: string
+  sort_by?: "user_name" | "user_mail" | "user_phone" | "user_status" | "created_at"
+  sort_order?: "ASC" | "DESC"
+} = {}) {
   const envelope = await apiRequest<ApiUser[]>("/auth/admins", { query })
   return {
     envelope,
