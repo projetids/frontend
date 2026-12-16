@@ -13,9 +13,15 @@ export async function requestLicense() {
   return { envelope, license: envelope.data }
 }
 
-export async function getPendingLicenses() {
-  const envelope = await apiRequest<ApiLicense[]>("/licenses/pending")
-  return { envelope, licenses: envelope.data }
+export async function getPendingLicenses(page = 1, limit = 20) {
+  const envelope = await apiRequest<ApiLicense[]>("/licenses/pending", {
+    query: { page, limit },
+  })
+  return {
+    envelope,
+    licenses: envelope.data,
+    meta: envelope.meta ?? { page, limit, total: envelope.data.length },
+  }
 }
 
 export async function approveLicense(licenseId: string) {

@@ -21,6 +21,8 @@ import {
 import * as licenseService from "@/services/license.service"
 import type { ApiLicense } from "@/types/api"
 
+const LICENSE_QUEUE_PAGE_SIZE = 20
+
 function formatDate(value: string | null) {
   if (!value) return "—"
   const date = new Date(value)
@@ -166,13 +168,19 @@ function SuperadminLicenseQueue() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [decisionId, setDecisionId] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
 
   const load = useCallback(async () => {
     setLoading(true)
     setLoadError(false)
     try {
-      const result = await licenseService.getPendingLicenses()
+      const result = await licenseService.getPendingLicenses(
+        page,
+        LICENSE_QUEUE_PAGE_SIZE
+      )
       setLicenses(result.licenses)
+      setTotal(result.meta.total)
     } catch (error) {
       setLoadError(true)
       toast.error("Impossible de charger les demandes de licence", {
@@ -182,7 +190,7 @@ function SuperadminLicenseQueue() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page])
 
   useEffect(() => {
     queueMicrotask(() => void load())
@@ -196,9 +204,12 @@ function SuperadminLicenseQueue() {
           ? await licenseService.approveLicense(license.license_id)
           : await licenseService.rejectLicense(license.license_id)
       toast.success(result.envelope.message)
-      setLicenses((current) =>
-        current.filter((item) => item.license_id !== license.license_id)
+      const remaining = licenses.filter(
+        (item) => item.license_id !== license.license_id
       )
+      setLicenses(remaining)
+      setTotal((current) => Math.max(0, current - 1))
+      if (remaining.length === 0 && page > 1) setPage((current) => current - 1)
     } catch (error) {
       toast.error("Décision impossible", {
         description:
@@ -295,6 +306,34 @@ function SuperadminLicenseQueue() {
             </TableBody>
           </Table>
         )}
+        {!loading && !loadError && total > 0 ? (
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              Page {page} sur{" "}
+              {Math.max(1, Math.ceil(total / LICENSE_QUEUE_PAGE_SIZE))}
+              {" · "}
+              {total} demande(s)
+            </p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => current - 1)}
+              >
+                Précédent
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page >= Math.ceil(total / LICENSE_QUEUE_PAGE_SIZE)}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                Suivant
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   )
