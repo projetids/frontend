@@ -124,6 +124,7 @@ import type {
 } from "@/types/api"
 
 const PAGE_SIZE = 10
+const ADMIN_SALES_PAGE_SIZE = 14
 const COMMANDE_FORM_ID = "vente-commande-form"
 const LIVRAISON_FORM_ID = "vente-livraison-form"
 const COMPTANT_FORM_ID = "vente-comptant-form"
@@ -969,8 +970,7 @@ export default function VentesPage() {
 
   const activeTab =
     parseVentesPath(pathname) ?? parseVentesTab(searchParams.get("tab"))
-  const isAdminSalesView =
-    isAdmin && (activeTab === "comptant" || activeTab === "factures")
+  const isAdminSalesView = isAdmin && activeTab === "comptant"
   const reportView =
     parseVentesReportPath(pathname) ??
     parseVentesReportView(searchParams.get("report"))
@@ -1335,7 +1335,7 @@ export default function VentesPage() {
     try {
       const response = await venteService.listVentesComptant({
         page: ventesComptantPage,
-        limit: PAGE_SIZE,
+        limit: isAdmin ? ADMIN_SALES_PAGE_SIZE : PAGE_SIZE,
         client_id: clientFilter === "all" ? undefined : clientFilter,
         point_of_sale_id: isSuperadmin
           ? appliedPosFilter || undefined
@@ -1555,9 +1555,9 @@ export default function VentesPage() {
   ])
 
   useEffect(() => {
-    if (activeTab !== "factures" || isAdmin) return
+    if (activeTab !== "factures") return
     queueMicrotask(() => void loadFactures())
-  }, [activeTab, isAdmin, loadFactures])
+  }, [activeTab, loadFactures])
 
   // --- Détails ---
   async function openCommandeDetails(commande: ApiCommandeVente) {
@@ -1943,8 +1943,7 @@ export default function VentesPage() {
     if (activeTab === "commandes") void loadCommandes()
     else if (activeTab === "livraisons") void loadLivraisons()
     else if (activeTab === "comptant") void loadVentesComptant()
-    else if (activeTab === "factures")
-      void (isAdmin ? loadVentesComptant() : loadFactures())
+    else if (activeTab === "factures") void loadFactures()
     else {
       void loadReports()
       if (reportView === "all") void loadAnalyses()
@@ -1979,9 +1978,7 @@ export default function VentesPage() {
         : activeTab === "comptant"
           ? `${ventesComptantTotal} vente${ventesComptantTotal > 1 ? "s" : ""}`
           : activeTab === "factures"
-            ? isAdmin
-              ? `${ventesComptantTotal} vente${ventesComptantTotal > 1 ? "s" : ""}`
-              : `${facturesTotal} facture${facturesTotal > 1 ? "s" : ""}`
+            ? `${facturesTotal} facture${facturesTotal > 1 ? "s" : ""}`
             : `${
                 reportView === "famille"
                   ? reportParFamille.length
@@ -2002,9 +1999,7 @@ export default function VentesPage() {
         : activeTab === "comptant"
           ? ventesComptantLoading
           : activeTab === "factures"
-            ? isAdmin
-              ? ventesComptantLoading
-              : facturesLoading
+            ? facturesLoading
             : reportLoading ||
               (reportView === "all" &&
                 (reportPeriodesLoading || reportCaissiersLoading))
@@ -2023,7 +2018,7 @@ export default function VentesPage() {
           : {}
       }
       page={ventesComptantPage}
-      limit={PAGE_SIZE}
+      limit={ADMIN_SALES_PAGE_SIZE}
       total={ventesComptantTotal}
       loading={ventesComptantLoading}
       error={ventesComptantError}
@@ -2814,24 +2809,28 @@ export default function VentesPage() {
       </Dialog>
 
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Gestion</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
+        {!isAdminSalesView ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <AtomBadge variant="outline">Gestion</AtomBadge>
+            {user ? (
+              <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
+            ) : null}
+          </div>
+        ) : null}
         <h1 className="text-3xl font-semibold tracking-tight">
           {isAdminSalesView
-            ? activeTab === "comptant"
-              ? "Liste des ventes"
-              : "Factures ventes"
-            : "Ventes / Caisse"}
+            ? "Liste des ventes"
+            : isAdmin && activeTab === "factures"
+              ? "Factures ventes"
+              : "Ventes / Caisse"}
         </h1>
-        <p className="text-muted-foreground">
-          {isAdmin
-            ? "Consultez les ventes et leur mode de paiement. Cet écran est en lecture seule : aucune vente ne peut y être enregistrée."
-            : "Passez les commandes clients, livrez les marchandises et encaissez les ventes au comptant. Les livraisons et les ventes validées sortent le stock du dépôt source ; les rapports agrègent uniquement les documents validés."}
-        </p>
+        {!isAdminSalesView ? (
+          <p className="text-muted-foreground">
+            {isAdmin
+              ? "Consultez les ventes et leur mode de paiement. Cet écran est en lecture seule : aucune vente ne peut y être enregistrée."
+              : "Passez les commandes clients, livrez les marchandises et encaissez les ventes au comptant. Les livraisons et les ventes validées sortent le stock du dépôt source ; les rapports agrègent uniquement les documents validés."}
+          </p>
+        ) : null}
       </header>
 
       <Card>
@@ -2901,18 +2900,6 @@ export default function VentesPage() {
         <CardContent className="flex flex-col gap-4">
           {isAdminSalesView ? (
             <div className="flex flex-wrap items-end gap-3">
-              <div className="flex w-full items-center justify-end gap-2">
-                <AtomBadge variant="secondary">{countLabel}</AtomBadge>
-                <AtomButton
-                  size="sm"
-                  variant="ghost"
-                  iconLeft={RefreshCwIcon}
-                  onClick={refreshCurrent}
-                  disabled={currentLoading}
-                >
-                  Actualiser
-                </AtomButton>
-              </div>
               <div className="grid gap-1.5">
                 <AtomLabel>Du</AtomLabel>
                 <MDatePicker
@@ -3244,34 +3231,30 @@ export default function VentesPage() {
               </>
             )
           ) : activeTab === "factures" ? (
-            isAdmin ? (
-              adminSalesTable
-            ) : (
-              <>
-                <OFacturesVenteTable
-                  factures={factures}
-                  clients={clients}
-                  loading={facturesLoading}
-                  error={facturesError}
-                  showPointOfSale={isSuperadmin}
-                  onView={(facture) => void openFactureDetails(facture)}
-                  onDownloadPdf={
-                    canDownloadInvoice
-                      ? (facture, format) =>
-                          void handleDownloadFacture(facture, format)
-                      : undefined
-                  }
-                  onRetry={() => void loadFactures()}
-                />
-                <MPagination
-                  page={facturesPage}
-                  limit={PAGE_SIZE}
-                  total={facturesTotal}
-                  disabled={facturesLoading}
-                  onPageChange={setFacturesPage}
-                />
-              </>
-            )
+            <>
+              <OFacturesVenteTable
+                factures={factures}
+                clients={clients}
+                loading={facturesLoading}
+                error={facturesError}
+                showPointOfSale={isSuperadmin}
+                onView={(facture) => void openFactureDetails(facture)}
+                onDownloadPdf={
+                  canDownloadInvoice
+                    ? (facture, format) =>
+                        void handleDownloadFacture(facture, format)
+                    : undefined
+                }
+                onRetry={() => void loadFactures()}
+              />
+              <MPagination
+                page={facturesPage}
+                limit={PAGE_SIZE}
+                total={facturesTotal}
+                disabled={facturesLoading}
+                onPageChange={setFacturesPage}
+              />
+            </>
           ) : (
             <div className="grid gap-6">
               {reportView !== "famille" ? (

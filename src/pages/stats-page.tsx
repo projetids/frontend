@@ -87,7 +87,7 @@ const EMPTY_FILTERS: StatsFilters = {
 }
 
 const ALL_POS = "all"
-const SALES_PAGE_SIZE = 10
+const SALES_PAGE_SIZE = 14
 
 function toIsoDate(value: string, endOfDay: boolean): string | undefined {
   if (!value) return undefined

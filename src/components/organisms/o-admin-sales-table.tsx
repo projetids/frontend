@@ -161,7 +161,7 @@ export function OAdminSalesTable({
       <div className="overflow-hidden rounded-lg border bg-card">
         <div className="overflow-x-auto">
           <Table
-            className={paymentColumns ? "min-w-[1500px]" : "min-w-280"}
+            className={paymentColumns ? "min-w-375" : "min-w-280"}
             showRowDetails={false}
           >
             <TableHeader>
@@ -213,7 +213,7 @@ export function OAdminSalesTable({
 
                   return (
                     <TableRow key={sale.vente_id}>
-                      <TableCell className="max-w-40">
+                      <TableCell className="max-w-40 px-2 py-1">
                         <span
                           className="block truncate font-medium"
                           title={pointOfSale}
@@ -221,7 +221,7 @@ export function OAdminSalesTable({
                           {pointOfSale}
                         </span>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="px-2 py-1">
                         <span
                           className="block truncate font-mono text-xs"
                           title={sale.vente_code}
@@ -229,20 +229,23 @@ export function OAdminSalesTable({
                           {sale.vente_code}
                         </span>
                       </TableCell>
-                      <TableCell className="text-xs whitespace-nowrap text-muted-foreground">
+                      <TableCell className="px-2 py-1 text-xs whitespace-nowrap text-muted-foreground">
                         {formatVenteDateTime(sale.created_at)}
                       </TableCell>
-                      <TableCell className="max-w-56">
+                      <TableCell className="max-w-56 px-2 py-1">
                         <span className="block truncate" title={client}>
                           {client}
                         </span>
                       </TableCell>
-                      <TableCell className="text-right font-medium tabular-nums">
+                      <TableCell className="px-2 py-1 text-right font-medium tabular-nums">
                         {formatVenteMoney(sale.montant_ttc)}
                       </TableCell>
                       {paymentColumns ? (
                         paymentColumns.map((column) => (
-                          <TableCell key={column.key} className="text-center">
+                          <TableCell
+                            key={column.key}
+                            className="px-2 py-1 text-center"
+                          >
                             <TableIndicator
                               checked={column.matches(sale)}
                               label={column.label}
@@ -250,7 +253,7 @@ export function OAdminSalesTable({
                           </TableCell>
                         ))
                       ) : (
-                        <TableCell className="text-sm">
+                        <TableCell className="px-2 py-1 text-sm">
                           {ventePaymentLabel({
                             offert: sale.offert,
                             mode: sale.mode_paiement,
@@ -258,7 +261,7 @@ export function OAdminSalesTable({
                           })}
                         </TableCell>
                       )}
-                      <TableCell className="text-right">
+                      <TableCell className="px-2 py-1 text-right">
                         <AtomButton
                           size="icon-sm"
                           variant="ghost"
