@@ -190,14 +190,20 @@ export function formatVenteQuantity(value?: string | number | null): string {
   }).format(parsed)
 }
 
-/** Montant lisible avec devise (Ariary), « - » si absent ou invalide. */
-export function formatVenteMoney(value?: string | number | null): string {
+/** Montant lisible sans devise, « - » si absent ou invalide. */
+export function formatVenteAmount(value?: string | number | null): string {
   const parsed = toNumber(value)
   if (parsed === null) return "-"
-  return `${new Intl.NumberFormat("fr-FR", {
+  return new Intl.NumberFormat("fr-FR", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
-  }).format(parsed)} Ariary`
+  }).format(parsed)
+}
+
+/** Montant lisible avec devise (Ariary), « - » si absent ou invalide. */
+export function formatVenteMoney(value?: string | number | null): string {
+  const amount = formatVenteAmount(value)
+  return amount === "-" ? amount : `${amount} Ariary`
 }
 
 /** Date courte française, « - » si la valeur est absente ou invalide. */

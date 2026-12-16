@@ -41,7 +41,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -67,7 +66,6 @@ import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { normalizeDecimal } from "@/lib/articles"
-import { roleLabel } from "@/lib/roles"
 import {
   bonLivraisonStatusLabel,
   clientVenteLabel,
@@ -99,6 +97,7 @@ import * as articleFamilyService from "@/services/article-family.service"
 import * as articleService from "@/services/article.service"
 import * as clientService from "@/services/client.service"
 import * as depotService from "@/services/depot.service"
+import * as pointOfSaleService from "@/services/point-of-sale.service"
 import type {
   ApiArticleFamily,
   ApiArticleOption,
@@ -121,10 +120,12 @@ import type {
   FacturePdfFormat,
   VenteReportGranularite,
   VenteReportSource,
+  VentesComptantSortBy,
+  VentesSortOrder,
 } from "@/types/api"
 
 const PAGE_SIZE = 10
-const ADMIN_SALES_PAGE_SIZE = 14
+const VENTES_COMPTANT_PAGE_SIZE = 14
 const COMMANDE_FORM_ID = "vente-commande-form"
 const LIVRAISON_FORM_ID = "vente-livraison-form"
 const COMPTANT_FORM_ID = "vente-comptant-form"
@@ -981,6 +982,35 @@ export default function VentesPage() {
   const [articles, setArticles] = useState<ApiArticleOption[]>([])
   const [families, setFamilies] = useState<ApiArticleFamily[]>([])
   const [commandeOptions, setCommandeOptions] = useState<ApiCommandeVente[]>([])
+  const [pointOfSaleNames, setPointOfSaleNames] = useState<
+    Record<string, string>
+  >({})
+
+  useEffect(() => {
+    if (!isAdmin) return
+    let cancelled = false
+
+    pointOfSaleService
+      .listPointOfSaleOptions()
+      .then(({ options }) => {
+        if (cancelled) return
+        setPointOfSaleNames(
+          Object.fromEntries(options.map(({ id, name }) => [id, name]))
+        )
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        toast.error(
+          error instanceof ApiError
+            ? error.message
+            : "Impossible de charger les points de vente."
+        )
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [isAdmin])
 
   // --- Filtres ---
   const [clientFilter, setClientFilter] = useState("all")
@@ -1011,6 +1041,10 @@ export default function VentesPage() {
   // --- Ventes comptant ---
   const [ventesComptant, setVentesComptant] = useState<ApiVenteComptant[]>([])
   const [ventesComptantPage, setVentesComptantPage] = useState(1)
+  const [ventesSortBy, setVentesSortBy] =
+    useState<VentesComptantSortBy>("vente_code")
+  const [ventesSortOrder, setVentesSortOrder] =
+    useState<VentesSortOrder>("DESC")
   const [ventesComptantTotal, setVentesComptantTotal] = useState(0)
   const [ventesComptantLoading, setVentesComptantLoading] = useState(false)
   const [ventesComptantError, setVentesComptantError] = useState<string | null>(
@@ -1335,7 +1369,9 @@ export default function VentesPage() {
     try {
       const response = await venteService.listVentesComptant({
         page: ventesComptantPage,
-        limit: isAdmin ? ADMIN_SALES_PAGE_SIZE : PAGE_SIZE,
+        limit: VENTES_COMPTANT_PAGE_SIZE,
+        sort_by: ventesSortBy,
+        sort_order: ventesSortOrder,
         client_id: clientFilter === "all" ? undefined : clientFilter,
         point_of_sale_id: isSuperadmin
           ? appliedPosFilter || undefined
@@ -1370,7 +1406,17 @@ export default function VentesPage() {
     pointOfSaleId,
     posFilterError,
     ventesComptantPage,
+    ventesSortBy,
+    ventesSortOrder,
   ])
+
+  function handleVentesSort(field: VentesComptantSortBy) {
+    setVentesSortOrder(
+      field === ventesSortBy && ventesSortOrder === "ASC" ? "DESC" : "ASC"
+    )
+    setVentesSortBy(field)
+    setVentesComptantPage(1)
+  }
 
   useEffect(() => {
     if (activeTab !== "comptant" && !(isAdmin && activeTab === "factures"))
@@ -2012,20 +2058,19 @@ export default function VentesPage() {
     <OAdminSalesTable
       sales={ventesComptant}
       clients={clients}
-      pointOfSaleNames={
-        pointOfSaleId && user?.point_of_sale?.name
-          ? { [pointOfSaleId]: user.point_of_sale.name }
-          : {}
-      }
+      pointOfSaleNames={pointOfSaleNames}
       page={ventesComptantPage}
-      limit={ADMIN_SALES_PAGE_SIZE}
+      limit={VENTES_COMPTANT_PAGE_SIZE}
       total={ventesComptantTotal}
       loading={ventesComptantLoading}
       error={ventesComptantError}
+      sortBy={ventesSortBy}
+      sortOrder={ventesSortOrder}
       paymentDisplay={activeTab === "comptant" ? "checkboxes" : "label"}
       onView={(vente) => void openVenteDetails(vente)}
       onRetry={() => void loadVentesComptant()}
       onPageChange={setVentesComptantPage}
+      onSort={handleVentesSort}
     />
   ) : null
 
@@ -2809,14 +2854,6 @@ export default function VentesPage() {
       </Dialog>
 
       <header className="flex flex-col gap-3">
-        {!isAdminSalesView ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <AtomBadge variant="outline">Gestion</AtomBadge>
-            {user ? (
-              <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-            ) : null}
-          </div>
-        ) : null}
         <h1 className="text-3xl font-semibold tracking-tight">
           {isAdminSalesView
             ? "Liste des ventes"
@@ -2824,13 +2861,6 @@ export default function VentesPage() {
               ? "Factures ventes"
               : "Ventes / Caisse"}
         </h1>
-        {!isAdminSalesView ? (
-          <p className="text-muted-foreground">
-            {isAdmin
-              ? "Consultez les ventes et leur mode de paiement. Cet écran est en lecture seule : aucune vente ne peut y être enregistrée."
-              : "Passez les commandes clients, livrez les marchandises et encaissez les ventes au comptant. Les livraisons et les ventes validées sortent le stock du dépôt source ; les rapports agrègent uniquement les documents validés."}
-          </p>
-        ) : null}
       </header>
 
       <Card>
@@ -2851,15 +2881,6 @@ export default function VentesPage() {
                           ? "CA par famille"
                           : "Rapports"}
             </CardTitle>
-            <CardDescription>
-              {activeTab === "rapports"
-                ? reportView === "article"
-                  ? "Chiffre d'affaires HT et quantités vendues par article."
-                  : reportView === "famille"
-                    ? "Chiffre d'affaires HT et quantités vendues par famille d'articles."
-                    : "Analyse des ventes validées par article, famille, période et caissier."
-                : "Commandes (BCV), livraisons (BL) et ventes au comptant (VC). Les rapports agrègent les documents validés."}
-            </CardDescription>
             <CardAction>
               {activeTab === "commandes" && canCreateSales ? (
                 <AtomButton
@@ -3223,7 +3244,7 @@ export default function VentesPage() {
                 />
                 <MPagination
                   page={ventesComptantPage}
-                  limit={PAGE_SIZE}
+                  limit={VENTES_COMPTANT_PAGE_SIZE}
                   total={ventesComptantTotal}
                   disabled={ventesComptantLoading}
                   onPageChange={setVentesComptantPage}

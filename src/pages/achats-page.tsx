@@ -42,7 +42,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -79,7 +78,6 @@ import {
   supplierAchatLabel,
 } from "@/lib/achats"
 import { isDecimalInput, normalizeDecimal } from "@/lib/articles"
-import { roleLabel } from "@/lib/roles"
 import { maxLengthRule, requiredRule, UUID_REGEX, uuidRule } from "@/lib/validation"
 import * as achatService from "@/services/achat.service"
 import * as articleFamilyService from "@/services/article-family.service"
@@ -1602,27 +1600,12 @@ export function AchatsPage() {
       </Dialog>
 
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Gestion</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">Achats</h1>
-        <p className="text-muted-foreground">
-          Passez les commandes fournisseur, réceptionnez les livraisons et
-          enregistrez les factures. Les réceptions alimentent le stock du dépôt
-          dans une transaction ; les factures restent purement financières.
-        </p>
       </header>
 
       <Card>
         <CardHeader>
           <CardTitle>Achats fournisseurs</CardTitle>
-          <CardDescription>
-            Commandes (BCA), réceptions (BR) et factures (FAA). Les rapports
-            agrègent uniquement les factures validées.
-          </CardDescription>
           <CardAction>
             {tab === "commandes" ? (
               <AtomButton

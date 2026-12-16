@@ -33,7 +33,7 @@ import * as caisseService from "@/services/caisse.service"
 import * as venteService from "@/services/vente.service"
 import type { ApiCaisseSession, ApiVenteComptant } from "@/types/api"
 
-const SALES_PAGE_SIZE = 10
+const SALES_PAGE_SIZE = 14
 
 export function HomePage() {
   const navigate = useNavigate()
@@ -224,9 +224,6 @@ export function HomePage() {
               <h2 id="session-sales-title" className="text-xl font-semibold">
                 Ventes de la session
               </h2>
-              <p className="text-sm text-muted-foreground">
-                Liste des ventes enregistrées depuis l’ouverture de la caisse.
-              </p>
             </div>
             <AtomButton
               size="sm"

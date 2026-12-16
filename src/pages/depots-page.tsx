@@ -22,7 +22,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -51,7 +50,6 @@ import {
   depotStatusToQuery,
   type DepotStatusFilter,
 } from "@/lib/depots"
-import { roleLabel } from "@/lib/roles"
 import { requiredRule, uuidRule } from "@/lib/validation"
 import * as depotService from "@/services/depot.service"
 import * as importService from "@/services/import.service"
@@ -338,18 +336,7 @@ export function DepotsPage() {
       />
 
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Gestion</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">Dépôts</h1>
-        <p className="text-muted-foreground">
-          Gérez les lieux de stockage rattachés aux points de vente : réserves,
-          entrepôts et zones de réception. Le code est généré automatiquement
-          par le backend.
-        </p>
       </header>
 
       {/* Création / modification */}
@@ -465,10 +452,6 @@ export function DepotsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Catalogue des dépôts</CardTitle>
-          <CardDescription>
-            Recherchez par code, nom ou adresse, filtrez par statut, puis
-            modifiez ou supprimez un dépôt depuis le tableau.
-          </CardDescription>
           <CardAction>
             <div className="flex gap-2">
               {canImport ? (

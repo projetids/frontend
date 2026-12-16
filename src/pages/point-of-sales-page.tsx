@@ -24,7 +24,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -41,7 +40,6 @@ import { useAuth } from "@/context/auth-context"
 import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
-import { roleLabel } from "@/lib/roles"
 import { requiredRule } from "@/lib/validation"
 import * as pointOfSaleService from "@/services/point-of-sale.service"
 import type {
@@ -442,21 +440,9 @@ export function PointOfSalesPage() {
       />
 
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Gestion</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">
           Points de vente
         </h1>
-        <p className="text-muted-foreground">
-          Gérez les lieux commerciaux/caisses : nom, code, adresse et
-          description. Le code est généré automatiquement par le backend. Un point
-          de vente peut rattacher plusieurs dépôts, articles, clients et
-          fournisseurs.
-        </p>
       </header>
 
       {/* Import Excel */}
@@ -744,10 +730,6 @@ export function PointOfSalesPage() {
       <Card>
         <CardHeader>
           <CardTitle>Catalogue des points de vente</CardTitle>
-          <CardDescription>
-            Recherchez par code, nom, adresse ou description, puis modifiez ou
-            supprimez un point de vente.
-          </CardDescription>
           <CardAction>
             <div className="flex gap-2">
               {isSuperadmin && canImport ? (

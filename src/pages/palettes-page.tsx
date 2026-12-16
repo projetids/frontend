@@ -8,9 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { useAuth } from "@/context/auth-context"
 import { usePalette } from "@/components/palette-provider"
-import { roleLabel } from "@/lib/roles"
 
 // Page dédiée à la gestion des palettes de couleurs du frontend.
 // Les palettes sont gérées côté client (localStorage), comme le thème : aucune
@@ -18,7 +16,6 @@ import { roleLabel } from "@/lib/roles"
 // point de vente ; les utilisateurs liés en héritent sur le même navigateur.
 
 export function PalettesPage() {
-  const { user } = useAuth()
   const { paletteId, palettes, setPalette } = usePalette()
 
   function handleSelect(id: string) {
@@ -32,20 +29,9 @@ export function PalettesPage() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Administration</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">
           Palettes de couleurs
         </h1>
-        <p className="text-muted-foreground">
-          Personnalisez l&apos;identité visuelle de l&apos;application. La palette
-          choisie est appliquée à votre point de vente et héritée par les
-          utilisateurs qui y sont rattachés, sur ce navigateur.
-        </p>
       </header>
 
       <Card>
@@ -54,10 +40,6 @@ export function PalettesPage() {
             <PaletteIcon className="size-5 text-primary" />
             Palettes disponibles
           </CardTitle>
-          <CardDescription>
-            Cliquez sur une palette pour l&apos;appliquer immédiatement. La
-            sélection est mémorisée localement.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">

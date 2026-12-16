@@ -22,7 +22,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -35,11 +34,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useAuth } from "@/context/auth-context"
 import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
-import { roleLabel } from "@/lib/roles"
 import { requiredRule } from "@/lib/validation"
 import * as articleFamilyService from "@/services/article-family.service"
 import type { ApiArticleFamily } from "@/types/api"
@@ -57,7 +54,6 @@ function toFormValues(family: ApiArticleFamily): MArticleFamilyFormValues {
 }
 
 export function ArticleFamiliesPage() {
-  const { user } = useAuth()
   const { hasPermission } = usePermissions()
   const canDelete = hasPermission("A08")
   const canImport = hasPermission("A33")
@@ -283,20 +279,9 @@ export function ArticleFamiliesPage() {
       />
 
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Gestion</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">
           Familles d'articles
         </h1>
-        <p className="text-muted-foreground">
-          Organisez le catalogue en familles : chaque famille regroupe des
-          articles partageant la même nature. Utilisée comme référence dans les
-          formulaires d'articles.
-        </p>
       </header>
 
       {/* Création / modification */}
@@ -412,10 +397,6 @@ export function ArticleFamiliesPage() {
       <Card>
         <CardHeader>
           <CardTitle>Catalogue des familles</CardTitle>
-          <CardDescription>
-            Recherchez une famille par son nom, puis modifiez ou supprimez-la
-            depuis le tableau.
-          </CardDescription>
           <CardAction>
             <div className="flex gap-2">
               {canImport ? (

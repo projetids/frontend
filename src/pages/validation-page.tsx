@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useLocation } from "react-router-dom"
 import { cn } from "cn"
 import { toast } from "sonner"
-import { AtomBadge, AtomButton } from "@/components/atoms"
+import { AtomButton } from "@/components/atoms"
 import { MField, MPasswordField } from "@/components/molecules"
 import {
   Card,
@@ -24,7 +24,6 @@ import {
 import { useAuth } from "@/context/auth-context"
 import { useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
-import { roleLabel } from "@/lib/roles"
 import {
   emailRule,
   passwordRule,
@@ -262,27 +261,14 @@ export function ValidationPage() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Administration</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">
           Validation des comptes
         </h1>
-        <p className="text-muted-foreground">
-          Créez les comptes dans l&apos;onglet Création et gérez les utilisateurs
-          dans l&apos;onglet Validation.
-        </p>
       </header>
 
       <Card>
         <CardHeader>
           <CardTitle>Validation des comptes</CardTitle>
-          <CardDescription>
-            Créez des comptes ou consultez la liste des utilisateurs.
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div

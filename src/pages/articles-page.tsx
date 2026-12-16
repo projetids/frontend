@@ -22,7 +22,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -53,7 +52,6 @@ import {
   normalizeDecimal,
   type ArticleStatusFilter,
 } from "@/lib/articles"
-import { roleLabel } from "@/lib/roles"
 import {
   decimalRule,
   patternRule,
@@ -590,19 +588,7 @@ export function ArticlesPage() {
       />
 
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Gestion</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">Articles</h1>
-        <p className="text-muted-foreground">
-          Gérez le catalogue articles du point de vente : familles, unités,
-          tarifs et stock dénormalisé. Le code article est généré
-          automatiquement par le serveur. Un article en veille reste consultable
-          mais n&apos;est plus proposé à la vente.
-        </p>
       </header>
 
       {/* Création / modification */}
@@ -786,10 +772,6 @@ export function ArticlesPage() {
       <Card>
         <CardHeader>
           <CardTitle>Catalogue articles</CardTitle>
-          <CardDescription>
-            Recherchez par code, désignation, code-barres ou référence, filtrez
-            par famille et statut, puis modifiez ou supprimez un article.
-          </CardDescription>
           <CardAction>
             <div className="flex gap-2">
               {canImport ? (

@@ -16,7 +16,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -40,7 +39,6 @@ import { useAuth } from "@/context/auth-context"
 import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
-import { roleLabel } from "@/lib/roles"
 import { emailRule, phoneRule, requiredRule } from "@/lib/validation"
 import * as importService from "@/services/import.service"
 import * as pointOfSaleService from "@/services/point-of-sale.service"
@@ -321,18 +319,7 @@ export function SuppliersPage() {
       />
 
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Gestion</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">Fournisseurs</h1>
-        <p className="text-muted-foreground">
-          Gérez les fournisseurs du supermarché : coordonnées, contact et
-          références. Les admins ne voient que les fournisseurs rattachés à leur
-          point de vente.
-        </p>
       </header>
 
       {/* Création / modification */}
@@ -446,10 +433,6 @@ export function SuppliersPage() {
       <Card>
         <CardHeader>
           <CardTitle>Catalogue fournisseurs</CardTitle>
-          <CardDescription>
-            Recherchez par numéro, nom, contact, e-mail ou téléphone, puis
-            modifiez ou supprimez une fiche depuis le tableau.
-          </CardDescription>
           <CardAction>
             <div className="flex gap-2">
               {canImport ? (

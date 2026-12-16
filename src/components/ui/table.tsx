@@ -269,7 +269,7 @@ function TableCell({
     <td
       data-slot="table-cell"
       className={cn(
-        "max-w-56 overflow-hidden text-ellipsis p-2 align-middle whitespace-nowrap has-[button]:max-w-none has-[button]:overflow-visible has-[[role=checkbox]]:pr-0",
+        "max-w-56 overflow-hidden text-ellipsis px-2 py-0 align-middle whitespace-nowrap has-[button]:max-w-none has-[button]:overflow-visible has-[[role=checkbox]]:pr-0",
         className
       )}
       {...props}

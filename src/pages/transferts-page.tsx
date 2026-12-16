@@ -20,7 +20,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -41,11 +40,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useAuth } from "@/context/auth-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { isDecimalInput, normalizeDecimal } from "@/lib/articles"
-import { roleLabel } from "@/lib/roles"
 import {
   formatStockDateTime,
   formatStockQuantity,
@@ -73,8 +70,6 @@ const PAGE_SIZE = 10
 const TRANSFERT_FORM_ID = "transfert-form"
 
 export function TransfertsPage() {
-  const { user } = useAuth()
-
   // Référentiels : articles publiés et dépôts actifs de l'utilisateur.
   const [articles, setArticles] = useState<ApiArticleOption[]>([])
   const [depots, setDepots] = useState<ApiDepotOption[]>([])
@@ -315,18 +310,7 @@ export function TransfertsPage() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Gestion</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">Transferts</h1>
-        <p className="text-muted-foreground">
-          Déplacez des articles d&apos;un dépôt source vers un dépôt cible. La
-          sortie et l&apos;entrée sont enregistrées dans une seule transaction :
-          un stock insuffisant annule tout le transfert.
-        </p>
       </header>
 
       {/* Création d'un transfert */}
@@ -552,10 +536,6 @@ export function TransfertsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Historique des transferts</CardTitle>
-          <CardDescription>
-            Chaque transfert conserve le détail des deux mouvements de stock
-            (sortie du dépôt source puis entrée dans le dépôt cible).
-          </CardDescription>
           <CardAction>
             <AtomButton
               iconLeft={PlusIcon}

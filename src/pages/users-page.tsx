@@ -223,11 +223,6 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
             <h1 className="text-2xl font-semibold tracking-tight">
               Utilisateurs
             </h1>
-            <p className="text-sm text-muted-foreground">
-              {isSuperadmin
-                ? "Consultez les comptes de tous les rôles et gérez les admins."
-                : "Consultez les caissiers que vous avez créés sur votre point de vente."}
-            </p>
           </div>
         </header>
       ) : null}
@@ -235,9 +230,6 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
       <Card>
         <CardHeader>
           <CardTitle>Filtres</CardTitle>
-          <CardDescription>
-            Recherche, tri et filtrage des comptes.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

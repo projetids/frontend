@@ -9,7 +9,7 @@ import {
   WalletIcon,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import { AtomBadge, AtomButton } from "@/components/atoms"
+import { AtomButton } from "@/components/atoms"
 import { MDatePicker, MSelectField, MVenteDocumentDetails } from "@/components/molecules"
 import { OAdminSalesTable } from "@/components/organisms"
 import {
@@ -72,6 +72,8 @@ import type {
   ApiStatsVentes,
   ApiVenteComptant,
   StatsQuery,
+  VentesComptantSortBy,
+  VentesSortOrder,
 } from "@/types/api"
 
 type StatsFilters = {
@@ -162,12 +164,16 @@ export function StatsPage() {
     null
   )
   const [posOptions, setPosOptions] = useState<
-    { value: string; label: string }[]
+    { value: string; label: string; name: string }[]
   >([])
   const [sales, setSales] = useState<ApiVenteComptant[]>([])
   const [salesClients, setSalesClients] = useState<ApiClientOption[]>([])
   const [salesArticles, setSalesArticles] = useState<ApiArticleOption[]>([])
   const [salesPage, setSalesPage] = useState(1)
+  const [salesSortBy, setSalesSortBy] =
+    useState<VentesComptantSortBy>("vente_code")
+  const [salesSortOrder, setSalesSortOrder] =
+    useState<VentesSortOrder>("DESC")
   const [salesTotal, setSalesTotal] = useState(0)
   const [salesLoading, setSalesLoading] = useState(false)
   const [salesError, setSalesError] = useState<string | null>(null)
@@ -186,6 +192,7 @@ export function StatsPage() {
           options.map((pos) => ({
             value: pos.id,
             label: `${pos.name} (${pos.point_of_sale_code})`,
+            name: pos.name,
           }))
         )
       })
@@ -261,6 +268,8 @@ export function StatsPage() {
       const response = await venteService.listVentesComptant({
         page: salesPage,
         limit: SALES_PAGE_SIZE,
+        sort_by: salesSortBy,
+        sort_order: salesSortOrder,
         date_from: applied.date_from,
         date_to: applied.date_to,
         point_of_sale_id: applied.point_of_sale_id,
@@ -276,7 +285,15 @@ export function StatsPage() {
     } finally {
       setSalesLoading(false)
     }
-  }, [applied, canViewSales, salesPage])
+  }, [applied, canViewSales, salesPage, salesSortBy, salesSortOrder])
+
+  function handleSalesSort(field: VentesComptantSortBy) {
+    setSalesSortOrder(
+      field === salesSortBy && salesSortOrder === "ASC" ? "DESC" : "ASC"
+    )
+    setSalesSortBy(field)
+    setSalesPage(1)
+  }
 
   useEffect(() => {
     queueMicrotask(() => void loadSales())
@@ -316,17 +333,9 @@ export function StatsPage() {
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <AtomBadge variant="outline" className="w-fit">
-            {isAdmin ? "Ventes" : "Analyse"}
-          </AtomBadge>
           <h1 className="text-3xl font-semibold tracking-tight">
             {isAdmin ? "Ventes" : "Tableau de bord"}
           </h1>
-          <p className="text-muted-foreground">
-            {isAdmin
-              ? "Consultez les ventes et les encaissements de votre point de vente."
-              : "Indicateurs de ventes, de stock et d'utilisateurs."}
-          </p>
         </div>
         <AtomButton
           variant="outline"
@@ -489,32 +498,27 @@ export function StatsPage() {
 
       {canViewSales ? (
         <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-3">
-            <div className="grid gap-1">
-              <CardTitle>Historique des ventes</CardTitle>
-              <CardDescription>
-                Historique des ventes au comptant sur la période sélectionnée.
-              </CardDescription>
-            </div>
-            <AtomBadge variant="outline">
-              {salesTotal} vente{salesTotal === 1 ? "" : "s"}
-            </AtomBadge>
+          <CardHeader>
+            <CardTitle>Historique des ventes</CardTitle>
           </CardHeader>
           <CardContent>
             <OAdminSalesTable
               sales={sales}
               clients={salesClients}
               pointOfSaleNames={Object.fromEntries(
-                posOptions.map((option) => [option.value, option.label])
+                posOptions.map((option) => [option.value, option.name])
               )}
               page={salesPage}
               limit={SALES_PAGE_SIZE}
               total={salesTotal}
               loading={salesLoading}
               error={salesError}
+              sortBy={salesSortBy}
+              sortOrder={salesSortOrder}
               onView={(sale) => void openSaleDetails(sale)}
               onRetry={() => void loadSales()}
               onPageChange={setSalesPage}
+              onSort={handleSalesSort}
             />
           </CardContent>
         </Card>
@@ -661,7 +665,6 @@ export function StatsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Ventes récentes</CardTitle>
-            <CardDescription>Dernières ventes au comptant.</CardDescription>
           </CardHeader>
           <CardContent>
             {ventes?.ventes_recentes.length ? (

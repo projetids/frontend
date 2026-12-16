@@ -30,7 +30,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -54,7 +53,6 @@ import { useAuth } from "@/context/auth-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
 import { isDecimalInput, normalizeDecimal } from "@/lib/articles"
-import { roleLabel } from "@/lib/roles"
 import { MOUVEMENT_REF_OPTIONS, MOUVEMENT_TYPE_OPTIONS } from "@/lib/stocks"
 import { requiredRule, UUID_REGEX, uuidRule } from "@/lib/validation"
 import * as articleService from "@/services/article.service"
@@ -489,28 +487,13 @@ export function StocksPage({
 
   const dedicatedBonTitle =
     dedicatedBonMode === "sortie" ? "Bon de sortie" : "Bon d'entrée"
-  const dedicatedBonDescription =
-    dedicatedBonMode === "sortie"
-      ? "Consultez les bons de sortie enregistrés et créez une nouvelle sortie."
-      : "Consultez les bons d'entrée enregistrés et créez une nouvelle entrée."
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Gestion</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">
           {dedicatedBonMode ? dedicatedBonTitle : "Stocks"}
         </h1>
-        <p className="text-muted-foreground">
-          {dedicatedBonMode
-            ? dedicatedBonDescription
-            : "Suivez l'état théorique par article et par dépôt et consultez le journal des mouvements de stock."}
-        </p>
       </header>
 
       {dedicatedBonMode ? (
@@ -518,7 +501,6 @@ export function StocksPage({
           <Card>
             <CardHeader>
               <CardTitle>{dedicatedBonTitle}</CardTitle>
-              <CardDescription>{dedicatedBonDescription}</CardDescription>
               <CardAction>
                 <AtomButton
                   iconLeft={PlusIcon}
@@ -638,10 +620,6 @@ export function StocksPage({
           <CardTitle>
             {tab === "etat" ? "État du stock" : "Journal des mouvements"}
           </CardTitle>
-          <CardDescription>
-            L&apos;état est la somme signée des mouvements par article × dépôt.
-            Le journal conserve chaque entrée, sortie, ajustement et transfert.
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">

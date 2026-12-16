@@ -18,7 +18,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -526,22 +525,9 @@ export function UserPermissionsPage() {
       />
 
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">
-            {canManageUsers ? "Administration" : "Compte"}
-          </AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">
           Permissions utilisateur
         </h1>
-        <p className="text-muted-foreground">
-          {canManageUsers
-            ? "Activez les flags POS/caisse de chaque utilisateur et gérez le catalogue dynamique des permissions. Les admins sont limités aux utilisateurs de leur point de vente ; le superadmin gère tout le catalogue."
-            : "Consultez les permissions POS/caisse de votre compte. Seul un administrateur peut les modifier."}
-        </p>
         {canManageUsers ? (
           <p
             role="note"
@@ -566,11 +552,6 @@ export function UserPermissionsPage() {
               ? "Permissions d'un utilisateur"
               : "Mes permissions"}
           </CardTitle>
-          <CardDescription>
-            {canManageUsers
-              ? "Sélectionnez un utilisateur puis cochez les permissions autorisées. Seuls les changements sont envoyés à l'API."
-              : "Vos permissions sont attribuées par un administrateur. Elles sont affichées en lecture seule."}
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {canManageUsers ? (
@@ -688,11 +669,6 @@ export function UserPermissionsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Catalogue des permissions</CardTitle>
-          <CardDescription>
-            {canManageCatalog
-              ? "Créez, modifiez ou supprimez les permissions disponibles. Chaque permission est appliquée utilisateur par utilisateur."
-              : "Le catalogue est géré par le superadmin. Vous pouvez consulter les permissions et leurs valeurs par défaut."}
-          </CardDescription>
           {canManageCatalog ? (
             <CardAction>
               <AtomButton

@@ -1183,6 +1183,8 @@ export type ApiClientOptionVente = {
 export type VentesListQuery = {
   page?: number
   limit?: number
+  sort_by?: VentesComptantSortBy
+  sort_order?: VentesSortOrder
   point_of_sale_id?: string
   client_id?: string
   commande_id?: string
@@ -1191,6 +1193,9 @@ export type VentesListQuery = {
   /** Filtre ajouté par le module Caisses (ventes rattachées à une session). */
   caisse_session_id?: string
 }
+
+export type VentesComptantSortBy = "vente_code" | "created_at" | "mode_paiement"
+export type VentesSortOrder = "ASC" | "DESC"
 
 export type CreateCommandeVenteLinePayload = {
   article_id: string

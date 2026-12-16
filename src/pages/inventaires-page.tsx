@@ -21,7 +21,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -63,7 +62,6 @@ import {
   inventaireStatusBadgeVariant,
   inventaireStatusLabel,
 } from "@/lib/inventaires"
-import { roleLabel } from "@/lib/roles"
 import { requiredRule } from "@/lib/validation"
 import * as articleService from "@/services/article.service"
 import * as depotService from "@/services/depot.service"
@@ -354,18 +352,7 @@ export function InventairesPage() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AtomBadge variant="outline">Gestion</AtomBadge>
-          {user ? (
-            <AtomBadge variant="secondary">{roleLabel(user.role)}</AtomBadge>
-          ) : null}
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight">Inventaires</h1>
-        <p className="text-muted-foreground">
-          Réalisez le comptage physique des articles d&apos;un dépôt. La
-          validation calcule l&apos;écart avec le stock théorique et enregistre
-          automatiquement les ajustements dans le journal des mouvements.
-        </p>
       </header>
 
       {/* Création / validation d'un inventaire */}
@@ -631,10 +618,6 @@ export function InventairesPage() {
       <Card>
         <CardHeader>
           <CardTitle>Historique des inventaires</CardTitle>
-          <CardDescription>
-            Chaque inventaire validé fige le stock théorique du dépôt au moment
-            du comptage et conserve les écarts constatés.
-          </CardDescription>
           <CardAction>
             <AtomButton
               iconLeft={PlusIcon}
