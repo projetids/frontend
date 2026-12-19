@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/api-client"
 import type {
   ApiCaisseDailyReport,
+  ApiCaisseRapportX,
   ApiCaisseSession,
   CaisseSessionsQuery,
   CloseCaisseSessionPayload,
@@ -81,4 +82,12 @@ export async function getCaisseDailyReport(query: {
     { query }
   )
   return { envelope, report: envelope.data }
+}
+
+/** GET /caisses/session-courante/rapport-x (CASHIER) - rapport X de la caisse ouverte. */
+export async function getRapportX() {
+  const envelope = await apiRequest<ApiCaisseRapportX>(
+    "/caisses/session-courante/rapport-x"
+  )
+  return { envelope, rapport: envelope.data }
 }

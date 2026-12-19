@@ -450,6 +450,8 @@ export type ArticlesQuery = {
   search?: string
   article_families_id?: number
   is_publish?: boolean
+  /** Dépôt : `article_available_qty` renvoyé = stock de ce dépôt. */
+  depot_id?: string
   sort_by?: ArticleSortField
   sort_order?: "ASC" | "DESC"
 }
@@ -1612,4 +1614,21 @@ export type ApiCaisseDailyReport = {
     totaux_par_mode: ApiCaisseTotauxParMode
   }
   sessions: ApiCaisseDailyReportSession[]
+}
+
+/** GET /caisses/session-courante/rapport-x (CASHIER) : rapport X de la caisse ouverte, sans clôture. Montants en chaînes décimales. */
+export type ApiCaisseRapportX = {
+  session_id: string
+  session_code: string
+  business_date: string
+  cashier_id: string
+  familles: { famille_id: number | null; famille: string; montant: string }[]
+  total_ventes: string
+  annulation: string
+  offert: string
+  mvola: string
+  airtel_money: string
+  orange_money: string
+  extra: string
+  net_caisse_especes: string
 }
