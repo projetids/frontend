@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api-client"
+import { apiDownload, apiRequest } from "@/lib/api-client"
 import type {
   ApiArticle,
   ApiArticleOption,
@@ -87,6 +87,11 @@ export async function deleteArticle(article_id: string) {
     { method: "DELETE" }
   )
   return { envelope, article_id: envelope.data.article_id }
+}
+
+/** GET /articles/import/modele - télécharge le modèle Excel d'import (.xlsx). */
+export async function downloadArticlesImportTemplate() {
+  await apiDownload("/articles/import/modele", "modele-import-articles.xlsx")
 }
 
 /** POST /articles/import - importe des articles depuis un fichier Excel. */

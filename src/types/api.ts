@@ -696,6 +696,46 @@ export type CreateStockBonResponse = {
   movements: ApiStockMovement[]
 }
 
+/** GET /stock/fiche : fiche de stock d'un article (mouvements + solde courant). */
+export type FicheStockQuery = {
+  article_id: string
+  depot_id?: string
+  date_from?: string
+  date_to?: string
+}
+
+export type ApiFicheStockLine = {
+  mouvement_id: string
+  movement_date: string
+  /** Numéro de bon si disponible, sinon libellé du type de document. */
+  document: string
+  ref_type: ApiMouvementRefType
+  type: ApiMouvementStockType
+  qty_in: number
+  qty_out: number
+  /** Solde courant après ce mouvement. */
+  balance: number
+}
+
+export type ApiFicheStock = {
+  article: {
+    article_id: string
+    article_code: string
+    article_name: string
+    article_unit: ApiArticleUnit
+    article_sale_price_ttc: string
+  }
+  depot_id: string | null
+  date_from: string | null
+  date_to: string | null
+  opening_qty: number
+  total_in: number
+  total_out: number
+  closing_qty: number
+  stock_theorique: number
+  lines: ApiFicheStockLine[]
+}
+
 // --- Achats (module /achats) ---
 
 /** Enum `commande_achat_status_enum` de l'API. */

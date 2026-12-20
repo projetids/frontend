@@ -1,6 +1,6 @@
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { Skeleton } from "@/components/ui/skeleton"
-import { EditIcon, EyeIcon, TrashIcon } from "lucide-react"
+import { EditIcon, EyeIcon, TrashIcon, WarehouseIcon } from "lucide-react"
 import {
   Table,
   TableBody,
@@ -36,6 +36,8 @@ export type OArticlesTableProps = {
   onEdit: (article: ApiArticle) => void
   onDelete: (article: ApiArticle) => void
   onViewDetails: (article: ApiArticle) => void
+  /** Ouvre la fiche de stock de l'article. */
+  onViewStockCard: (article: ApiArticle) => void
   onRetry: () => void
 }
 
@@ -50,6 +52,7 @@ export function OArticlesTable({
   onEdit,
   onDelete,
   onViewDetails,
+  onViewStockCard,
   onRetry,
 }: OArticlesTableProps) {
   useCurrencyUpdates()
@@ -195,6 +198,17 @@ export function OArticlesTable({
                         onClick={() => onViewDetails(article)}
                       >
                         <span className="sr-only">Voir détails</span>
+                      </AtomButton>
+                      <AtomButton
+                        iconLeft={WarehouseIcon}
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label="Fiche de stock de l'article"
+                        title="Fiche de stock"
+                        disabled={disabled}
+                        onClick={() => onViewStockCard(article)}
+                      >
+                        <span className="sr-only">Fiche de stock</span>
                       </AtomButton>
                     </div>
                   </TableCell>

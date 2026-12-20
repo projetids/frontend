@@ -161,7 +161,6 @@ export function CaissePage() {
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [fondOuverture, setFondOuverture] = useState("")
-  const [notesOuverture, setNotesOuverture] = useState("")
   const [montantCompte, setMontantCompte] = useState("")
   const [notesFermeture, setNotesFermeture] = useState("")
 
@@ -181,7 +180,6 @@ export function CaissePage() {
   } | null>(null)
   const [facturationLoading, setFacturationLoading] = useState(false)
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
-  const [confirmOpenRegister, setConfirmOpenRegister] = useState(false)
   const [mouvementsOpen, setMouvementsOpen] = useState(false)
   const [mouvements, setMouvements] = useState<ApiVenteComptant[]>([])
   const [mouvementsLoading, setMouvementsLoading] = useState(false)
@@ -539,12 +537,9 @@ export function CaissePage() {
     try {
       const { session: opened } = await caisseService.openCaisseSession({
         fond_ouverture: fond,
-        ...(notesOuverture.trim() ? { notes: notesOuverture.trim() } : {}),
       })
       setSession(opened)
       setFondOuverture("")
-      setNotesOuverture("")
-      setConfirmOpenRegister(false)
       toast.success(`Caisse ${opened.session_code} ouverte`)
     } catch (err) {
       toast.error("Ouverture impossible", {
@@ -812,11 +807,6 @@ export function CaissePage() {
             </p>
           </CardHeader>
           <CardContent className="grid gap-4">
-            <p className="text-sm text-muted-foreground">
-              Aucune caisse ouverte pour aujourd&apos;hui. Saisissez le fond de
-              caisse compté au début du service pour commencer les ventes. Une
-              vente est bloquée tant que la caisse n&apos;est pas ouverte.
-            </p>
             <div className="grid gap-1.5">
               <label htmlFor="caisseFond" className="text-sm font-medium">
                 Fond de caisse
@@ -832,41 +822,18 @@ export function CaissePage() {
                 className="rounded-md border px-3 py-2 text-sm"
               />
             </div>
-            <div className="grid gap-1.5">
-              <label htmlFor="caisseNotes" className="text-sm font-medium">
-                Notes (optionnel)
-              </label>
-              <textarea
-                id="caisseNotes"
-                rows={2}
-                value={notesOuverture}
-                onChange={(event) => setNotesOuverture(event.target.value)}
-                placeholder="Ex. Début de service"
-                className="rounded-md border px-3 py-2 text-sm"
-              />
-            </div>
             {sessionError ? (
               <p className="text-sm text-destructive">{sessionError}</p>
             ) : null}
             <AtomButton
-              onClick={() => setConfirmOpenRegister(true)}
+              onClick={() => void handleOpenRegister()}
               iconLeft={ShoppingCartIcon}
-              disabled={parseAmount(fondOuverture) === null}
+              disabled={parseAmount(fondOuverture) === null || sessionLoading}
             >
               Ouvrir la caisse
             </AtomButton>
           </CardContent>
         </Card>
-
-        <MConfirmDialog
-          open={confirmOpenRegister}
-          onOpenChange={setConfirmOpenRegister}
-          title="Ouvrir la caisse ?"
-          description={`Le fond de ${displayMoney(parseAmount(fondOuverture) ?? 0)} sera enregistré pour la journée.`}
-          confirmLabel="Ouvrir la caisse"
-          confirmDisabled={parseAmount(fondOuverture) === null}
-          onConfirm={() => void handleOpenRegister()}
-        />
       </div>
     )
   }

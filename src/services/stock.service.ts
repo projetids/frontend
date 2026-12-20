@@ -1,5 +1,7 @@
 import { apiRequest } from "@/lib/api-client"
 import type {
+  ApiFicheStock,
+  FicheStockQuery,
   ApiStockMovement,
   ApiStockBon,
   ApiStockStateRow,
@@ -64,6 +66,12 @@ export async function listBons(query: StockBonsQuery) {
       total: envelope.data.length,
     },
   }
+}
+
+/** GET /stock/fiche - fiche de stock d'un article (solde courant, entrées/sorties). */
+export async function getFicheStock(query: FicheStockQuery) {
+  const envelope = await apiRequest<ApiFicheStock>("/stock/fiche", { query })
+  return { envelope, fiche: envelope.data }
 }
 
 /** GET /stock/etat - stock théorique agrégé par article × dépôt. */

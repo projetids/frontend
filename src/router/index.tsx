@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom"
 import {
   ArticleFamiliesPage,
   ArticlesPage,
+  FicheStockPage,
   CaissePage,
   ClientsPage,
   SplitArticlesPage,
@@ -101,6 +102,11 @@ export const router = createBrowserRouter([
             path: "/articles",
             element: <ArticlesPage />,
             handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/articles/fiche-stock",
+            element: <FicheStockPage />,
+            handle: { roles: managementRoles },
           },
           {
             path: "/depots",

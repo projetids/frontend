@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
+  ClipboardListIcon,
+  DownloadIcon,
   Loader2Icon,
   PackageIcon,
   PencilLineIcon,
   PlusIcon,
   UploadIcon,
 } from "lucide-react"
+import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import {
@@ -144,6 +147,7 @@ export function ArticlesPage() {
   const isSuperadmin = user?.role === "superadmin"
   const canDelete = hasPermission("A08")
   const canImport = hasPermission("A33")
+  const navigate = useNavigate()
 
   const [articles, setArticles] = useState<ApiArticle[]>([])
   const [total, setTotal] = useState(0)
@@ -201,6 +205,7 @@ export function ArticlesPage() {
   const [deleting, setDeleting] = useState(false)
 
   // Import Excel (SUPERADMIN : point de vente à choisir dans la liste).
+  const [templateLoading, setTemplateLoading] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importPosId, setImportPosId] = useState("")
   const [posOptions, setPosOptions] = useState<ApiPointOfSale[]>([])
@@ -531,6 +536,19 @@ export function ArticlesPage() {
     }
   }
 
+  async function handleDownloadTemplate() {
+    setTemplateLoading(true)
+    try {
+      await articleService.downloadArticlesImportTemplate()
+    } catch (err) {
+      toast.error("Téléchargement impossible", {
+        description: err instanceof ApiError ? err.message : undefined,
+      })
+    } finally {
+      setTemplateLoading(false)
+    }
+  }
+
   function openImport() {
     setImportOpen(true)
     if (!isSuperadmin || posOptions.length > 0) return
@@ -774,15 +792,33 @@ export function ArticlesPage() {
           <CardTitle>Catalogue articles</CardTitle>
           <CardAction>
             <div className="flex gap-2">
+              <AtomButton
+                iconLeft={ClipboardListIcon}
+                variant="outline"
+                onClick={() => navigate("/articles/fiche-stock")}
+                disabled={saving || deleting}
+              >
+                Fiche de stock
+              </AtomButton>
               {canImport ? (
-                <AtomButton
-                  iconLeft={UploadIcon}
-                  variant="outline"
-                  onClick={openImport}
-                  disabled={saving || deleting}
-                >
-                  Importer Excel
-                </AtomButton>
+                <>
+                  <AtomButton
+                    iconLeft={DownloadIcon}
+                    variant="outline"
+                    onClick={() => void handleDownloadTemplate()}
+                    disabled={saving || deleting || templateLoading}
+                  >
+                    Modèle d&apos;import
+                  </AtomButton>
+                  <AtomButton
+                    iconLeft={UploadIcon}
+                    variant="outline"
+                    onClick={openImport}
+                    disabled={saving || deleting}
+                  >
+                    Importer Excel
+                  </AtomButton>
+                </>
               ) : null}
               <AtomButton
                 iconLeft={PlusIcon}
@@ -867,6 +903,9 @@ export function ArticlesPage() {
             onEdit={(article) => void openEdit(article)}
             onDelete={setToDelete}
             onViewDetails={openViewDetails}
+            onViewStockCard={(article) =>
+              navigate(`/articles/fiche-stock?article_id=${article.article_id}`)
+            }
             onRetry={reload}
           />
 
