@@ -106,7 +106,7 @@ export const router = createBrowserRouter([
           {
             path: "/articles/fiche-stock",
             element: <FicheStockPage />,
-            handle: { roles: managementRoles },
+            handle: { roles: managementRoles, menuPath: "/articles" },
           },
           {
             path: "/depots",

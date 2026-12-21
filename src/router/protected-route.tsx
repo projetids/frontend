@@ -12,6 +12,8 @@ export type ProtectedRouteHandle = {
   /** Codes POS requis (au moins un, sauf `requireAllPermissions`). */
   permissions?: string[]
   requireAllPermissions?: boolean
+  /** Entrée de menu parente d'une page de détail absente du menu. */
+  menuPath?: string
 }
 
 /**
@@ -58,7 +60,19 @@ export function ProtectedRoute() {
           ? hasAllPermissions(permissions)
           : hasAnyPermission(permissions)
     )
-    if (!isSidebarRoute(navigation, location.pathname, location.search)) {
+    // Une page de détail est accessible si son entrée de menu parente l'est.
+    const menuPath = matches
+      .map(
+        (match) => (match.handle as ProtectedRouteHandle | undefined)?.menuPath
+      )
+      .find(Boolean)
+    if (
+      !isSidebarRoute(
+        navigation,
+        menuPath ?? location.pathname,
+        location.search
+      )
+    ) {
       return <NotFoundPage />
     }
   }
