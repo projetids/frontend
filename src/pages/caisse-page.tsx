@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useLocation, useNavigate } from "react-router-dom"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import {
-  ArrowLeftRightIcon,
-  BarChart3Icon,
   FileTextIcon,
   PlusIcon,
   PrinterIcon,
@@ -13,16 +11,8 @@ import {
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { MConfirmDialog, MPagination } from "@/components/molecules"
-import { OCaisseAdminPanel, OCaisseRapportX } from "@/components/organisms"
+import { OCaisseAdminPanel } from "@/components/organisms"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -45,7 +35,6 @@ import { usePermissions } from "@/context/permissions-context"
 import { ApiError } from "@/lib/api-client"
 import {
   ARTICLE_STATUS_OPTIONS,
-  articleFamilyLabel,
   articleStatusToQuery,
   articleUnitLabel,
   formatArticlePrice,
@@ -61,18 +50,10 @@ import * as caisseService from "@/services/caisse.service"
 import * as clientService from "@/services/client.service"
 import * as depotService from "@/services/depot.service"
 import * as venteService from "@/services/vente.service"
-import {
-  formatVenteDateTime,
-  formatVenteMoney,
-  venteComptantStatusLabel,
-  ventePaymentLabel,
-} from "@/lib/ventes"
 import type {
   ApiArticle,
   ApiArticleFamily,
-  ApiCaisseRapportX,
   ApiCaisseSession,
-  ApiVenteComptant,
   ApiMobileMoneyProvider,
   ApiModePaiement,
   ArticleSortField,
@@ -121,6 +102,11 @@ export function CaissePage() {
   useCurrencyUpdates()
   const location = useLocation()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  // Lien « Clôturer la caisse » du menu : /caisse?action=cloturer.
+  const closeRequested =
+    searchParams.get("action") === "cloturer" ||
+    location.state?.caisseAction === "close"
   const closeActionHandled = useRef(false)
   const closeAmountInitializedSessionRef = useRef<string | null>(null)
   const { user } = useAuth()
@@ -180,12 +166,6 @@ export function CaissePage() {
   } | null>(null)
   const [facturationLoading, setFacturationLoading] = useState(false)
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
-  const [mouvementsOpen, setMouvementsOpen] = useState(false)
-  const [mouvements, setMouvements] = useState<ApiVenteComptant[]>([])
-  const [mouvementsLoading, setMouvementsLoading] = useState(false)
-  const [rapportXOpen, setRapportXOpen] = useState(false)
-  const [rapportX, setRapportX] = useState<ApiCaisseRapportX | null>(null)
-  const [rapportXLoading, setRapportXLoading] = useState(false)
 
   const missingPermissions = isCashier
     ? ["A40", "A31", "A11"].filter((code) => !hasPermission(code))
@@ -283,16 +263,30 @@ export function CaissePage() {
   }, [session])
 
   useEffect(() => {
-    if (
-      !closeActionHandled.current &&
-      location.state?.caisseAction === "close" &&
-      !sessionLoading &&
-      session
-    ) {
+    if (!closeRequested) {
+      closeActionHandled.current = false
+      return
+    }
+    if (!closeActionHandled.current && !sessionLoading && session) {
       closeActionHandled.current = true
       setConfirmCloseOpen(true)
     }
-  }, [location.state, session, sessionLoading])
+  }, [closeRequested, session, sessionLoading])
+
+  /** Ferme la confirmation et retire `?action=cloturer` pour pouvoir la rouvrir. */
+  function handleConfirmCloseOpenChange(open: boolean) {
+    setConfirmCloseOpen(open)
+    if (!open && searchParams.get("action") === "cloturer") {
+      setSearchParams(
+        (previous) => {
+          const next = new URLSearchParams(previous)
+          next.delete("action")
+          return next
+        },
+        { replace: true }
+      )
+    }
+  }
 
   // Listes de référence (clients, dépôts, familles) chargées une seule fois
   // dès que la vente est autorisée.
@@ -500,15 +494,6 @@ export function CaissePage() {
       cart.reduce(
         (sum, l) =>
           sum + Number(money(l.article.article_sale_price_ttc)) * l.qty,
-        0
-      ),
-    [cart]
-  )
-  const totalHt = useMemo(
-    () =>
-      cart.reduce(
-        (sum, l) =>
-          sum + Number(money(l.article.article_sale_price_ht)) * l.qty,
         0
       ),
     [cart]
@@ -737,52 +722,6 @@ export function CaissePage() {
     }
   }
 
-  /** Mouvements = ventes au comptant (validées ou annulées) de la session ouverte. */
-  async function openMouvements() {
-    if (!session) return
-    setMouvementsOpen(true)
-    setMouvementsLoading(true)
-    try {
-      const { ventes } = await venteService.listVentesComptant({
-        caisse_session_id: session.session_id,
-        sort_by: "created_at",
-        sort_order: "DESC",
-        limit: 100,
-      })
-      setMouvements(ventes)
-    } catch (err) {
-      setMouvements([])
-      toast.error("Mouvements indisponibles", {
-        description:
-          err instanceof ApiError
-            ? err.details || err.message
-            : "Erreur inattendue",
-      })
-    } finally {
-      setMouvementsLoading(false)
-    }
-  }
-
-  /** Rapport X : chiffre d'affaires de la session ouverte, sans fermeture. */
-  async function openRapportX() {
-    setRapportXOpen(true)
-    setRapportXLoading(true)
-    try {
-      const { rapport } = await caisseService.getRapportX()
-      setRapportX(rapport)
-    } catch (err) {
-      setRapportX(null)
-      toast.error("Rapport X impossible", {
-        description:
-          err instanceof ApiError
-            ? err.details || err.message
-            : "Erreur inattendue",
-      })
-    } finally {
-      setRapportXLoading(false)
-    }
-  }
-
   /** Abandon du ticket en cours : vide le panier sans enregistrer de vente. */
   function handleAbandonTicket() {
     setCart([])
@@ -898,7 +837,7 @@ export function CaissePage() {
 
         <MConfirmDialog
           open={confirmCloseOpen}
-          onOpenChange={setConfirmCloseOpen}
+          onOpenChange={handleConfirmCloseOpenChange}
           title="Clôturer la caisse précédente ?"
           description="La session sera clôturée avec le montant compté saisi."
           confirmLabel="Clôturer la caisse"
@@ -916,7 +855,26 @@ export function CaissePage() {
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Caisse</h1>
+          <div className="flex flex-wrap items-center gap-4">
+            <h1 className="text-2xl font-semibold">Caisse</h1>
+            <div className="flex items-center gap-2">
+              <label htmlFor="caisseDepot" className="text-xs font-medium">
+                Dépôt
+              </label>
+              <Select value={selectedDepot} onValueChange={handleDepotChange}>
+                <SelectTrigger id="caisseDepot" className="w-56">
+                  <SelectValue placeholder="Dépôt" />
+                </SelectTrigger>
+                <SelectContent>
+                  {depots.map((d) => (
+                    <SelectItem key={d.depot_id} value={d.depot_id}>
+                      {d.depot_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
           {!isCashier ? (
             <p className="text-sm text-muted-foreground">
               {user?.user_name} ·{" "}
@@ -948,16 +906,6 @@ export function CaissePage() {
               {facturationLoading ? "Facturation…" : "Facturer la vente"}
             </AtomButton>
           ) : null}
-          {isCashier && session ? (
-            <AtomButton
-              variant="outline"
-              iconLeft={ArrowLeftRightIcon}
-              onClick={() => void openMouvements()}
-              className="border-2 border-foreground/70"
-            >
-              Mouvements de caisse
-            </AtomButton>
-          ) : null}
           {cart.length > 0 ? (
             <AtomButton
               variant="outline"
@@ -966,25 +914,6 @@ export function CaissePage() {
               className="border-2 border-foreground/70"
             >
               Abandonner le ticket
-            </AtomButton>
-          ) : null}
-          {isCashier && session ? (
-            <AtomButton
-              variant="outline"
-              iconLeft={BarChart3Icon}
-              onClick={() => void openRapportX()}
-              className="border-2 border-foreground/70"
-            >
-              X de caisse
-            </AtomButton>
-          ) : null}
-          {isCashier && session ? (
-            <AtomButton
-              variant="outline"
-              onClick={() => setConfirmCloseOpen(true)}
-              className="border-2 border-foreground/70"
-            >
-              Clôturer la caisse
             </AtomButton>
           ) : null}
         </div>
@@ -1189,8 +1118,6 @@ export function CaissePage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Article</TableHead>
-                    <TableHead>Code / barcode</TableHead>
-                    <TableHead>Famille</TableHead>
                     <TableHead className="text-right">Prix vente TTC</TableHead>
                     <TableHead className="text-right">Stock dispo.</TableHead>
                     <TableHead className="text-right">Action</TableHead>
@@ -1200,7 +1127,7 @@ export function CaissePage() {
                   {catalogLoading ? (
                     Array.from({ length: 5 }).map((_, index) => (
                       <TableRow key={`skeleton-${index}`}>
-                        <TableCell colSpan={6}>
+                        <TableCell colSpan={4}>
                           <Skeleton className="h-8 w-full" />
                         </TableCell>
                       </TableRow>
@@ -1208,7 +1135,7 @@ export function CaissePage() {
                   ) : articles.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={6}
+                        colSpan={4}
                         className="py-10 text-center text-sm text-muted-foreground"
                       >
                         Aucun article ne correspond à ces critères.
@@ -1231,30 +1158,12 @@ export function CaissePage() {
                         !canSell || (!inStock && !allowNegativeStock)
                       return (
                         <TableRow key={article.article_id}>
-                          <TableCell className="max-w-56">
-                            <span className="block truncate font-medium">
+                          <TableCell className="whitespace-normal">
+                            <span className="block font-medium wrap-break-word">
                               {article.article_name}
                             </span>
                             <span className="block truncate text-xs text-muted-foreground">
                               {articleUnitLabel(article.article_unit)}
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            <AtomBadge variant="outline" className="font-mono">
-                              {article.article_code}
-                            </AtomBadge>
-                            {article.article_barcode?.trim() ? (
-                              <span className="mt-1 block truncate font-mono text-xs text-muted-foreground">
-                                {article.article_barcode}
-                              </span>
-                            ) : null}
-                          </TableCell>
-                          <TableCell className="max-w-40">
-                            <span className="block truncate text-sm">
-                              {articleFamilyLabel(
-                                families,
-                                article.article_families_id
-                              )}
                             </span>
                           </TableCell>
                           <TableCell className="text-right text-sm tabular-nums">
@@ -1322,22 +1231,6 @@ export function CaissePage() {
               </Select>
             </div>
 
-            <div className="grid gap-2">
-              <label className="text-xs font-medium">Dépôt</label>
-              <Select value={selectedDepot} onValueChange={handleDepotChange}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Dépôt" />
-                </SelectTrigger>
-                <SelectContent>
-                  {depots.map((d) => (
-                    <SelectItem key={d.depot_id} value={d.depot_id}>
-                      {d.depot_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
             <div className="flex flex-col gap-2">
               {cart.map((l) => (
                 <div
@@ -1390,10 +1283,6 @@ export function CaissePage() {
             </div>
 
             <div className="flex flex-col gap-2 border-t pt-3">
-              <div className="flex justify-between text-sm">
-                <span>Total HT</span>
-                <span>{displayMoney(totalHt)}</span>
-              </div>
               <div className="flex justify-between font-semibold">
                 <span>Total TTC</span>
                 <span>{displayMoney(totalTtc)}</span>
@@ -1482,7 +1371,7 @@ export function CaissePage() {
       {isCashier && session ? (
         <MConfirmDialog
           open={confirmCloseOpen}
-          onOpenChange={setConfirmCloseOpen}
+          onOpenChange={handleConfirmCloseOpenChange}
           title="Clôturer la caisse ?"
           description={`Session ${session.session_code} · théorique espèces ${displayMoney(session.montant_theorique_especes)}. Saisissez le total réellement présent dans le tiroir, fond compris. Le fond d'ouverture est déjà enregistré; la caisse calcule ensuite l'écart entre le montant compté et le montant théorique.`}
           confirmLabel="Clôturer la caisse"
@@ -1528,91 +1417,6 @@ export function CaissePage() {
         </MConfirmDialog>
       ) : null}
 
-      <Dialog open={mouvementsOpen} onOpenChange={setMouvementsOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Mouvements de caisse</DialogTitle>
-            <DialogDescription>
-              {session ? `Session ${session.session_code}` : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>N° vente</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Mode de paiement</TableHead>
-                  <TableHead>État</TableHead>
-                  <TableHead className="text-right">Montant TTC</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {mouvementsLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5}>
-                      <Skeleton className="h-8 w-full" />
-                    </TableCell>
-                  </TableRow>
-                ) : mouvements.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="py-10 text-center text-sm text-muted-foreground"
-                    >
-                      Aucun mouvement sur cette session.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  mouvements.map((v) => (
-                    <TableRow key={v.vente_id}>
-                      <TableCell className="font-mono text-xs">
-                        {v.vente_code}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {formatVenteDateTime(v.created_at)}
-                      </TableCell>
-                      <TableCell>
-                        {ventePaymentLabel({
-                          offert: v.offert,
-                          mode: v.mode_paiement,
-                          provider: v.mobile_money_provider,
-                        })}
-                      </TableCell>
-                      <TableCell>
-                        {venteComptantStatusLabel(v.status)}
-                      </TableCell>
-                      <TableCell className="text-right font-medium tabular-nums">
-                        {formatVenteMoney(v.montant_ttc)}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={rapportXOpen} onOpenChange={setRapportXOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>X de caisse</DialogTitle>
-            <DialogDescription>
-              {rapportX
-                ? `Chiffre d'affaires du ${rapportX.business_date} · Session ${rapportX.session_code}`
-                : "Chiffre d'affaires de la session en cours"}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody>
-            {rapportXLoading ? (
-              <Skeleton className="h-40 w-full" />
-            ) : rapportX ? (
-              <OCaisseRapportX rapport={rapportX} />
-            ) : null}
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

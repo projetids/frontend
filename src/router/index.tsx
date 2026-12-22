@@ -3,6 +3,7 @@ import {
   ArticleFamiliesPage,
   ArticlesPage,
   FicheStockPage,
+  FactureVenteDetailPage,
   CaissePage,
   CaisseMouvementsPage,
   CaisseRapportXPage,
@@ -220,6 +221,11 @@ export const router = createBrowserRouter([
             path: "/ventes/factures",
             element: <VentesPage />,
             handle: { roles: adminOnlyRoles },
+          },
+          {
+            path: "/ventes/factures/detail",
+            element: <FactureVenteDetailPage />,
+            handle: { roles: adminOnlyRoles, menuPath: "/ventes/factures" },
           },
           {
             path: "/ventes/rapports",

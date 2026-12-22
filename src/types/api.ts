@@ -1708,16 +1708,33 @@ export type ApiCaisseMouvement = {
 }
 
 /** Réponse de `GET /caisses/session-courante/mouvements`. */
+/** Vente en espèces de la session : encaissé, rendu et net resté au tiroir. */
+export type ApiCaisseVenteEspeces = {
+  vente_id: string
+  vente_code: string
+  created_at: string
+  montant_ttc: string
+  montant_encaisse: string
+  monnaie_rendue: string
+  /** min(encaissé, TTC) : part qui reste dans le tiroir. */
+  net_tiroir: string
+}
+
 export type ApiCaisseMouvementsCourants = {
   session_id: string
   session_code: string
   business_date: string
   fond_ouverture: string
   especes_ventes: string
+  /** Σ espèces reçues des clients (ventes en espèces). */
+  total_encaisse_especes?: string
+  /** Σ monnaie rendue aux clients. */
+  total_rendu?: string
   total_entrees: string
   total_sorties: string
   solde_theorique_especes: string
   mouvements: ApiCaisseMouvement[]
+  ventes_especes?: ApiCaisseVenteEspeces[]
 }
 
 /** Corps de `POST /caisses/session-courante/mouvements`. */

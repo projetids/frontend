@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useLocation, useSearchParams } from "react-router-dom"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import {
   BanIcon,
   ClipboardListIcon,
@@ -77,9 +77,6 @@ import {
   commandeVenteLabel,
   commandeVenteStatusLabel,
   depotVenteLabel,
-  factureVenteSourceLabel,
-  factureVenteStatusLabel,
-  formatVenteDate,
   formatVenteDateTime,
   formatVenteMoney,
   formatVenteQuantity,
@@ -947,6 +944,7 @@ export default function VentesPage() {
   const { user } = useAuth()
   const { hasPermission } = usePermissions()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const isAdmin = user?.role === "admin"
   const isSuperadmin = user?.role === "superadmin"
@@ -1088,10 +1086,6 @@ export default function VentesPage() {
   const [factureSearchInput, setFactureSearchInput] = useState("")
   const [appliedFactureSearch, setAppliedFactureSearch] = useState("")
   const [factureSourceFilter, setFactureSourceFilter] = useState("all")
-  const [viewingFacture, setViewingFacture] = useState<ApiFactureVente | null>(
-    null
-  )
-  const [factureDetailLoading, setFactureDetailLoading] = useState(false)
   const [factureCreateOpen, setFactureCreateOpen] = useState(false)
   const [factureSaving, setFactureSaving] = useState(false)
   const [factureSource, setFactureSource] = useState<"COMPTANT" | "LIVRAISON">(
@@ -1683,23 +1677,11 @@ export default function VentesPage() {
     }
   }
 
-  async function openFactureDetails(facture: ApiFactureVente) {
-    setViewingFacture(facture)
-    setFactureDetailLoading(true)
-    try {
-      const { facture: detail } = await venteService.getFactureVente(
-        facture.facture_id
-      )
-      setViewingFacture(detail)
-    } catch (error) {
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : "Impossible de charger le détail de la facture"
-      )
-    } finally {
-      setFactureDetailLoading(false)
-    }
+  /** Le détail d'une facture s'affiche sur sa propre page. */
+  function openFactureDetails(facture: ApiFactureVente) {
+    navigate(
+      `/ventes/factures/detail?facture_id=${encodeURIComponent(facture.facture_id)}`
+    )
   }
 
   function openAnnulationDialog(vente: ApiVenteComptant) {
@@ -2764,113 +2746,6 @@ export default function VentesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Détail d'une facture de vente */}
-      <Dialog
-        open={viewingFacture !== null}
-        onOpenChange={(open) => {
-          if (!open) setViewingFacture(null)
-        }}
-      >
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>
-              {viewingFacture?.facture_code ?? "Facture de vente"}
-            </DialogTitle>
-            <DialogDescription>
-              Détail de la facture et lignes figées à l'émission.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody>
-            {factureDetailLoading ? (
-              <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-                <Loader2Icon className="size-4 animate-spin" />
-                Chargement…
-              </div>
-            ) : viewingFacture ? (
-              <MVenteDocumentDetails
-                articles={articles}
-                fields={[
-                  { label: "Numéro", value: viewingFacture.facture_code },
-                  {
-                    label: "Date de facture",
-                    value: formatVenteDate(viewingFacture.invoice_date),
-                  },
-                  {
-                    label: "Client",
-                    value:
-                      viewingFacture.client?.client_name ??
-                      clientVenteLabel(clients, viewingFacture.client_id),
-                  },
-                  {
-                    label: "Source",
-                    value: factureVenteSourceLabel(viewingFacture.source),
-                  },
-                  {
-                    label: "Statut",
-                    value: factureVenteStatusLabel(viewingFacture.status),
-                  },
-                  {
-                    label: "Mode de paiement",
-                    value: modePaiementLabel(
-                      viewingFacture.mode_paiement ?? undefined
-                    ),
-                  },
-                  {
-                    label: "Total HT",
-                    value: formatVenteMoney(viewingFacture.montant_ht),
-                  },
-                  {
-                    label: "TVA",
-                    value: formatVenteMoney(viewingFacture.montant_tva),
-                  },
-                  {
-                    label: "Total TTC",
-                    value: formatVenteMoney(viewingFacture.montant_ttc),
-                  },
-                  ...(viewingFacture.notes
-                    ? [{ label: "Notes", value: viewingFacture.notes }]
-                    : []),
-                ]}
-                lines={(viewingFacture.lignes ?? []).map((ligne) => ({
-                  key: ligne.ligne_id,
-                  article_id: ligne.article_id,
-                  qty: ligne.qty,
-                  unit_price_ht: ligne.unit_price_ht,
-                  note: `${ligne.article_code} · ${formatVenteMoney(ligne.unit_price_ttc)} TTC · TVA ${ligne.tva_rate} %`,
-                }))}
-              />
-            ) : null}
-          </DialogBody>
-          <DialogFooter>
-            {viewingFacture && canDownloadInvoice ? (
-              <>
-                <AtomButton
-                  variant="outline"
-                  iconLeft={FileTextIcon}
-                  onClick={() =>
-                    void handleDownloadFacture(viewingFacture, "a4")
-                  }
-                >
-                  PDF A4
-                </AtomButton>
-                <AtomButton
-                  variant="outline"
-                  iconLeft={PrinterIcon}
-                  onClick={() =>
-                    void handleDownloadFacture(viewingFacture, "ticket")
-                  }
-                >
-                  Ticket PDF
-                </AtomButton>
-              </>
-            ) : null}
-            <AtomButton onClick={() => setViewingFacture(null)}>
-              Fermer
-            </AtomButton>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">
           {isAdminSalesView
@@ -3300,7 +3175,7 @@ export default function VentesPage() {
                 loading={facturesLoading}
                 error={facturesError}
                 showPointOfSale={isSuperadmin}
-                onView={(facture) => void openFactureDetails(facture)}
+                onView={openFactureDetails}
                 onDownloadPdf={
                   canDownloadInvoice
                     ? (facture, format) =>

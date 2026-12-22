@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   ArrowDownToLineIcon,
@@ -33,9 +33,79 @@ import type {
   ApiCaisseMouvementsCourants,
 } from "@/types/api"
 
-// Page « Mouvements de caisse » (CASHIER) : entrées (apports) et sorties
-// (retraits) d'espèces de la caisse ouverte. Elles comptent dans les espèces
-// théoriques du X de caisse et de la fermeture.
+/** Ligne du journal du tiroir : ouverture, vente en espèces, entrée ou sortie. */
+type JournalLine = {
+  key: string
+  date: string | null
+  operation: string
+  libelle: string
+  entree: number
+  sortie: number
+  solde: number
+}
+
+/**
+ * Journal chronologique du tiroir à partir du fond d'ouverture.
+ * Vente : encaissé en entrée, rendu en sortie (net = min(encaissé, TTC)).
+ */
+function buildJournal(data: ApiCaisseMouvementsCourants): JournalLine[] {
+  type Event = Omit<JournalLine, "solde"> & { time: number }
+  const events: Event[] = [
+    ...(data.ventes_especes ?? []).map((v) => {
+      const encaisse = Number(v.montant_encaisse)
+      const net = Number(v.net_tiroir)
+      return {
+        key: `v-${v.vente_id}`,
+        date: v.created_at,
+        time: new Date(v.created_at).getTime(),
+        operation: "Vente espèces",
+        libelle: `${v.vente_code} · TTC ${formatCurrencyValue(v.montant_ttc)}`,
+        entree: encaisse,
+        sortie: Math.max(encaisse - net, 0),
+      }
+    }),
+    ...data.mouvements.map((m) => ({
+      key: `m-${m.mouvement_id}`,
+      date: m.created_at,
+      time: new Date(m.created_at).getTime(),
+      operation: m.type === "ENTREE" ? "Entrée d'espèces" : "Sortie d'espèces",
+      libelle: m.motif,
+      entree: m.type === "ENTREE" ? Number(m.montant) : 0,
+      sortie: m.type === "SORTIE" ? Number(m.montant) : 0,
+    })),
+  ].sort((a, b) => a.time - b.time)
+
+  let solde = Number(data.fond_ouverture)
+  const lines: JournalLine[] = [
+    {
+      key: "ouverture",
+      date: null,
+      operation: "Ouverture",
+      libelle: "Fond de caisse",
+      entree: solde,
+      sortie: 0,
+      solde,
+    },
+  ]
+  for (const event of events) {
+    solde += event.entree - event.sortie
+    lines.push({
+      key: event.key,
+      date: event.date,
+      operation: event.operation,
+      libelle: event.libelle,
+      entree: event.entree,
+      sortie: event.sortie,
+      solde,
+    })
+  }
+  return lines
+}
+
+// Page « Mouvements de caisse » (CASHIER) : suivi du fond de caisse. Journal du
+// tiroir (encaissé et rendu des ventes en espèces, entrées et sorties
+// d'espèces) avec le solde après chaque opération. Les entrées / sorties
+// comptent dans les espèces théoriques du X de caisse et de la fermeture.
 // Source : GET/POST /caisses/session-courante/mouvements.
 
 type LoadState =
@@ -43,11 +113,6 @@ type LoadState =
   | { status: "ready"; data: ApiCaisseMouvementsCourants }
   | { status: "closed" }
   | { status: "error"; message: string }
-
-const TYPE_LABELS: Record<ApiCaisseMouvementType, string> = {
-  ENTREE: "Entrée",
-  SORTIE: "Sortie",
-}
 
 function formatDateTime(value: string): string {
   const date = new Date(value)
@@ -134,6 +199,7 @@ export function CaisseMouvementsPage() {
   }
 
   const data = state.status === "ready" ? state.data : null
+  const journal = useMemo(() => (data ? buildJournal(data) : []), [data])
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -141,7 +207,8 @@ export function CaisseMouvementsPage() {
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">Mouvements de caisse</h1>
           <p className="text-sm text-muted-foreground">
-            Entrées et sorties d&apos;espèces de la caisse ouverte.
+            Suivi du fond de caisse : encaissements, monnaie rendue, entrées et
+            sorties d&apos;espèces.
           </p>
         </div>
         <AtomButton
@@ -180,13 +247,15 @@ export function CaisseMouvementsPage() {
         </Card>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
             {(
               [
                 ["Fond de caisse", data?.fond_ouverture],
-                ["Espèces des ventes", data?.especes_ventes],
+                ["Encaissé (espèces)", data?.total_encaisse_especes],
+                ["Rendu", data?.total_rendu],
                 ["Entrées", data?.total_entrees],
                 ["Sorties", data?.total_sorties],
+                ["Solde du tiroir", data?.solde_theorique_especes],
               ] as const
             ).map(([label, value]) => (
               <Card key={label}>
@@ -289,59 +358,78 @@ export function CaisseMouvementsPage() {
             <CardHeader>
               <CardTitle>
                 {data
-                  ? `Mouvements · Session ${data.session_code}`
-                  : "Mouvements"}
+                  ? `Journal du tiroir · Session ${data.session_code}`
+                  : "Journal du tiroir"}
               </CardTitle>
             </CardHeader>
             <CardContent>
               {!data ? (
                 <Skeleton className="h-40 w-full" />
               ) : (
-                <div className="overflow-hidden rounded-lg border">
+                <div className="overflow-x-auto rounded-lg border">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-40">Date</TableHead>
-                        <TableHead className="w-28">Type</TableHead>
-                        <TableHead>Motif</TableHead>
-                        <TableHead className="w-40 text-right">
-                          Montant
+                        <TableHead className="w-36">Date</TableHead>
+                        <TableHead className="w-40">Opération</TableHead>
+                        <TableHead>Libellé</TableHead>
+                        <TableHead className="w-36 text-right">
+                          Encaissé / entrée
+                        </TableHead>
+                        <TableHead className="w-36 text-right">
+                          Rendu / sortie
+                        </TableHead>
+                        <TableHead className="w-36 text-right">
+                          Solde tiroir
                         </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {data.mouvements.length === 0 ? (
-                        <TableRow>
-                          <TableCell
-                            colSpan={4}
-                            className="py-6 text-center text-sm text-muted-foreground"
-                          >
-                            Aucun mouvement sur cette caisse.
+                      {journal.map((line) => (
+                        <TableRow key={line.key}>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {line.date ? formatDateTime(line.date) : "-"}
+                          </TableCell>
+                          <TableCell>
+                            <AtomBadge
+                              variant={
+                                line.operation === "Sortie d'espèces"
+                                  ? "outline"
+                                  : "secondary"
+                              }
+                            >
+                              {line.operation}
+                            </AtomBadge>
+                          </TableCell>
+                          <TableCell className="max-w-72 truncate">
+                            {line.libelle}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {line.entree
+                              ? `+ ${formatCurrencyValue(line.entree)}`
+                              : "-"}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums text-destructive">
+                            {line.sortie
+                              ? `− ${formatCurrencyValue(line.sortie)}`
+                              : "-"}
+                          </TableCell>
+                          <TableCell className="text-right font-medium tabular-nums">
+                            {formatCurrencyValue(line.solde)}
                           </TableCell>
                         </TableRow>
-                      ) : (
-                        data.mouvements.map((m) => (
-                          <TableRow key={m.mouvement_id}>
-                            <TableCell>
-                              {formatDateTime(m.created_at)}
-                            </TableCell>
-                            <TableCell>
-                              <AtomBadge
-                                variant={
-                                  m.type === "ENTREE" ? "secondary" : "outline"
-                                }
-                              >
-                                {TYPE_LABELS[m.type]}
-                              </AtomBadge>
-                            </TableCell>
-                            <TableCell>{m.motif}</TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {m.type === "SORTIE" ? "− " : "+ "}
-                              {formatCurrencyValue(m.montant)}
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
+                      ))}
+                      {journal.length === 1 ? (
+                        <TableRow>
+                          <TableCell
+                            colSpan={6}
+                            className="py-6 text-center text-sm text-muted-foreground"
+                          >
+                            Aucune vente en espèces ni mouvement sur cette
+                            caisse.
+                          </TableCell>
+                        </TableRow>
+                      ) : null}
                     </TableBody>
                   </Table>
                 </div>
