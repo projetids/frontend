@@ -16,6 +16,10 @@ import {
   inventaireStatusLabel,
 } from "@/lib/inventaires"
 import type { ApiDepotOption, ApiInventaire } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Tableau des inventaires. La colonne « Point de vente » n'est affichée qu'au
 // SUPERADMIN, seul rôle non scopé à un POS.
@@ -30,6 +34,9 @@ export type OInventairesTableProps = {
   showPointOfSale?: boolean
   onViewDetails: (inventaire: ApiInventaire) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OInventairesTable({
@@ -41,6 +48,8 @@ export function OInventairesTable({
   showPointOfSale = false,
   onViewDetails,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OInventairesTableProps) {
   if (error) {
     return (
@@ -65,7 +74,16 @@ export function OInventairesTable({
             <TableHead className="w-28">Statut</TableHead>
             <TableHead>Commentaire</TableHead>
             {showPointOfSale ? <TableHead>Point de vente</TableHead> : null}
-            <TableHead className="w-44">Créé le</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Créé le"
+                className="w-44"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-44">Créé le</TableHead>
+            )}
             <TableHead className="w-24 text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>

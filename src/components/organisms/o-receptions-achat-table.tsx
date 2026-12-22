@@ -23,6 +23,10 @@ import type {
   ApiDepotOption,
   ApiSupplier,
 } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Liste des bons de réception achat. Chaque BR a alimenté le stock du dépôt
 // indiqué via des mouvements append-only `ACHAT_BR`.
@@ -37,6 +41,9 @@ export type OReceptionsAchatTableProps = {
   showPointOfSale?: boolean
   onView: (reception: ApiBonReception) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OReceptionsAchatTable({
@@ -49,6 +56,8 @@ export function OReceptionsAchatTable({
   showPointOfSale = false,
   onView,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OReceptionsAchatTableProps) {
   if (error) {
     return (
@@ -73,7 +82,16 @@ export function OReceptionsAchatTable({
             <TableHead>Dépôt</TableHead>
             <TableHead className="w-36">Commande</TableHead>
             <TableHead className="w-32">Statut</TableHead>
-            <TableHead className="w-40">Reçue le</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Reçue le"
+                className="w-40"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-40">Reçue le</TableHead>
+            )}
             {showPointOfSale ? <TableHead>Point de vente</TableHead> : null}
             <TableHead className="w-20 text-right">Actions</TableHead>
           </TableRow>
@@ -105,10 +123,7 @@ export function OReceptionsAchatTable({
                 <TableCell className="max-w-56">
                   <span
                     className="block truncate"
-                    title={supplierAchatLabel(
-                      suppliers,
-                      reception.supplier_id
-                    )}
+                    title={supplierAchatLabel(suppliers, reception.supplier_id)}
                   >
                     {supplierAchatLabel(suppliers, reception.supplier_id)}
                   </span>

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Loader2Icon, PencilLineIcon, PlusIcon, UploadIcon, UsersIcon } from "lucide-react"
+import {
+  Loader2Icon,
+  PencilLineIcon,
+  PlusIcon,
+  UploadIcon,
+  UsersIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import {
@@ -11,6 +17,11 @@ import {
   MSearchBar,
   type MClientFormValues,
 } from "@/components/molecules"
+import {
+  DEFAULT_DATE_SORT,
+  MDateSortSelect,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 import { OExcelImportDialog, OClientsTable } from "@/components/organisms"
 import {
   Card,
@@ -43,7 +54,11 @@ import { phoneRule, requiredRule, uuidRule } from "@/lib/validation"
 import * as clientService from "@/services/client.service"
 import * as importService from "@/services/import.service"
 import * as pointOfSaleService from "@/services/point-of-sale.service"
-import type { ApiClient, ApiPointOfSale, CreateClientPayload } from "@/types/api"
+import type {
+  ApiClient,
+  ApiPointOfSale,
+  CreateClientPayload,
+} from "@/types/api"
 
 // Gestion des clients (module API /clients) : liste paginée et recherchable,
 // création et modification dans une modal, suppression confirmée. Les admins
@@ -75,6 +90,13 @@ export function ClientsPage() {
   const [clients, setClients] = useState<ApiClient[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  // Tri par date côté serveur (DESC = plus récent d'abord).
+  const [dateSort, setDateSort] = useState<DateSortOrder>(DEFAULT_DATE_SORT)
+
+  function changeDateSort(order: DateSortOrder) {
+    setDateSort(order)
+    setPage(1)
+  }
   const [search, setSearch] = useState("")
   const [appliedSearch, setAppliedSearch] = useState("")
   const [loading, setLoading] = useState(true)
@@ -133,6 +155,8 @@ export function ClientsPage() {
         const response = await clientService.listClients({
           page,
           limit: PAGE_SIZE,
+          sort_by: "created_at",
+          sort_order: dateSort,
           search: appliedSearch || undefined,
         })
         if (cancelled) return
@@ -157,7 +181,7 @@ export function ClientsPage() {
     return () => {
       cancelled = true
     }
-  }, [page, appliedSearch, reloadKey])
+  }, [page, dateSort, appliedSearch, reloadKey])
 
   const reload = useCallback(() => {
     setReloadKey((key) => key + 1)
@@ -461,6 +485,7 @@ export function ClientsPage() {
               aria-label="Rechercher un client"
               className="sm:max-w-xs"
             />
+            <MDateSortSelect value={dateSort} onChange={changeDateSort} />
             <AtomBadge variant="secondary">
               {total} client{total > 1 ? "s" : ""}
             </AtomBadge>
@@ -477,6 +502,8 @@ export function ClientsPage() {
             onDelete={setToDelete}
             onViewDetails={openViewDetails}
             onRetry={reload}
+            dateSort={dateSort}
+            onDateSortChange={changeDateSort}
           />
 
           <MPagination

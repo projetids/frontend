@@ -23,6 +23,10 @@ import type {
   ApiCommandeVente,
   ApiDepotOption,
 } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Liste des bons de livraison vente (BL). Chaque BL provoque une sortie de
 // stock sur le dépôt source.
@@ -37,6 +41,9 @@ export type OLivraisonsVenteTableProps = {
   showPointOfSale?: boolean
   onView: (livraison: ApiBonLivraison) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OLivraisonsVenteTable({
@@ -49,6 +56,8 @@ export function OLivraisonsVenteTable({
   showPointOfSale = false,
   onView,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OLivraisonsVenteTableProps) {
   if (error) {
     return (
@@ -73,7 +82,16 @@ export function OLivraisonsVenteTable({
             <TableHead>Client</TableHead>
             <TableHead>Dépôt</TableHead>
             <TableHead className="w-32">Statut</TableHead>
-            <TableHead className="w-40">Créée le</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Créée le"
+                className="w-40"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-40">Créée le</TableHead>
+            )}
             {showPointOfSale ? <TableHead>Point de vente</TableHead> : null}
             <TableHead className="w-20 text-right">Actions</TableHead>
           </TableRow>

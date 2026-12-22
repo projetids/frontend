@@ -1,6 +1,8 @@
 import {
   ArrowDownToLineIcon,
+  ArrowLeftRightIcon,
   ArrowUpFromLineIcon,
+  BarChart3Icon,
   BoxesIcon,
   ChartNoAxesCombinedIcon,
   ClipboardCheckIcon,
@@ -161,6 +163,18 @@ export const appNavigation: TAppSidebarGroup[] = [
         label: "Caisse",
         icon: ShoppingCartIcon,
         href: "/caisse",
+        roles: ["cashier"],
+      },
+      {
+        label: "X de caisse",
+        icon: BarChart3Icon,
+        href: "/caisse/rapport-x",
+        roles: ["cashier"],
+      },
+      {
+        label: "Mouvements de caisse",
+        icon: ArrowLeftRightIcon,
+        href: "/caisse/mouvements",
         roles: ["cashier"],
       },
     ],

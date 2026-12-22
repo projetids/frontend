@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { EyeIcon, Loader2Icon, PencilLineIcon, PlusIcon, UploadIcon } from "lucide-react"
+import {
+  EyeIcon,
+  Loader2Icon,
+  PencilLineIcon,
+  PlusIcon,
+  UploadIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import {
@@ -11,6 +17,11 @@ import {
   MSupplierForm,
   type MSupplierFormValues,
 } from "@/components/molecules"
+import {
+  DEFAULT_DATE_SORT,
+  MDateSortSelect,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 import { OExcelImportDialog, OSuppliersTable } from "@/components/organisms"
 import {
   Card,
@@ -43,7 +54,11 @@ import { emailRule, phoneRule, requiredRule } from "@/lib/validation"
 import * as importService from "@/services/import.service"
 import * as pointOfSaleService from "@/services/point-of-sale.service"
 import * as supplierService from "@/services/supplier.service"
-import type { ApiPointOfSale, ApiSupplier, CreateSupplierPayload } from "@/types/api"
+import type {
+  ApiPointOfSale,
+  ApiSupplier,
+  CreateSupplierPayload,
+} from "@/types/api"
 
 // Gestion des fournisseurs (module API /suppliers) : liste paginée et
 // recherchable dans un tableau, création et modification dans un panneau
@@ -76,6 +91,13 @@ export function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<ApiSupplier[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  // Tri par date côté serveur (DESC = plus récent d'abord).
+  const [dateSort, setDateSort] = useState<DateSortOrder>(DEFAULT_DATE_SORT)
+
+  function changeDateSort(order: DateSortOrder) {
+    setDateSort(order)
+    setPage(1)
+  }
   const [search, setSearch] = useState("")
   const [appliedSearch, setAppliedSearch] = useState("")
   const [loading, setLoading] = useState(true)
@@ -127,6 +149,8 @@ export function SuppliersPage() {
         const response = await supplierService.listSuppliers({
           page,
           limit: PAGE_SIZE,
+          sort_by: "created_at",
+          sort_order: dateSort,
           search: appliedSearch || undefined,
         })
         if (cancelled) return
@@ -151,7 +175,7 @@ export function SuppliersPage() {
     return () => {
       cancelled = true
     }
-  }, [page, appliedSearch, reloadKey])
+  }, [page, dateSort, appliedSearch, reloadKey])
 
   const reload = useCallback(() => {
     setReloadKey((key) => key + 1)
@@ -464,6 +488,7 @@ export function SuppliersPage() {
               aria-label="Rechercher un fournisseur"
               className="sm:max-w-xs"
             />
+            <MDateSortSelect value={dateSort} onChange={changeDateSort} />
             <AtomBadge variant="secondary">
               {total} fournisseur{total > 1 ? "s" : ""}
             </AtomBadge>
@@ -479,6 +504,8 @@ export function SuppliersPage() {
             onDelete={setToDelete}
             onViewDetails={openViewDetails}
             onRetry={reload}
+            dateSort={dateSort}
+            onDateSortChange={changeDateSort}
           />
 
           <MPagination

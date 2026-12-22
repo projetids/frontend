@@ -664,6 +664,8 @@ export type StockBonsQuery = {
   type: "BON_ENTREE" | "BON_SORTIE"
   page?: number
   limit?: number
+  /** Tri par date (`DESC` = plus récent d'abord). */
+  sort_order?: "ASC" | "DESC"
 }
 
 export type StockStateQuery = {
@@ -860,6 +862,8 @@ export type AchatsListQuery = {
   point_of_sale_id?: string
   supplier_id?: string
   commande_id?: string
+  /** Tri par date (`DESC` = plus récent d'abord). */
+  sort_order?: "ASC" | "DESC"
 }
 
 /** Filtres des rapports d'achats (factures `VALIDEE` uniquement). */
@@ -906,6 +910,8 @@ export type TransfertsListQuery = {
   page?: number
   limit?: number
   point_of_sale_id?: string
+  /** Tri par date (`DESC` = plus récent d'abord). */
+  sort_order?: "ASC" | "DESC"
 }
 
 export type CreateTransfertLinePayload = {
@@ -958,6 +964,8 @@ export type InventairesListQuery = {
   limit?: number
   depot_id?: string
   status?: ApiInventaireStatus
+  /** Tri par date (`DESC` = plus récent d'abord). */
+  sort_order?: "ASC" | "DESC"
 }
 
 export type CreateInventaireLinePayload = {
@@ -1376,6 +1384,8 @@ export type FacturesVenteListQuery = {
   date_to?: string
   search?: string
   point_of_sale_id?: string
+  /** Tri par date (`DESC` = plus récent d'abord). */
+  sort_order?: "ASC" | "DESC"
 }
 
 /** Exactement un de `vente_id` ou `livraison_ids` doit être fourni. */
@@ -1599,6 +1609,9 @@ export type ApiCaisseSession = {
   total_ttc: string
   total_encaisse: string
   totaux_par_mode: ApiCaisseTotauxParMode
+  /** Entrées / sorties d'espèces (mouvements de caisse) de la session. */
+  total_entrees?: string
+  total_sorties?: string
   notes_fermeture?: string | null
   /** Vrai si la caisse est restée ouverte depuis un jour précédent. */
   is_previous_day?: boolean
@@ -1611,6 +1624,8 @@ export type CaisseSessionsQuery = {
   point_of_sale_id?: string
   page?: number
   limit?: number
+  /** Tri par date (`DESC` = plus récent d'abord). */
+  sort_order?: "ASC" | "DESC"
 }
 
 export type OpenCaisseSessionPayload = {
@@ -1671,4 +1686,43 @@ export type ApiCaisseRapportX = {
   orange_money: string
   extra: string
   net_caisse_especes: string
+  /** Espèces du tiroir : fond + net espèces + entrées − sorties. */
+  fond_ouverture?: string
+  entrees_especes?: string
+  sorties_especes?: string
+  solde_theorique_especes?: string
+}
+
+/** Entrée (apport) ou sortie (retrait) d'espèces sur la caisse ouverte. */
+export type ApiCaisseMouvementType = "ENTREE" | "SORTIE"
+
+export type ApiCaisseMouvement = {
+  mouvement_id: string
+  session_id: string
+  point_of_sale_id: string
+  cashier_id: string
+  type: ApiCaisseMouvementType
+  montant: string
+  motif: string
+  created_at: string
+}
+
+/** Réponse de `GET /caisses/session-courante/mouvements`. */
+export type ApiCaisseMouvementsCourants = {
+  session_id: string
+  session_code: string
+  business_date: string
+  fond_ouverture: string
+  especes_ventes: string
+  total_entrees: string
+  total_sorties: string
+  solde_theorique_especes: string
+  mouvements: ApiCaisseMouvement[]
+}
+
+/** Corps de `POST /caisses/session-courante/mouvements`. */
+export type CreateCaisseMouvementPayload = {
+  type: ApiCaisseMouvementType
+  montant: number
+  motif: string
 }

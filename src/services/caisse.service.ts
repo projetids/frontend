@@ -1,11 +1,14 @@
 import { apiRequest } from "@/lib/api-client"
 import type {
   ApiCaisseDailyReport,
+  ApiCaisseMouvement,
+  ApiCaisseMouvementsCourants,
   ApiCaisseRapportX,
   ApiCaisseSession,
   CaisseSessionsQuery,
   CloseCaisseSessionPayload,
   OpenCaisseSessionPayload,
+  CreateCaisseMouvementPayload,
 } from "@/types/api"
 
 // Sessions de caisse journalières (module /caisses). Le caissier ouvre/ferme
@@ -73,10 +76,12 @@ export async function forceCloseCaisseSession(
 }
 
 /** GET /caisses/rapport-journalier (ADMIN/SUPERADMIN). */
-export async function getCaisseDailyReport(query: {
-  date?: string
-  point_of_sale_id?: string
-} = {}) {
+export async function getCaisseDailyReport(
+  query: {
+    date?: string
+    point_of_sale_id?: string
+  } = {}
+) {
   const envelope = await apiRequest<ApiCaisseDailyReport>(
     "/caisses/rapport-journalier",
     { query }
@@ -85,6 +90,23 @@ export async function getCaisseDailyReport(query: {
 }
 
 /** GET /caisses/session-courante/rapport-x (CASHIER) - rapport X de la caisse ouverte. */
+/** GET /caisses/session-courante/mouvements (CASHIER) - entrées/sorties d'espèces. */
+export async function getMouvementsCourants() {
+  const envelope = await apiRequest<ApiCaisseMouvementsCourants>(
+    "/caisses/session-courante/mouvements"
+  )
+  return { envelope, data: envelope.data }
+}
+
+/** POST /caisses/session-courante/mouvements (CASHIER) - enregistre un mouvement. */
+export async function createMouvement(payload: CreateCaisseMouvementPayload) {
+  const envelope = await apiRequest<ApiCaisseMouvement>(
+    "/caisses/session-courante/mouvements",
+    { method: "POST", body: payload }
+  )
+  return { envelope, mouvement: envelope.data }
+}
+
 export async function getRapportX() {
   const envelope = await apiRequest<ApiCaisseRapportX>(
     "/caisses/session-courante/rapport-x"

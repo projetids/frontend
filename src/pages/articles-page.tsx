@@ -20,6 +20,11 @@ import {
   MSearchBar,
   type MArticleFormValues,
 } from "@/components/molecules"
+import {
+  DEFAULT_DATE_SORT,
+  MDateSortSelect,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 import { OArticlesTable, OExcelImportDialog } from "@/components/organisms"
 import {
   Card,
@@ -152,6 +157,13 @@ export function ArticlesPage() {
   const [articles, setArticles] = useState<ApiArticle[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  // Tri par date de création côté serveur (DESC = plus récent d'abord).
+  const [dateSort, setDateSort] = useState<DateSortOrder>(DEFAULT_DATE_SORT)
+
+  function changeDateSort(order: DateSortOrder) {
+    setDateSort(order)
+    setPage(1)
+  }
   const [search, setSearch] = useState("")
   const [appliedSearch, setAppliedSearch] = useState("")
   const [familyFilter, setFamilyFilter] = useState("all")
@@ -260,6 +272,8 @@ export function ArticlesPage() {
         const response = await articleService.listArticles({
           page,
           limit: PAGE_SIZE,
+          sort_by: "created_at",
+          sort_order: dateSort,
           search: appliedSearch || undefined,
           article_families_id:
             familyFilter === "all" ? undefined : Number(familyFilter),
@@ -287,7 +301,7 @@ export function ArticlesPage() {
     return () => {
       cancelled = true
     }
-  }, [page, appliedSearch, familyFilter, status, reloadKey])
+  }, [page, dateSort, appliedSearch, familyFilter, status, reloadKey])
 
   const reload = useCallback(() => {
     setReloadKey((key) => key + 1)
@@ -305,8 +319,10 @@ export function ArticlesPage() {
   /** Appel différé à `POST /articles/pricing/preview` lors de la saisie. */
   function schedulePricingPreview(values: MArticleFormValues) {
     if (pricingTimerRef.current) clearTimeout(pricingTimerRef.current)
-    const hasHt = Number(normalizeDecimal(values.article_purchase_price_ht) || 0) > 0
-    const hasTtc = Number(normalizeDecimal(values.article_purchase_price_ttc) || 0) > 0
+    const hasHt =
+      Number(normalizeDecimal(values.article_purchase_price_ht) || 0) > 0
+    const hasTtc =
+      Number(normalizeDecimal(values.article_purchase_price_ttc) || 0) > 0
     if (!hasHt && !hasTtc) {
       setPricingPreview(null)
       setPricingLoading(false)
@@ -323,16 +339,32 @@ export function ArticlesPage() {
             article_tva_rate: normalizeDecimal(values.article_tva_rate),
             article_margin_rate: normalizeDecimal(values.article_margin_rate),
             ...(hasHt
-              ? { article_purchase_price_ht: normalizeDecimal(values.article_purchase_price_ht) }
+              ? {
+                  article_purchase_price_ht: normalizeDecimal(
+                    values.article_purchase_price_ht
+                  ),
+                }
               : {}),
             ...(hasTtc
-              ? { article_purchase_price_ttc: normalizeDecimal(values.article_purchase_price_ttc) }
+              ? {
+                  article_purchase_price_ttc: normalizeDecimal(
+                    values.article_purchase_price_ttc
+                  ),
+                }
               : {}),
             ...(Number(normalizeDecimal(values.article_sale_price_ht) || 0) > 0
-              ? { article_sale_price_ht: normalizeDecimal(values.article_sale_price_ht) }
+              ? {
+                  article_sale_price_ht: normalizeDecimal(
+                    values.article_sale_price_ht
+                  ),
+                }
               : {}),
             ...(Number(normalizeDecimal(values.article_sale_price_ttc) || 0) > 0
-              ? { article_sale_price_ttc: normalizeDecimal(values.article_sale_price_ttc) }
+              ? {
+                  article_sale_price_ttc: normalizeDecimal(
+                    values.article_sale_price_ttc
+                  ),
+                }
               : {}),
             ...(isSuperadmin && values.point_of_sale_id.trim()
               ? { point_of_sale_id: values.point_of_sale_id.trim() }
@@ -364,7 +396,11 @@ export function ArticlesPage() {
   /** Transmet les changements au formulaire et déclenche l'aperçu prix. */
   function handleArticleFormChange(patch: Partial<MArticleFormValues>) {
     form.setValues(patch)
-    if (Object.keys(patch).some((field) => PRICING_FIELDS.has(field as keyof MArticleFormValues))) {
+    if (
+      Object.keys(patch).some((field) =>
+        PRICING_FIELDS.has(field as keyof MArticleFormValues)
+      )
+    ) {
       pricingTouchedRef.current = true
       schedulePricingPreview({ ...form.values, ...patch })
     }
@@ -377,7 +413,8 @@ export function ArticlesPage() {
       if (pricingTouchedRef.current) return
       form.setValues((previous) => ({
         ...previous,
-        article_tva_rate: settings.default_tva_rate ?? previous.article_tva_rate,
+        article_tva_rate:
+          settings.default_tva_rate ?? previous.article_tva_rate,
         article_margin_rate:
           settings.default_margin_rate ?? previous.article_margin_rate,
       }))
@@ -887,6 +924,7 @@ export function ArticlesPage() {
                 ))}
               </SelectContent>
             </Select>
+            <MDateSortSelect value={dateSort} onChange={changeDateSort} />
             <AtomBadge variant="secondary">
               {total} article{total > 1 ? "s" : ""}
             </AtomBadge>

@@ -9,7 +9,13 @@ import {
   UploadIcon,
 } from "lucide-react"
 import { toast } from "sonner"
-import { AtomBadge, AtomButton, AtomInput, AtomLabel, AtomTextarea } from "@/components/atoms"
+import {
+  AtomBadge,
+  AtomButton,
+  AtomInput,
+  AtomLabel,
+  AtomTextarea,
+} from "@/components/atoms"
 import {
   EMPTY_POINT_OF_SALE_FORM,
   MConfirmDialog,
@@ -19,6 +25,11 @@ import {
   MSearchBar,
   type MPointOfSaleFormValues,
 } from "@/components/molecules"
+import {
+  DEFAULT_DATE_SORT,
+  MDateSortSelect,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 import { OExcelImportDialog, OPointOfSalesTable } from "@/components/organisms"
 import {
   Card,
@@ -40,10 +51,7 @@ import { useAuth } from "@/context/auth-context"
 import { usePermissions } from "@/context/permissions-context"
 import { hasFormErrors, useFormValidation } from "@/hooks/use-form-validation"
 import { ApiError } from "@/lib/api-client"
-import {
-  POINT_OF_SALE_CURRENCY_OPTIONS,
-  setCurrencyCode,
-} from "@/lib/currency"
+import { POINT_OF_SALE_CURRENCY_OPTIONS, setCurrencyCode } from "@/lib/currency"
 import { requiredRule } from "@/lib/validation"
 import * as pointOfSaleService from "@/services/point-of-sale.service"
 import type {
@@ -75,6 +83,13 @@ export function PointOfSalesPage() {
   const [pointsOfSale, setPointsOfSale] = useState<ApiPointOfSale[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  // Tri par date de création côté serveur (DESC = plus récent d'abord).
+  const [dateSort, setDateSort] = useState<DateSortOrder>(DEFAULT_DATE_SORT)
+
+  function changeDateSort(order: DateSortOrder) {
+    setDateSort(order)
+    setPage(1)
+  }
   const [search, setSearch] = useState("")
   const [appliedSearch, setAppliedSearch] = useState("")
   const [loading, setLoading] = useState(true)
@@ -140,6 +155,8 @@ export function PointOfSalesPage() {
         const response = await pointOfSaleService.listPointOfSales({
           page,
           limit: PAGE_SIZE,
+          sort_by: "created_at",
+          sort_order: dateSort,
           search: appliedSearch || undefined,
         })
         if (cancelled) return
@@ -164,7 +181,7 @@ export function PointOfSalesPage() {
     return () => {
       cancelled = true
     }
-  }, [page, appliedSearch, reloadKey])
+  }, [page, dateSort, appliedSearch, reloadKey])
 
   const reload = useCallback(() => {
     setReloadKey((key) => key + 1)
@@ -191,7 +208,9 @@ export function PointOfSalesPage() {
     setFormLoading(true)
 
     try {
-      const { pointOfSale: fresh } = await pointOfSaleService.getPointOfSale(pos.id)
+      const { pointOfSale: fresh } = await pointOfSaleService.getPointOfSale(
+        pos.id
+      )
       if (requestId !== detailRequestRef.current) return
       setEditing(fresh)
       form.reset({
@@ -305,7 +324,9 @@ export function PointOfSalesPage() {
           logoFile
         )
       }
-      toast.success(envelope.message || "Réglages du point de vente enregistrés")
+      toast.success(
+        envelope.message || "Réglages du point de vente enregistrés"
+      )
       closeSettings()
       reload()
     } catch (err) {
@@ -401,7 +422,9 @@ export function PointOfSalesPage() {
     if (!toDelete) return
     setDeleting(true)
     try {
-      const { envelope } = await pointOfSaleService.deletePointOfSale(toDelete.id)
+      const { envelope } = await pointOfSaleService.deletePointOfSale(
+        toDelete.id
+      )
       toast.success(envelope.message)
       setToDelete(null)
       if (pointsOfSale.length === 1 && page > 1) setPage(page - 1)
@@ -431,8 +454,7 @@ export function PointOfSalesPage() {
       URL.revokeObjectURL(url)
     } catch (err) {
       toast.error("Export impossible", {
-        description:
-          err instanceof Error ? err.message : "Erreur inattendue",
+        description: err instanceof Error ? err.message : "Erreur inattendue",
       })
     }
   }
@@ -486,7 +508,9 @@ export function PointOfSalesPage() {
             </div>
             <div className="grid gap-1">
               <DialogTitle>
-                {editing ? "Modifier le point de vente" : "Nouveau point de vente"}
+                {editing
+                  ? "Modifier le point de vente"
+                  : "Nouveau point de vente"}
               </DialogTitle>
               <DialogDescription>
                 {editing
@@ -671,7 +695,9 @@ export function PointOfSalesPage() {
                     />
                   </div>
                   <div className="grid gap-2">
-                    <AtomLabel htmlFor="ticket-pos-stat">STAT (50 max)</AtomLabel>
+                    <AtomLabel htmlFor="ticket-pos-stat">
+                      STAT (50 max)
+                    </AtomLabel>
                     <AtomInput
                       id="ticket-pos-stat"
                       maxLength={50}
@@ -786,13 +812,16 @@ export function PointOfSalesPage() {
               >
                 Exporter Excel
               </AtomButton>
-              <AtomButton
-                iconLeft={PlusIcon}
-                onClick={openCreate}
-                disabled={saving || deleting}
-              >
-                Nouveau point de vente
-              </AtomButton>
+              {/* Un admin a un et un seul point de vente : création réservée au superadmin. */}
+              {isSuperadmin ? (
+                <AtomButton
+                  iconLeft={PlusIcon}
+                  onClick={openCreate}
+                  disabled={saving || deleting}
+                >
+                  Nouveau point de vente
+                </AtomButton>
+              ) : null}
             </div>
           </CardAction>
         </CardHeader>
@@ -805,6 +834,7 @@ export function PointOfSalesPage() {
               aria-label="Rechercher un point de vente"
               className="sm:max-w-xs"
             />
+            <MDateSortSelect value={dateSort} onChange={changeDateSort} />
             <AtomBadge variant="secondary">
               {total} point{total > 1 ? "s" : ""} de vente
             </AtomBadge>

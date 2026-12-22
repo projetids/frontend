@@ -11,6 +11,10 @@ import {
 } from "@/components/ui/table"
 import { formatStockDateTime, stockDepotLabel } from "@/lib/stocks"
 import type { ApiDepotOption, ApiTransfert } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Tableau des transferts de stock. Un transfert relie un dépôt source à un
 // dépôt cible ; les deux mouvements (sortie puis entrée) sont créés dans la
@@ -24,6 +28,9 @@ export type OTransfertsTableProps = {
   disabled?: boolean
   onViewDetails: (transfert: ApiTransfert) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OTransfertsTable({
@@ -34,6 +41,8 @@ export function OTransfertsTable({
   disabled,
   onViewDetails,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OTransfertsTableProps) {
   if (error) {
     return (
@@ -58,7 +67,16 @@ export function OTransfertsTable({
             <TableHead>Cible</TableHead>
             <TableHead className="w-28">Type</TableHead>
             <TableHead className="w-28">Statut</TableHead>
-            <TableHead className="w-44">Créé le</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Créé le"
+                className="w-44"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-44">Créé le</TableHead>
+            )}
             <TableHead className="w-24 text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>

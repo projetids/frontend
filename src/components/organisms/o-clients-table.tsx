@@ -11,6 +11,10 @@ import {
 } from "@/components/ui/table"
 import { formatClientDate } from "@/lib/clients"
 import type { ApiClient } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Tableau des clients. La colonne « Point de vente » n'est affichée qu'au
 // SUPERADMIN, seul rôle non scopé à un POS.
@@ -28,6 +32,9 @@ export type OClientsTableProps = {
   onDelete: (client: ApiClient) => void
   onViewDetails: (client: ApiClient) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OClientsTable({
@@ -41,6 +48,8 @@ export function OClientsTable({
   onDelete,
   onViewDetails,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OClientsTableProps) {
   if (error) {
     return (
@@ -66,7 +75,15 @@ export function OClientsTable({
             <TableHead>Corps</TableHead>
             <TableHead>Grade</TableHead>
             {showPointOfSale ? <TableHead>Point de vente</TableHead> : null}
-            <TableHead>Créé le</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Créé le"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead>Créé le</TableHead>
+            )}
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>

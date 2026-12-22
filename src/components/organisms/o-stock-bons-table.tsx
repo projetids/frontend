@@ -15,6 +15,10 @@ import {
   stockDepotLabel,
 } from "@/lib/stocks"
 import type { ApiDepotOption, ApiStockBon } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 export type OStockBonsTableProps = {
   type: "BON_ENTREE" | "BON_SORTIE"
@@ -24,6 +28,9 @@ export type OStockBonsTableProps = {
   error: string | null
   showPointOfSale?: boolean
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OStockBonsTable({
@@ -34,6 +41,8 @@ export function OStockBonsTable({
   error,
   showPointOfSale = false,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OStockBonsTableProps) {
   const columnCount = showPointOfSale ? 6 : 5
   const label = type === "BON_ENTREE" ? "d’entrée" : "de sortie"
@@ -55,7 +64,16 @@ export function OStockBonsTable({
         <TableHeader>
           <TableRow>
             <TableHead>Référence</TableHead>
-            <TableHead className="w-44">Date</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Date"
+                className="w-44"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-44">Date</TableHead>
+            )}
             <TableHead>Dépôt</TableHead>
             <TableHead className="text-right">Lignes</TableHead>
             <TableHead className="text-right">Quantité totale</TableHead>
@@ -93,14 +111,18 @@ export function OStockBonsTable({
                       {reference}
                     </span>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                  <TableCell className="text-xs whitespace-nowrap text-muted-foreground">
                     {bon.document_date
-                      ? new Date(`${bon.document_date}T12:00:00`).toLocaleDateString("fr-FR", {
+                      ? new Date(
+                          `${bon.document_date}T12:00:00`
+                        ).toLocaleDateString("fr-FR", {
                           day: "2-digit",
                           month: "short",
                           year: "numeric",
                         })
-                      : formatStockDateTime(bon.movement_date || bon.created_at)}
+                      : formatStockDateTime(
+                          bon.movement_date || bon.created_at
+                        )}
                   </TableCell>
                   <TableCell className="max-w-56">
                     <span

@@ -16,6 +16,10 @@ import {
   venteStatusBadgeVariant,
 } from "@/lib/ventes"
 import type { ApiClientOptionVente, ApiCommandeVente } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Liste des bons de commande vente (BCV). Aucun impact stock : le document
 // matérialise seulement l'engagement du client.
@@ -28,6 +32,9 @@ export type OCommandesVenteTableProps = {
   showPointOfSale?: boolean
   onView: (commande: ApiCommandeVente) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OCommandesVenteTable({
@@ -38,6 +45,8 @@ export function OCommandesVenteTable({
   showPointOfSale = false,
   onView,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OCommandesVenteTableProps) {
   if (error) {
     return (
@@ -60,7 +69,16 @@ export function OCommandesVenteTable({
             <TableHead className="w-40">Code</TableHead>
             <TableHead>Client</TableHead>
             <TableHead className="w-40">Statut</TableHead>
-            <TableHead className="w-40">Créée le</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Créée le"
+                className="w-40"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-40">Créée le</TableHead>
+            )}
             {showPointOfSale ? <TableHead>Point de vente</TableHead> : null}
             <TableHead className="w-20 text-right">Actions</TableHead>
           </TableRow>

@@ -24,6 +24,10 @@ import type {
   ApiVenteComptant,
 } from "@/types/api"
 import { useCurrencyUpdates } from "@/lib/currency"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Liste des ventes au comptant (VC). Validation = encaissement + sortie stock
 // (BL implicite) sur le dépôt source.
@@ -41,6 +45,9 @@ export type OVentesComptantTableProps = {
   /** Annulation réservée aux admins disposant de A40 + A31. */
   onAnnuler?: (vente: ApiVenteComptant) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OVentesComptantTable({
@@ -54,6 +61,8 @@ export function OVentesComptantTable({
   onPrintTicket,
   onAnnuler,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OVentesComptantTableProps) {
   useCurrencyUpdates()
   if (error) {
@@ -81,7 +90,16 @@ export function OVentesComptantTable({
             <TableHead className="w-36 text-right">Montant TTC</TableHead>
             <TableHead className="w-36 text-right">Encaissé</TableHead>
             <TableHead className="w-32">Statut</TableHead>
-            <TableHead className="w-40">Créée le</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Créée le"
+                className="w-40"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-40">Créée le</TableHead>
+            )}
             {showPointOfSale ? <TableHead>Point de vente</TableHead> : null}
             <TableHead className="w-20 text-right">Actions</TableHead>
           </TableRow>
@@ -181,7 +199,9 @@ export function OVentesComptantTable({
                         <span className="sr-only">Imprimer le ticket</span>
                       </AtomButton>
                     ) : null}
-                    {onAnnuler && vente.status === "VALIDEE" && !vente.facture_id ? (
+                    {onAnnuler &&
+                    vente.status === "VALIDEE" &&
+                    !vente.facture_id ? (
                       <AtomButton
                         size="icon-sm"
                         variant="ghost"

@@ -99,8 +99,11 @@ export function ValidationPage() {
     let cancelled = false
     if (!isSuperadmin) return
 
-    setPointOfSaleOptionsLoading(true)
-    void listPointOfSaleOptions()
+    void Promise.resolve()
+      .then(() => {
+        if (!cancelled) setPointOfSaleOptionsLoading(true)
+        return listPointOfSaleOptions()
+      })
       .then(({ options }) => {
         if (cancelled) return
         setPointOfSaleOptions(options)
@@ -124,18 +127,22 @@ export function ValidationPage() {
     }
   }, [isSuperadmin, adminForm.setFieldValue])
 
+  const setCaissierFieldValue = caissierForm.setFieldValue
+
   useEffect(() => {
     let cancelled = false
     if (isSuperadmin) return
 
-    setPointOfSaleOptionsLoading(true)
-    void authService
-      .getCashierPointOfSales()
+    void Promise.resolve()
+      .then(() => {
+        if (!cancelled) setPointOfSaleOptionsLoading(true)
+        return authService.getCashierPointOfSales()
+      })
       .then(({ pointsOfSale }) => {
         if (cancelled) return
         setPointOfSaleOptions(pointsOfSale)
         if (pointsOfSale.length === 1) {
-          caissierForm.setFieldValue("pointOfSale", pointsOfSale[0].id)
+          setCaissierFieldValue("pointOfSale", pointsOfSale[0].id)
         }
       })
       .catch((err) => {
@@ -155,7 +162,7 @@ export function ValidationPage() {
     return () => {
       cancelled = true
     }
-  }, [isSuperadmin, caissierForm.setFieldValue])
+  }, [isSuperadmin, setCaissierFieldValue])
 
   const handleCreateAdmin = adminForm.handleSubmit(
     async (values) => {
@@ -356,7 +363,7 @@ export function ValidationPage() {
                   </div>
                   <div className="grid gap-2">
                     <span className="text-sm font-medium">
-                      Points de vente attribués
+                      Point de vente attribué
                     </span>
                     {pointOfSaleOptionsLoading ? (
                       <p className="text-sm text-muted-foreground">
@@ -375,19 +382,12 @@ export function ValidationPage() {
                               )}
                               disabled={creating}
                               onCheckedChange={(checked) => {
-                                const selected = adminForm.values.pointOfSales
+                                // Un admin a un et un seul point de vente.
                                 adminForm.setFieldValue(
                                   "pointOfSales",
                                   checked
-                                    ? [
-                                        ...selected,
-                                        pointOfSale.point_of_sale_code,
-                                      ]
-                                    : selected.filter(
-                                        (value) =>
-                                          value !==
-                                          pointOfSale.point_of_sale_code
-                                      )
+                                    ? [pointOfSale.point_of_sale_code]
+                                    : []
                                 )
                               }}
                             />

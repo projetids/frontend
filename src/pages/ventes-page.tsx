@@ -28,6 +28,11 @@ import {
   MVenteDocumentDetails,
 } from "@/components/molecules"
 import {
+  DEFAULT_DATE_SORT,
+  MDateSortSelect,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
+import {
   OAdminSalesTable,
   OCommandesVenteTable,
   OFacturesVenteTable,
@@ -1030,6 +1035,10 @@ export default function VentesPage() {
   const [livraisonsLoading, setLivraisonsLoading] = useState(false)
   const [livraisonsError, setLivraisonsError] = useState<string | null>(null)
 
+  // Tri par date des commandes, livraisons et factures (les ventes comptant
+  // gardent leur tri par colonne `ventesSortBy` / `ventesSortOrder`).
+  const [dateSort, setDateSort] = useState<DateSortOrder>(DEFAULT_DATE_SORT)
+
   // --- Ventes comptant ---
   const [ventesComptant, setVentesComptant] = useState<ApiVenteComptant[]>([])
   const [ventesComptantPage, setVentesComptantPage] = useState(1)
@@ -1264,6 +1273,7 @@ export default function VentesPage() {
       const response = await venteService.listCommandesVente({
         page: commandesPage,
         limit: PAGE_SIZE,
+        sort_order: dateSort,
         client_id: clientFilter === "all" ? undefined : clientFilter,
         point_of_sale_id: isSuperadmin
           ? appliedPosFilter || undefined
@@ -1287,6 +1297,7 @@ export default function VentesPage() {
     appliedPosFilter,
     clientFilter,
     commandesPage,
+    dateSort,
     invalidPosFilter,
     isSuperadmin,
     pointOfSaleId,
@@ -1313,6 +1324,7 @@ export default function VentesPage() {
       const response = await venteService.listBonsLivraison({
         page: livraisonsPage,
         limit: PAGE_SIZE,
+        sort_order: dateSort,
         client_id: clientFilter === "all" ? undefined : clientFilter,
         point_of_sale_id: isSuperadmin
           ? appliedPosFilter || undefined
@@ -1338,6 +1350,7 @@ export default function VentesPage() {
     invalidPosFilter,
     isSuperadmin,
     livraisonsPage,
+    dateSort,
     pointOfSaleId,
     posFilterError,
   ])
@@ -1401,6 +1414,19 @@ export default function VentesPage() {
     ventesSortBy,
     ventesSortOrder,
   ])
+
+  function changeDateSort(order: DateSortOrder) {
+    setDateSort(order)
+    setCommandesPage(1)
+    setLivraisonsPage(1)
+    setFacturesPage(1)
+  }
+
+  function changeVentesDateSort(order: DateSortOrder) {
+    setVentesSortBy("created_at")
+    setVentesSortOrder(order)
+    setVentesComptantPage(1)
+  }
 
   function handleVentesSort(field: VentesComptantSortBy) {
     setVentesSortOrder(
@@ -1552,6 +1578,7 @@ export default function VentesPage() {
       const response = await venteService.listFacturesVente({
         page: facturesPage,
         limit: PAGE_SIZE,
+        sort_order: dateSort,
         client_id: clientFilter === "all" ? undefined : clientFilter,
         source:
           factureSourceFilter === "all"
@@ -1586,6 +1613,7 @@ export default function VentesPage() {
     dateTo,
     factureSourceFilter,
     facturesPage,
+    dateSort,
     invalidPosFilter,
     isSuperadmin,
     pointOfSaleId,
@@ -1990,6 +2018,7 @@ export default function VentesPage() {
 
   function resetFilters() {
     setClientFilter("all")
+    setDateSort(DEFAULT_DATE_SORT)
     setPosFilter("")
     setAppliedPosFilter("")
     setDateFrom("")
@@ -3011,6 +3040,19 @@ export default function VentesPage() {
                     </SelectContent>
                   </Select>
                 ) : null}
+                {activeTab === "comptant" ||
+                (isAdmin && activeTab === "factures") ? (
+                  <MDateSortSelect
+                    value={
+                      ventesSortBy === "created_at"
+                        ? ventesSortOrder
+                        : DEFAULT_DATE_SORT
+                    }
+                    onChange={changeVentesDateSort}
+                  />
+                ) : activeTab !== "rapports" ? (
+                  <MDateSortSelect value={dateSort} onChange={changeDateSort} />
+                ) : null}
                 {activeTab === "factures" && !isAdmin ? (
                   <>
                     <AtomInput
@@ -3180,6 +3222,8 @@ export default function VentesPage() {
                 showPointOfSale={isSuperadmin}
                 onView={(commande) => void openCommandeDetails(commande)}
                 onRetry={() => void loadCommandes()}
+                dateSort={dateSort}
+                onDateSortChange={changeDateSort}
               />
               <MPagination
                 page={commandesPage}
@@ -3201,6 +3245,8 @@ export default function VentesPage() {
                 showPointOfSale={isSuperadmin}
                 onView={(livraison) => void openLivraisonDetails(livraison)}
                 onRetry={() => void loadLivraisons()}
+                dateSort={dateSort}
+                onDateSortChange={changeDateSort}
               />
               <MPagination
                 page={livraisonsPage}
@@ -3230,6 +3276,12 @@ export default function VentesPage() {
                   }
                   onAnnuler={canAnnulerVente ? openAnnulationDialog : undefined}
                   onRetry={() => void loadVentesComptant()}
+                  dateSort={
+                    ventesSortBy === "created_at"
+                      ? ventesSortOrder
+                      : DEFAULT_DATE_SORT
+                  }
+                  onDateSortChange={changeVentesDateSort}
                 />
                 <MPagination
                   page={ventesComptantPage}
@@ -3256,6 +3308,8 @@ export default function VentesPage() {
                     : undefined
                 }
                 onRetry={() => void loadFactures()}
+                dateSort={dateSort}
+                onDateSortChange={changeDateSort}
               />
               <MPagination
                 page={facturesPage}

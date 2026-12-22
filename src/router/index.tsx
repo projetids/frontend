@@ -4,6 +4,8 @@ import {
   ArticlesPage,
   FicheStockPage,
   CaissePage,
+  CaisseMouvementsPage,
+  CaisseRapportXPage,
   ClientsPage,
   SplitArticlesPage,
   PointOfSalesPage,
@@ -179,6 +181,16 @@ export const router = createBrowserRouter([
           {
             path: "/caisse",
             element: <CaissePage />,
+            handle: { roles: caisseRoles },
+          },
+          {
+            path: "/caisse/rapport-x",
+            element: <CaisseRapportXPage />,
+            handle: { roles: caisseRoles },
+          },
+          {
+            path: "/caisse/mouvements",
+            element: <CaisseMouvementsPage />,
             handle: { roles: caisseRoles },
           },
           {

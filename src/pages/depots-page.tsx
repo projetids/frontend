@@ -17,6 +17,11 @@ import {
   MSearchBar,
   type MDepotFormValues,
 } from "@/components/molecules"
+import {
+  DEFAULT_DATE_SORT,
+  MDateSortSelect,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 import { ODepotsTable, OExcelImportDialog } from "@/components/organisms"
 import {
   Card,
@@ -86,6 +91,13 @@ export function DepotsPage() {
   const [depots, setDepots] = useState<ApiDepot[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  // Tri par date de création côté serveur (DESC = plus récent d'abord).
+  const [dateSort, setDateSort] = useState<DateSortOrder>(DEFAULT_DATE_SORT)
+
+  function changeDateSort(order: DateSortOrder) {
+    setDateSort(order)
+    setPage(1)
+  }
   const [search, setSearch] = useState("")
   const [appliedSearch, setAppliedSearch] = useState("")
   const [status, setStatus] = useState<DepotStatusFilter>("all")
@@ -144,6 +156,8 @@ export function DepotsPage() {
         const response = await depotService.listDepots({
           page,
           limit: PAGE_SIZE,
+          sort_by: "created_at",
+          sort_order: dateSort,
           search: appliedSearch || undefined,
           is_active: depotStatusToQuery(status),
         })
@@ -169,7 +183,7 @@ export function DepotsPage() {
     return () => {
       cancelled = true
     }
-  }, [page, appliedSearch, status, reloadKey])
+  }, [page, dateSort, appliedSearch, status, reloadKey])
 
   const reload = useCallback(() => {
     setReloadKey((key) => key + 1)
@@ -505,6 +519,7 @@ export function DepotsPage() {
                 ))}
               </SelectContent>
             </Select>
+            <MDateSortSelect value={dateSort} onChange={changeDateSort} />
             <AtomBadge variant="secondary">
               {total} dépôt{total > 1 ? "s" : ""}
             </AtomBadge>

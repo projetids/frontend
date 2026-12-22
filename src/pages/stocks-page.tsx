@@ -22,6 +22,11 @@ import {
 } from "@/components/molecules"
 import { MDatePicker } from "@/components/molecules/m-date-picker"
 import {
+  DEFAULT_DATE_SORT,
+  MDateSortSelect,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
+import {
   OStockBonsTable,
   OStockMovementsTable,
   OStockStateTable,
@@ -96,9 +101,7 @@ function endOfDayIso(value: string): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
 }
 
-export function StocksPage({
-  dedicatedBonMode,
-}: StocksPageProps = {}) {
+export function StocksPage({ dedicatedBonMode }: StocksPageProps = {}) {
   const { user } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -142,6 +145,8 @@ export function StocksPage({
   const [stateLoading, setStateLoading] = useState(true)
   const [stateError, setStateError] = useState<string | null>(null)
   const [stateReloadKey, setStateReloadKey] = useState(0)
+  // Tri par date des mouvements et des bons (DESC = plus récent d'abord).
+  const [dateSort, setDateSort] = useState<DateSortOrder>(DEFAULT_DATE_SORT)
 
   // Journal des mouvements.
   const [movements, setMovements] = useState<ApiStockMovement[]>([])
@@ -274,6 +279,8 @@ export function StocksPage({
         const response = await stockService.listMouvements({
           page: movementsPage,
           limit: PAGE_SIZE,
+          sort_by: "movement_date",
+          sort_order: dateSort,
           article_id: articleFilter === "all" ? undefined : articleFilter,
           depot_id: depotFilter === "all" ? undefined : depotFilter,
           type:
@@ -315,6 +322,7 @@ export function StocksPage({
     refType,
     dateFrom,
     dateTo,
+    dateSort,
     movementsReloadKey,
     dedicatedBonMode,
   ])
@@ -331,6 +339,7 @@ export function StocksPage({
           type: dedicatedBonMode === "entree" ? "BON_ENTREE" : "BON_SORTIE",
           page: bonsPage,
           limit: BONS_PAGE_SIZE,
+          sort_order: dateSort,
         })
         if (cancelled) return
         setBons(response.bons)
@@ -354,7 +363,13 @@ export function StocksPage({
     return () => {
       cancelled = true
     }
-  }, [dedicatedBonMode, bonsPage, bonsReloadKey])
+  }, [dedicatedBonMode, bonsPage, dateSort, bonsReloadKey])
+
+  function changeDateSort(order: DateSortOrder) {
+    setDateSort(order)
+    setMovementsPage(1)
+    setBonsPage(1)
+  }
 
   const reloadState = useCallback(() => {
     setStateReloadKey((key) => key + 1)
@@ -373,6 +388,7 @@ export function StocksPage({
     setRefType("all")
     setDateFrom("")
     setDateTo("")
+    setDateSort(DEFAULT_DATE_SORT)
     setMovementsPage(1)
   }
 
@@ -471,7 +487,9 @@ export function StocksPage({
         })
       } else {
         toast.error(
-          activeBonMode === "entree" ? "Entrée impossible" : "Sortie impossible",
+          activeBonMode === "entree"
+            ? "Entrée impossible"
+            : "Sortie impossible",
           {
             description:
               err instanceof ApiError
@@ -507,7 +525,8 @@ export function StocksPage({
                   onClick={openBon}
                   disabled={optionsLoading || bonSaving}
                 >
-                  Nouveau bon {dedicatedBonMode === "entree" ? "d'entrée" : "de sortie"}
+                  Nouveau bon{" "}
+                  {dedicatedBonMode === "entree" ? "d'entrée" : "de sortie"}
                 </AtomButton>
               </CardAction>
             </CardHeader>
@@ -526,6 +545,9 @@ export function StocksPage({
                   Actualiser
                 </AtomButton>
               </div>
+              <div className="flex justify-end">
+                <MDateSortSelect value={dateSort} onChange={changeDateSort} />
+              </div>
               <OStockBonsTable
                 type={
                   dedicatedBonMode === "entree" ? "BON_ENTREE" : "BON_SORTIE"
@@ -536,6 +558,8 @@ export function StocksPage({
                 error={bonsError}
                 showPointOfSale={isSuperadmin}
                 onRetry={() => setBonsReloadKey((key) => key + 1)}
+                dateSort={dateSort}
+                onDateSortChange={changeDateSort}
               />
               <MPagination
                 page={bonsPage}
@@ -615,243 +639,251 @@ export function StocksPage({
         </>
       ) : (
         <>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {tab === "etat" ? "État du stock" : "Journal des mouvements"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {!dedicatedPage ? (
-              <div
-                role="tablist"
-                aria-label="Vues du stock"
-                className="inline-flex items-center gap-1 rounded-lg border bg-muted/40 p-1"
-              >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "etat"}
-                onClick={() => selectStockTab("etat")}
-                className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
-                  tab === "etat"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <BoxesIcon className="size-4" />
-                État du stock
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "mouvements"}
-                onClick={() => selectStockTab("mouvements")}
-                className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
-                  tab === "mouvements"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <HistoryIcon className="size-4" />
-                Journal des mouvements
-              </button>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {tab === "etat" ? "État du stock" : "Journal des mouvements"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {!dedicatedPage ? (
+                  <div
+                    role="tablist"
+                    aria-label="Vues du stock"
+                    className="inline-flex items-center gap-1 rounded-lg border bg-muted/40 p-1"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === "etat"}
+                      onClick={() => selectStockTab("etat")}
+                      className={cn(
+                        "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
+                        tab === "etat"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <BoxesIcon className="size-4" />
+                      État du stock
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === "mouvements"}
+                      onClick={() => selectStockTab("mouvements")}
+                      className={cn(
+                        "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
+                        tab === "mouvements"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <HistoryIcon className="size-4" />
+                      Journal des mouvements
+                    </button>
+                  </div>
+                ) : null}
+                <div className="flex items-center gap-2">
+                  <AtomBadge variant="secondary">
+                    {tab === "etat"
+                      ? `${stateRows.length} ligne${stateRows.length > 1 ? "s" : ""}`
+                      : `${movementsTotal} mouvement${movementsTotal > 1 ? "s" : ""}`}
+                  </AtomBadge>
+                  <AtomButton
+                    size="sm"
+                    variant="ghost"
+                    iconLeft={RefreshCwIcon}
+                    onClick={tab === "etat" ? reloadState : reloadMovements}
+                    disabled={tab === "etat" ? stateLoading : movementsLoading}
+                  >
+                    Actualiser
+                  </AtomButton>
+                </div>
               </div>
-            ) : null}
-            <div className="flex items-center gap-2">
-              <AtomBadge variant="secondary">
-                {tab === "etat"
-                  ? `${stateRows.length} ligne${stateRows.length > 1 ? "s" : ""}`
-                  : `${movementsTotal} mouvement${movementsTotal > 1 ? "s" : ""}`}
-              </AtomBadge>
-              <AtomButton
-                size="sm"
-                variant="ghost"
-                iconLeft={RefreshCwIcon}
-                onClick={tab === "etat" ? reloadState : reloadMovements}
-                disabled={tab === "etat" ? stateLoading : movementsLoading}
-              >
-                Actualiser
-              </AtomButton>
-            </div>
-          </div>
 
-          <div className="flex flex-wrap items-end gap-3">
-            <Select
-              value={articleFilter}
-              onValueChange={(value) => {
-                setArticleFilter(value)
-                setMovementsPage(1)
-              }}
-            >
-              <SelectTrigger
-                size="sm"
-                className="w-56"
-                aria-label="Filtrer par article"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous les articles</SelectItem>
-                {articles.map((article) => (
-                  <SelectItem
-                    key={article.article_id}
-                    value={article.article_id}
-                  >
-                    {article.article_name} · {article.article_code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={depotFilter}
-              onValueChange={(value) => {
-                setDepotFilter(value)
-                setMovementsPage(1)
-              }}
-            >
-              <SelectTrigger
-                size="sm"
-                className="w-56"
-                aria-label="Filtrer par dépôt"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous les dépôts</SelectItem>
-                {depots.map((depot) => (
-                  <SelectItem key={depot.depot_id} value={depot.depot_id}>
-                    {depot.depot_name} · {depot.depot_code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {tab === "etat" ? (
-              isSuperadmin ? (
-                <AtomInput
-                  value={posFilter}
-                  onChange={(event) => setPosFilter(event.target.value)}
-                  placeholder="Filtrer par POS (UUID)"
-                  aria-label="Filtrer par point de vente"
-                  className="w-72"
-                />
-              ) : null
-            ) : (
-              <>
+              <div className="flex flex-wrap items-end gap-3">
                 <Select
-                  value={movementType}
+                  value={articleFilter}
                   onValueChange={(value) => {
-                    setMovementType(value)
+                    setArticleFilter(value)
                     setMovementsPage(1)
                   }}
                 >
                   <SelectTrigger
                     size="sm"
-                    className="w-44"
-                    aria-label="Filtrer par type de mouvement"
+                    className="w-56"
+                    aria-label="Filtrer par article"
                   >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Tous les types</SelectItem>
-                    {MOUVEMENT_TYPE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
+                    <SelectItem value="all">Tous les articles</SelectItem>
+                    {articles.map((article) => (
+                      <SelectItem
+                        key={article.article_id}
+                        value={article.article_id}
+                      >
+                        {article.article_name} · {article.article_code}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
 
                 <Select
-                  value={refType}
+                  value={depotFilter}
                   onValueChange={(value) => {
-                    setRefType(value)
+                    setDepotFilter(value)
                     setMovementsPage(1)
                   }}
                 >
                   <SelectTrigger
                     size="sm"
-                    className="w-44"
-                    aria-label="Filtrer par référence"
+                    className="w-56"
+                    aria-label="Filtrer par dépôt"
                   >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Toutes les références</SelectItem>
-                    {MOUVEMENT_REF_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
+                    <SelectItem value="all">Tous les dépôts</SelectItem>
+                    {depots.map((depot) => (
+                      <SelectItem key={depot.depot_id} value={depot.depot_id}>
+                        {depot.depot_name} · {depot.depot_code}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
 
-                <MDatePicker
-                  value={dateFrom}
-                  onChange={(v) => {
-                    setDateFrom(v)
-                    setMovementsPage(1)
-                  }}
-                  className="w-40"
-                />
-                <MDatePicker
-                  value={dateTo}
-                  onChange={(v) => {
-                    setDateTo(v)
-                    setMovementsPage(1)
-                  }}
-                  className="w-40"
-                />
-              </>
-            )}
+                {tab === "etat" ? (
+                  isSuperadmin ? (
+                    <AtomInput
+                      value={posFilter}
+                      onChange={(event) => setPosFilter(event.target.value)}
+                      placeholder="Filtrer par POS (UUID)"
+                      aria-label="Filtrer par point de vente"
+                      className="w-72"
+                    />
+                  ) : null
+                ) : (
+                  <>
+                    <Select
+                      value={movementType}
+                      onValueChange={(value) => {
+                        setMovementType(value)
+                        setMovementsPage(1)
+                      }}
+                    >
+                      <SelectTrigger
+                        size="sm"
+                        className="w-44"
+                        aria-label="Filtrer par type de mouvement"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Tous les types</SelectItem>
+                        {MOUVEMENT_TYPE_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
-            <AtomButton
-              size="sm"
-              variant="ghost"
-              iconLeft={RotateCcwIcon}
-              onClick={resetFilters}
-            >
-              Réinitialiser
-            </AtomButton>
-          </div>
+                    <Select
+                      value={refType}
+                      onValueChange={(value) => {
+                        setRefType(value)
+                        setMovementsPage(1)
+                      }}
+                    >
+                      <SelectTrigger
+                        size="sm"
+                        className="w-44"
+                        aria-label="Filtrer par référence"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">
+                          Toutes les références
+                        </SelectItem>
+                        {MOUVEMENT_REF_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
-          {tab === "etat" ? (
-            <OStockStateTable
-              rows={stateRows}
-              articles={articles}
-              depots={depots}
-              loading={stateLoading}
-              error={stateError}
-              showPointOfSale={isSuperadmin}
-              onRetry={reloadState}
-            />
-          ) : (
-            <>
-              <OStockMovementsTable
-                movements={movements}
-                articles={articles}
-                depots={depots}
-                loading={movementsLoading}
-                error={movementsError}
-                showPointOfSale={isSuperadmin}
-                onRetry={reloadMovements}
-              />
-              <MPagination
-                page={movementsPage}
-                limit={PAGE_SIZE}
-                total={movementsTotal}
-                disabled={movementsLoading}
-                onPageChange={setMovementsPage}
-              />
-            </>
-          )}
-        </CardContent>
-      </Card>
+                    <MDatePicker
+                      value={dateFrom}
+                      onChange={(v) => {
+                        setDateFrom(v)
+                        setMovementsPage(1)
+                      }}
+                      className="w-40"
+                    />
+                    <MDatePicker
+                      value={dateTo}
+                      onChange={(v) => {
+                        setDateTo(v)
+                        setMovementsPage(1)
+                      }}
+                      className="w-40"
+                    />
+                    <MDateSortSelect
+                      value={dateSort}
+                      onChange={changeDateSort}
+                    />
+                  </>
+                )}
+
+                <AtomButton
+                  size="sm"
+                  variant="ghost"
+                  iconLeft={RotateCcwIcon}
+                  onClick={resetFilters}
+                >
+                  Réinitialiser
+                </AtomButton>
+              </div>
+
+              {tab === "etat" ? (
+                <OStockStateTable
+                  rows={stateRows}
+                  articles={articles}
+                  depots={depots}
+                  loading={stateLoading}
+                  error={stateError}
+                  showPointOfSale={isSuperadmin}
+                  onRetry={reloadState}
+                />
+              ) : (
+                <>
+                  <OStockMovementsTable
+                    movements={movements}
+                    articles={articles}
+                    depots={depots}
+                    loading={movementsLoading}
+                    error={movementsError}
+                    showPointOfSale={isSuperadmin}
+                    onRetry={reloadMovements}
+                    dateSort={dateSort}
+                    onDateSortChange={changeDateSort}
+                  />
+                  <MPagination
+                    page={movementsPage}
+                    limit={PAGE_SIZE}
+                    total={movementsTotal}
+                    disabled={movementsLoading}
+                    onPageChange={setMovementsPage}
+                  />
+                </>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

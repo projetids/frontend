@@ -16,6 +16,11 @@ import {
   type MInventaireFormValues,
   type MInventaireLineError,
 } from "@/components/molecules"
+import {
+  DEFAULT_DATE_SORT,
+  MDateSortSelect,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 import { OInventairesTable } from "@/components/organisms"
 import {
   Card,
@@ -107,6 +112,13 @@ export function InventairesPage() {
   const [inventaires, setInventaires] = useState<ApiInventaire[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  // Tri par date côté serveur (DESC = plus récent d'abord).
+  const [dateSort, setDateSort] = useState<DateSortOrder>(DEFAULT_DATE_SORT)
+
+  function changeDateSort(order: DateSortOrder) {
+    setDateSort(order)
+    setPage(1)
+  }
   const [depotFilter, setDepotFilter] = useState("all")
   const [statusFilter, setStatusFilter] =
     useState<InventaireStatusFilter>("all")
@@ -171,6 +183,7 @@ export function InventairesPage() {
         const response = await inventaireService.listInventaires({
           page,
           limit: PAGE_SIZE,
+          sort_order: dateSort,
           depot_id: depotFilter === "all" ? undefined : depotFilter,
           status: statusFilter === "all" ? undefined : statusFilter,
         })
@@ -196,13 +209,14 @@ export function InventairesPage() {
     return () => {
       cancelled = true
     }
-  }, [page, depotFilter, statusFilter, reloadKey])
+  }, [page, dateSort, depotFilter, statusFilter, reloadKey])
 
   function reload() {
     setReloadKey((key) => key + 1)
   }
 
   function resetFilters() {
+    setDateSort(DEFAULT_DATE_SORT)
     setDepotFilter("all")
     setStatusFilter("all")
     setPage(1)
@@ -261,8 +275,7 @@ export function InventairesPage() {
       }
 
       if (!isDecimalInput(line.qty_comptee)) {
-        lineError.qty_comptee =
-          "Quantité comptée requise (ex. 0, 10 ou 2.5)."
+        lineError.qty_comptee = "Quantité comptée requise (ex. 0, 10 ou 2.5)."
       }
 
       if (Object.keys(lineError).length > 0) lineErrors[index] = lineError
@@ -446,7 +459,9 @@ export function InventairesPage() {
                     </p>
                   </div>
                   <div>
-                    <span className="text-xs text-muted-foreground">Statut</span>
+                    <span className="text-xs text-muted-foreground">
+                      Statut
+                    </span>
                     <div>
                       <AtomBadge
                         variant={inventaireStatusBadgeVariant(viewing.status)}
@@ -678,6 +693,7 @@ export function InventairesPage() {
               </SelectContent>
             </Select>
 
+            <MDateSortSelect value={dateSort} onChange={changeDateSort} />
             <AtomBadge variant="secondary">
               {total} inventaire{total > 1 ? "s" : ""}
             </AtomBadge>
@@ -713,6 +729,8 @@ export function InventairesPage() {
             showPointOfSale={isSuperadmin}
             onViewDetails={(inventaire) => void openDetail(inventaire)}
             onRetry={reload}
+            dateSort={dateSort}
+            onDateSortChange={changeDateSort}
           />
 
           <MPagination

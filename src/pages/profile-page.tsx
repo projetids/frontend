@@ -360,7 +360,7 @@ export function ProfilePage() {
                     <button
                       key={palette.id}
                       type="button"
-                      onClick={() => setPalette(palette.id)}
+                      onClick={() => void setPalette(palette.id)}
                       className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-xs transition-colors ${
                         paletteId === palette.id
                           ? "border-primary ring-2 ring-primary"

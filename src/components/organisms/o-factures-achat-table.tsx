@@ -23,6 +23,10 @@ import type {
   ApiFactureAchat,
   ApiSupplier,
 } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Liste des factures d'achat. Document financier : la colonne « Rapprochement »
 // rappelle le bon de commande et/ou le bon de réception associé.
@@ -37,6 +41,9 @@ export type OFacturesAchatTableProps = {
   showPointOfSale?: boolean
   onView: (facture: ApiFactureAchat) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OFacturesAchatTable({
@@ -49,6 +56,8 @@ export function OFacturesAchatTable({
   showPointOfSale = false,
   onView,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OFacturesAchatTableProps) {
   if (error) {
     return (
@@ -73,7 +82,16 @@ export function OFacturesAchatTable({
             <TableHead className="w-40">Réf. fournisseur</TableHead>
             <TableHead>Rapprochement</TableHead>
             <TableHead className="w-32">Statut</TableHead>
-            <TableHead className="w-32">Date facture</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Date facture"
+                className="w-32"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-32">Date facture</TableHead>
+            )}
             <TableHead className="w-40">Créée le</TableHead>
             {showPointOfSale ? <TableHead>Point de vente</TableHead> : null}
             <TableHead className="w-20 text-right">Actions</TableHead>
@@ -118,11 +136,7 @@ export function OFacturesAchatTable({
                 </TableCell>
                 <TableCell className="max-w-52">
                   <span className="block truncate text-xs text-muted-foreground">
-                    {factureRapprochementLabel(
-                      facture,
-                      commandes,
-                      receptions
-                    )}
+                    {factureRapprochementLabel(facture, commandes, receptions)}
                   </span>
                 </TableCell>
                 <TableCell>

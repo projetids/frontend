@@ -17,6 +17,10 @@ import {
   supplierAchatLabel,
 } from "@/lib/achats"
 import type { ApiCommandeAchat, ApiSupplier } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Liste des bons de commande achat. La colonne « Point de vente » n'est
 // affichée qu'au SUPERADMIN, seul rôle non scopé à un POS.
@@ -29,6 +33,9 @@ export type OCommandesAchatTableProps = {
   showPointOfSale?: boolean
   onView: (commande: ApiCommandeAchat) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OCommandesAchatTable({
@@ -39,6 +46,8 @@ export function OCommandesAchatTable({
   showPointOfSale = false,
   onView,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OCommandesAchatTableProps) {
   if (error) {
     return (
@@ -62,7 +71,16 @@ export function OCommandesAchatTable({
             <TableHead>Fournisseur</TableHead>
             <TableHead className="w-40">Statut</TableHead>
             <TableHead className="w-32">Livraison prévue</TableHead>
-            <TableHead className="w-40">Créée le</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Créée le"
+                className="w-40"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-40">Créée le</TableHead>
+            )}
             {showPointOfSale ? <TableHead>Point de vente</TableHead> : null}
             <TableHead className="w-20 text-right">Actions</TableHead>
           </TableRow>
@@ -100,9 +118,7 @@ export function OCommandesAchatTable({
                   </span>
                 </TableCell>
                 <TableCell>
-                  <AtomBadge
-                    variant={achatStatusBadgeVariant(commande.status)}
-                  >
+                  <AtomBadge variant={achatStatusBadgeVariant(commande.status)}>
                     {commandeAchatStatusLabel(commande.status)}
                   </AtomBadge>
                 </TableCell>

@@ -11,6 +11,10 @@ import {
 } from "@/components/ui/table"
 import { civilityLabel, formatSupplierDate } from "@/lib/suppliers"
 import type { ApiSupplier } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Tableau des fournisseurs : affichage conforme à la structure API retour
 // (voir réponse curl GET /suppliers) : supplier_number, suppliers_name, etc.
@@ -27,6 +31,9 @@ export type OSuppliersTableProps = {
   onDelete: (supplier: ApiSupplier) => void
   onViewDetails: (supplier: ApiSupplier) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OSuppliersTable({
@@ -39,6 +46,8 @@ export function OSuppliersTable({
   onDelete,
   onViewDetails,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OSuppliersTableProps) {
   if (error) {
     return (
@@ -63,7 +72,15 @@ export function OSuppliersTable({
             <TableHead>Adresse</TableHead>
             <TableHead>Tél.</TableHead>
             <TableHead>E-mail</TableHead>
-            <TableHead>Créé le</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Créé le"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead>Créé le</TableHead>
+            )}
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>

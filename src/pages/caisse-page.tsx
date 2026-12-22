@@ -13,7 +13,7 @@ import {
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { MConfirmDialog, MPagination } from "@/components/molecules"
-import { OCaisseAdminPanel } from "@/components/organisms"
+import { OCaisseAdminPanel, OCaisseRapportX } from "@/components/organisms"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
@@ -322,7 +322,9 @@ export function CaissePage() {
         setSelectedDepot((prev) => (prev ? prev : firstDepot))
         // Le stock affiché et contrôlé est celui du dépôt vendu.
         setArticleQuery((previous) =>
-          previous.depot_id ? previous : { ...previous, depot_id: firstDepot || undefined }
+          previous.depot_id
+            ? previous
+            : { ...previous, depot_id: firstDepot || undefined }
         )
       } catch (err) {
         if (cancelled) return
@@ -675,7 +677,10 @@ export function CaissePage() {
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
     setSearchInput("")
     setArticleStatus("published")
-    setArticleQuery({ ...DEFAULT_ARTICLE_QUERY, depot_id: selectedDepot || undefined })
+    setArticleQuery({
+      ...DEFAULT_ARTICLE_QUERY,
+      depot_id: selectedDepot || undefined,
+    })
   }
 
   /**
@@ -1039,7 +1044,8 @@ export function CaissePage() {
               key={key}
               className="rounded-md border bg-muted/40 px-2 py-1 text-muted-foreground"
             >
-              {key} · {total.nb_ventes} vente(s) · {displayMoney(total.total_encaisse)}
+              {key} · {total.nb_ventes} vente(s) ·{" "}
+              {displayMoney(total.total_encaisse)}
             </span>
           ))}
         </div>
@@ -1573,7 +1579,9 @@ export function CaissePage() {
                           provider: v.mobile_money_provider,
                         })}
                       </TableCell>
-                      <TableCell>{venteComptantStatusLabel(v.status)}</TableCell>
+                      <TableCell>
+                        {venteComptantStatusLabel(v.status)}
+                      </TableCell>
                       <TableCell className="text-right font-medium tabular-nums">
                         {formatVenteMoney(v.montant_ttc)}
                       </TableCell>
@@ -1600,56 +1608,7 @@ export function CaissePage() {
             {rapportXLoading ? (
               <Skeleton className="h-40 w-full" />
             ) : rapportX ? (
-              <div className="grid gap-4">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Famille</TableHead>
-                      <TableHead className="text-right">Montant</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rapportX.familles.length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={2}
-                          className="py-6 text-center text-sm text-muted-foreground"
-                        >
-                          Aucune vente validée.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      rapportX.familles.map((f) => (
-                        <TableRow key={`${f.famille_id ?? "none"}-${f.famille}`}>
-                          <TableCell>{f.famille}</TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {displayMoney(f.montant)}
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-                <div className="grid gap-1.5 text-sm">
-                  {(
-                    [
-                      ["Total des ventes", rapportX.total_ventes],
-                      ["Annulation", rapportX.annulation],
-                      ["Offert", rapportX.offert],
-                      ["MVola", rapportX.mvola],
-                      ["Airtel Money", rapportX.airtel_money],
-                      ["Orange Money", rapportX.orange_money],
-                      ["EXTRA", rapportX.extra],
-                      ["Net caisse (Espèces)", rapportX.net_caisse_especes],
-                    ] as const
-                  ).map(([label, value]) => (
-                    <div key={label} className="flex justify-between">
-                      <span>{label}</span>
-                      <span className="tabular-nums">{displayMoney(value)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <OCaisseRapportX rapport={rapportX} />
             ) : null}
           </DialogBody>
         </DialogContent>

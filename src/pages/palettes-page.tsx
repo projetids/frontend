@@ -5,16 +5,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { usePalette } from "@/components/palette-provider"
 
 // Page dédiée à la gestion des palettes de couleurs du frontend.
-// Les palettes sont gérées côté client (localStorage), comme le thème : aucune
-// persistance en base. L'admin/superadmin choisit la palette appliquée à son
-// point de vente ; les utilisateurs liés en héritent sur le même navigateur.
+// L'admin choisit la palette de son point de vente : elle est enregistrée en
+// base (`theme_palette`) et appliquée à tous ses caissiers, sur tout appareil.
 
 export function PalettesPage() {
   const { paletteId, palettes, setPalette } = usePalette()
 
-  function handleSelect(id: string) {
+  async function handleSelect(id: string) {
     const palette = palettes.find((p) => p.id === id)
-    setPalette(id)
+    if (!(await setPalette(id))) return
     toast.success("Palette appliquée", {
       description: palette ? palette.name : undefined,
     })
@@ -43,7 +42,7 @@ export function PalettesPage() {
                 <button
                   key={palette.id}
                   type="button"
-                  onClick={() => handleSelect(palette.id)}
+                  onClick={() => void handleSelect(palette.id)}
                   className={`group flex flex-col items-stretch gap-2 rounded-xl border p-3 text-left transition-all ${
                     active
                       ? "border-primary shadow-sm ring-2 ring-primary"

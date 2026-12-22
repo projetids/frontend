@@ -33,6 +33,11 @@ import {
 } from "@/components/molecules"
 import { MDatePicker } from "@/components/molecules/m-date-picker"
 import {
+  DEFAULT_DATE_SORT,
+  MDateSortSelect,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
+import {
   OAchatsReportTable,
   OCommandesAchatTable,
   OFacturesAchatTable,
@@ -261,6 +266,8 @@ export function AchatsPage() {
 
   // Filtres partagés.
   const [supplierFilter, setSupplierFilter] = useState("all")
+  // Tri par date des listes (commandes, réceptions, factures).
+  const [dateSort, setDateSort] = useState<DateSortOrder>(DEFAULT_DATE_SORT)
   const [posFilter, setPosFilter] = useState("")
   const [appliedPosFilter, setAppliedPosFilter] = useState("")
 
@@ -510,6 +517,7 @@ export function AchatsPage() {
         const response = await achatService.listCommandes({
           page: commandesPage,
           limit: PAGE_SIZE,
+          sort_order: dateSort,
           supplier_id: supplierFilter === "all" ? undefined : supplierFilter,
           point_of_sale_id: isSuperadmin
             ? appliedPosFilter || undefined
@@ -541,6 +549,7 @@ export function AchatsPage() {
     tab,
     commandesPage,
     supplierFilter,
+    dateSort,
     appliedPosFilter,
     isSuperadmin,
     invalidPosFilter,
@@ -566,6 +575,7 @@ export function AchatsPage() {
         const response = await achatService.listReceptions({
           page: receptionsPage,
           limit: PAGE_SIZE,
+          sort_order: dateSort,
           supplier_id: supplierFilter === "all" ? undefined : supplierFilter,
           point_of_sale_id: isSuperadmin
             ? appliedPosFilter || undefined
@@ -597,6 +607,7 @@ export function AchatsPage() {
     tab,
     receptionsPage,
     supplierFilter,
+    dateSort,
     appliedPosFilter,
     isSuperadmin,
     invalidPosFilter,
@@ -622,6 +633,7 @@ export function AchatsPage() {
         const response = await achatService.listFactures({
           page: facturesPage,
           limit: PAGE_SIZE,
+          sort_order: dateSort,
           supplier_id: supplierFilter === "all" ? undefined : supplierFilter,
           point_of_sale_id: isSuperadmin
             ? appliedPosFilter || undefined
@@ -653,6 +665,7 @@ export function AchatsPage() {
     tab,
     facturesPage,
     supplierFilter,
+    dateSort,
     appliedPosFilter,
     isSuperadmin,
     invalidPosFilter,
@@ -1059,8 +1072,16 @@ export function AchatsPage() {
     }
   }
 
+  function changeDateSort(order: DateSortOrder) {
+    setDateSort(order)
+    setCommandesPage(1)
+    setReceptionsPage(1)
+    setFacturesPage(1)
+  }
+
   function resetFilters() {
     setSupplierFilter("all")
+    setDateSort(DEFAULT_DATE_SORT)
     setPosFilter("")
     setAppliedPosFilter("")
     setDateFrom("")
@@ -1788,6 +1809,10 @@ export function AchatsPage() {
               </>
             )}
 
+            {tab !== "rapports" ? (
+              <MDateSortSelect value={dateSort} onChange={changeDateSort} />
+            ) : null}
+
             {isSuperadmin ? (
               <AtomInput
                 value={posFilter}
@@ -1818,6 +1843,8 @@ export function AchatsPage() {
                 showPointOfSale={isSuperadmin}
                 onView={(commande) => void openCommandeDetails(commande)}
                 onRetry={() => setCommandesReloadKey((key) => key + 1)}
+                dateSort={dateSort}
+                onDateSortChange={changeDateSort}
               />
               <MPagination
                 page={commandesPage}
@@ -1839,6 +1866,8 @@ export function AchatsPage() {
                 showPointOfSale={isSuperadmin}
                 onView={(reception) => void openReceptionDetails(reception)}
                 onRetry={() => setReceptionsReloadKey((key) => key + 1)}
+                dateSort={dateSort}
+                onDateSortChange={changeDateSort}
               />
               <MPagination
                 page={receptionsPage}
@@ -1860,6 +1889,8 @@ export function AchatsPage() {
                 showPointOfSale={isSuperadmin}
                 onView={(facture) => void openFactureDetails(facture)}
                 onRetry={() => setFacturesReloadKey((key) => key + 1)}
+                dateSort={dateSort}
+                onDateSortChange={changeDateSort}
               />
               <MPagination
                 page={facturesPage}

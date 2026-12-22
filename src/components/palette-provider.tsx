@@ -1,11 +1,16 @@
 import { createContext, useContext, useEffect, useState } from "react"
+import { toast } from "sonner"
 import { useAuth } from "@/context/auth-context"
+import { ApiError } from "@/lib/api-client"
 import { PALETTE_LIST, type Palette } from "@/lib/palettes"
+import * as pointOfSaleService from "@/services/point-of-sale.service"
+import type { ThemePalette } from "@/types/api"
 
 type PaletteContextValue = {
   paletteId: string
   palettes: Palette[]
-  setPalette: (id: string) => void
+  /** Applique la palette ; pour un admin, l'enregistre sur son point de vente. */
+  setPalette: (id: string) => Promise<boolean>
 }
 
 const PaletteContext = createContext<PaletteContextValue | undefined>(undefined)
@@ -18,12 +23,21 @@ function findPalette(id: string): Palette {
   return PALETTE_LIST.find((p) => p.id === id) ?? PALETTE_LIST[0]
 }
 
+/** Palette correspondant au `theme_palette` du point de vente (null = défaut). */
+function paletteIdFromTheme(theme: ThemePalette | null | undefined): string {
+  const primary = theme?.primary?.toUpperCase()
+  if (!primary) return "default"
+  return PALETTE_LIST.find((p) => p.hex === primary)?.id ?? "default"
+}
+
 function applyPalette(palette: Palette) {
   const hue = palette.hue
   const c = hue === 0 ? 0 : 0.012
   const cStrong = hue === 0 ? 0 : 0.02
   const cAccent = hue === 0 ? 0 : 0.025
-  let style = document.getElementById("ids-palette-override") as HTMLStyleElement | null
+  let style = document.getElementById(
+    "ids-palette-override"
+  ) as HTMLStyleElement | null
   if (!style) {
     style = document.createElement("style")
     style.id = "ids-palette-override"
@@ -105,6 +119,37 @@ export function PaletteProvider({ children }: { children: React.ReactNode }) {
     queueMicrotask(() => setPaletteId(stored))
   }, [user])
 
+  // La palette de référence est celle enregistrée sur le point de vente : elle
+  // s'applique à l'admin et à tous ses caissiers, quel que soit le navigateur.
+  // Rechargée à la connexion et au retour sur l'onglet (changement par l'admin).
+  const userId = user?.user_id
+  const pointOfSaleId = user?.point_of_sale_id
+  useEffect(() => {
+    if (!userId || !pointOfSaleId) return
+    const key = getKey(userId, pointOfSaleId)
+    let active = true
+    function syncFromPointOfSale() {
+      pointOfSaleService
+        .getMyPointOfSaleSettings()
+        .then(({ settings }) => {
+          if (!active) return
+          const id = paletteIdFromTheme(settings.theme_palette)
+          localStorage.setItem(key, id)
+          setPaletteId(id)
+        })
+        .catch(() => undefined)
+    }
+    function onVisible() {
+      if (document.visibilityState === "visible") syncFromPointOfSale()
+    }
+    syncFromPointOfSale()
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      active = false
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [userId, pointOfSaleId])
+
   // Synchronise la palette entre onglets partageant le meme POS
   // (l'admin change la palette, les caissiers lies la suivent).
   useEffect(() => {
@@ -119,14 +164,38 @@ export function PaletteProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("storage", onStorage)
   }, [user])
 
-  const setPalette = (id: string) => {
-    setPaletteId(id)
+  const setPalette = async (id: string): Promise<boolean> => {
+    const previous = paletteId
     const key = getKey(user?.user_id, user?.point_of_sale_id)
+    setPaletteId(id)
     localStorage.setItem(key, id)
+    if (user?.role !== "admin" || !user.point_of_sale_id) return true
+    try {
+      const palette = findPalette(id)
+      await pointOfSaleService.updatePointOfSaleSettings(
+        user.point_of_sale_id,
+        {
+          theme_palette:
+            palette.id === "default" ? null : { primary: palette.hex },
+        }
+      )
+      return true
+    } catch (err) {
+      setPaletteId(previous)
+      localStorage.setItem(key, previous)
+      toast.error(
+        err instanceof ApiError
+          ? err.message
+          : "Enregistrement de la palette impossible"
+      )
+      return false
+    }
   }
 
   return (
-    <PaletteContext.Provider value={{ paletteId, palettes: PALETTE_LIST, setPalette }}>
+    <PaletteContext.Provider
+      value={{ paletteId, palettes: PALETTE_LIST, setPalette }}
+    >
       {children}
     </PaletteContext.Provider>
   )

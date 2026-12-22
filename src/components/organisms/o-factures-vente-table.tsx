@@ -23,6 +23,10 @@ import type {
   FacturePdfFormat,
 } from "@/types/api"
 import { useCurrencyUpdates } from "@/lib/currency"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Liste des factures de vente (FAV). Le PDF est servi par l'API et téléchargé
 // avec le token courant (le lien direct ne fonctionne pas derrière le JWT).
@@ -37,6 +41,9 @@ export type OFacturesVenteTableProps = {
   /** Absent si l'utilisateur n'a pas A40 (impression autorisée par l'API). */
   onDownloadPdf?: (facture: ApiFactureVente, format: FacturePdfFormat) => void
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OFacturesVenteTable({
@@ -48,6 +55,8 @@ export function OFacturesVenteTable({
   onView,
   onDownloadPdf,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OFacturesVenteTableProps) {
   useCurrencyUpdates()
   if (error) {
@@ -69,7 +78,16 @@ export function OFacturesVenteTable({
         <TableHeader>
           <TableRow>
             <TableHead className="w-40">Numéro</TableHead>
-            <TableHead className="w-32">Date facture</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Date facture"
+                className="w-32"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-32">Date facture</TableHead>
+            )}
             <TableHead>Client</TableHead>
             <TableHead className="w-40">Source</TableHead>
             <TableHead className="w-36 text-right">Total TTC</TableHead>
@@ -99,7 +117,9 @@ export function OFacturesVenteTable({
           ) : (
             factures.map((facture) => (
               <TableRow key={facture.facture_id}>
-                <TableCell className="font-medium">{facture.facture_code}</TableCell>
+                <TableCell className="font-medium">
+                  {facture.facture_code}
+                </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
                   {formatVenteDate(facture.invoice_date)}
                 </TableCell>
@@ -130,7 +150,9 @@ export function OFacturesVenteTable({
                   <TableCell>
                     <span
                       className="block max-w-40 truncate font-mono text-xs text-muted-foreground"
-                      title={facture.point_of_sale_name ?? facture.point_of_sale_id}
+                      title={
+                        facture.point_of_sale_name ?? facture.point_of_sale_id
+                      }
                     >
                       {facture.point_of_sale_name ?? facture.point_of_sale_id}
                     </span>

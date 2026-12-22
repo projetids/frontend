@@ -23,6 +23,10 @@ import type {
   ApiDepotOption,
   ApiStockMovement,
 } from "@/types/api"
+import {
+  MDateSortHead,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 
 // Journal append-only des mouvements de stock. Les quantités sont signées :
 // positives pour les entrées, négatives pour les sorties. La colonne « Point
@@ -36,6 +40,9 @@ export type OStockMovementsTableProps = {
   error: string | null
   showPointOfSale?: boolean
   onRetry: () => void
+  /** Tri par date côté serveur ; sans `onDateSortChange`, en-tête simple. */
+  dateSort?: DateSortOrder
+  onDateSortChange?: (order: DateSortOrder) => void
 }
 
 export function OStockMovementsTable({
@@ -46,6 +53,8 @@ export function OStockMovementsTable({
   error,
   showPointOfSale = false,
   onRetry,
+  dateSort = "DESC",
+  onDateSortChange,
 }: OStockMovementsTableProps) {
   if (error) {
     return (
@@ -65,7 +74,16 @@ export function OStockMovementsTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-40">Date</TableHead>
+            {onDateSortChange ? (
+              <MDateSortHead
+                label="Date"
+                className="w-40"
+                order={dateSort}
+                onChange={onDateSortChange}
+              />
+            ) : (
+              <TableHead className="w-40">Date</TableHead>
+            )}
             <TableHead>Article</TableHead>
             <TableHead>Dépôt</TableHead>
             <TableHead className="w-36">Type</TableHead>

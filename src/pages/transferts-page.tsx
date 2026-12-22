@@ -15,6 +15,11 @@ import {
   type MTransfertFormValues,
   type MTransfertLineError,
 } from "@/components/molecules"
+import {
+  DEFAULT_DATE_SORT,
+  MDateSortSelect,
+  type DateSortOrder,
+} from "@/components/molecules/m-date-sort"
 import { OTransfertsTable } from "@/components/organisms"
 import {
   Card,
@@ -80,6 +85,13 @@ export function TransfertsPage() {
   const [transferts, setTransferts] = useState<ApiTransfert[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  // Tri par date côté serveur (DESC = plus récent d'abord).
+  const [dateSort, setDateSort] = useState<DateSortOrder>(DEFAULT_DATE_SORT)
+
+  function changeDateSort(order: DateSortOrder) {
+    setDateSort(order)
+    setPage(1)
+  }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -142,6 +154,7 @@ export function TransfertsPage() {
         const response = await transfertService.listTransferts({
           page,
           limit: PAGE_SIZE,
+          sort_order: dateSort,
         })
         if (cancelled) return
         setTransferts(response.transferts)
@@ -165,7 +178,7 @@ export function TransfertsPage() {
     return () => {
       cancelled = true
     }
-  }, [page, reloadKey])
+  }, [page, dateSort, reloadKey])
 
   function reload() {
     setReloadKey((key) => key + 1)
@@ -429,7 +442,9 @@ export function TransfertsPage() {
                     </p>
                   </div>
                   <div>
-                    <span className="text-xs text-muted-foreground">Statut</span>
+                    <span className="text-xs text-muted-foreground">
+                      Statut
+                    </span>
                     <div>
                       <AtomBadge
                         variant={
@@ -548,6 +563,7 @@ export function TransfertsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
+            <MDateSortSelect value={dateSort} onChange={changeDateSort} />
             <AtomBadge variant="secondary">
               {total} transfert{total > 1 ? "s" : ""}
             </AtomBadge>
@@ -571,6 +587,8 @@ export function TransfertsPage() {
             disabled={saving}
             onViewDetails={(transfert) => void openDetail(transfert)}
             onRetry={reload}
+            dateSort={dateSort}
+            onDateSortChange={changeDateSort}
           />
 
           <MPagination
