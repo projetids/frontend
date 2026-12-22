@@ -1,21 +1,11 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import {
-  ArrowDownToLineIcon,
-  ArrowUpFromLineIcon,
   RefreshCwIcon,
   ShoppingCartIcon,
 } from "lucide-react"
-import { toast } from "sonner"
-import { AtomBadge, AtomButton, AtomInput } from "@/components/atoms"
+import { AtomBadge, AtomButton } from "@/components/atoms"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -29,7 +19,6 @@ import { ApiError } from "@/lib/api-client"
 import { formatCurrencyValue, useCurrencyUpdates } from "@/lib/currency"
 import * as caisseService from "@/services/caisse.service"
 import type {
-  ApiCaisseMouvementType,
   ApiCaisseMouvementsCourants,
 } from "@/types/api"
 
@@ -127,12 +116,6 @@ export function CaisseMouvementsPage() {
   const [state, setState] = useState<LoadState>({ status: "loading" })
   const [reloadKey, setReloadKey] = useState(0)
 
-  const [type, setType] = useState<ApiCaisseMouvementType>("ENTREE")
-  const [montant, setMontant] = useState("")
-  const [motif, setMotif] = useState("")
-  const [saving, setSaving] = useState(false)
-  const [formError, setFormError] = useState<string | null>(null)
-
   useEffect(() => {
     let active = true
     caisseService
@@ -162,40 +145,6 @@ export function CaisseMouvementsPage() {
   function reload() {
     setState({ status: "loading" })
     setReloadKey((key) => key + 1)
-  }
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault()
-    const amount = Number(montant.replace(/\s/g, "").replace(",", "."))
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setFormError("Le montant doit être supérieur à 0.")
-      return
-    }
-    if (motif.trim().length < 2) {
-      setFormError("Le motif est requis.")
-      return
-    }
-    setFormError(null)
-    setSaving(true)
-    try {
-      const { envelope } = await caisseService.createMouvement({
-        type,
-        montant: Math.round(amount * 100) / 100,
-        motif: motif.trim(),
-      })
-      toast.success(envelope.message)
-      setMontant("")
-      setMotif("")
-      reload()
-    } catch (err) {
-      setFormError(
-        err instanceof ApiError
-          ? err.details || err.message
-          : "Enregistrement du mouvement impossible"
-      )
-    } finally {
-      setSaving(false)
-    }
   }
 
   const data = state.status === "ready" ? state.data : null
@@ -247,113 +196,6 @@ export function CaisseMouvementsPage() {
         </Card>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
-            {(
-              [
-                ["Fond de caisse", data?.fond_ouverture],
-                ["Encaissé (espèces)", data?.total_encaisse_especes],
-                ["Rendu", data?.total_rendu],
-                ["Entrées", data?.total_entrees],
-                ["Sorties", data?.total_sorties],
-                ["Solde du tiroir", data?.solde_theorique_especes],
-              ] as const
-            ).map(([label, value]) => (
-              <Card key={label}>
-                <CardContent className="flex flex-col gap-1 pt-6">
-                  <span className="text-sm text-muted-foreground">{label}</span>
-                  {data ? (
-                    <span className="text-xl font-semibold tabular-nums">
-                      {formatCurrencyValue(value)}
-                    </span>
-                  ) : (
-                    <Skeleton className="h-7 w-28" />
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-                <span>Nouveau mouvement</span>
-                {data ? (
-                  <AtomBadge variant="secondary">
-                    Espèces théoriques :{" "}
-                    {formatCurrencyValue(data.solde_theorique_especes)}
-                  </AtomBadge>
-                ) : null}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form
-                onSubmit={(event) => void handleSubmit(event)}
-                className="grid gap-4 md:grid-cols-[12rem_12rem_1fr_auto] md:items-end"
-              >
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium" htmlFor="mvtType">
-                    Type
-                  </label>
-                  <Select
-                    value={type}
-                    onValueChange={(value) =>
-                      setType(value as ApiCaisseMouvementType)
-                    }
-                    disabled={saving || !data}
-                  >
-                    <SelectTrigger id="mvtType" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ENTREE">Entrée (apport)</SelectItem>
-                      <SelectItem value="SORTIE">Sortie (retrait)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium" htmlFor="mvtMontant">
-                    Montant
-                  </label>
-                  <AtomInput
-                    id="mvtMontant"
-                    inputMode="decimal"
-                    placeholder="0"
-                    value={montant}
-                    onChange={(event) => setMontant(event.target.value)}
-                    disabled={saving || !data}
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium" htmlFor="mvtMotif">
-                    Motif
-                  </label>
-                  <AtomInput
-                    id="mvtMotif"
-                    placeholder="Ex. apport de monnaie, achat fournitures…"
-                    maxLength={255}
-                    value={motif}
-                    onChange={(event) => setMotif(event.target.value)}
-                    disabled={saving || !data}
-                  />
-                </div>
-                <AtomButton
-                  type="submit"
-                  iconLeft={
-                    type === "ENTREE"
-                      ? ArrowDownToLineIcon
-                      : ArrowUpFromLineIcon
-                  }
-                  disabled={saving || !data}
-                >
-                  {saving ? "Enregistrement…" : "Enregistrer"}
-                </AtomButton>
-              </form>
-              {formError ? (
-                <p className="mt-3 text-sm text-destructive">{formError}</p>
-              ) : null}
-            </CardContent>
-          </Card>
-
           <Card>
             <CardHeader>
               <CardTitle>
