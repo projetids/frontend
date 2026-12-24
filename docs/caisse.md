@@ -6,9 +6,9 @@ Les sessions utilisent le numéro `CAI-NNNNN-AAAAMMJJ`, où la date correspond �
 
 ## Rôle métier
 
-Chaque **caissier** ouvre **sa** caisse en début de journée (fond de caisse), vend au comptant, puis ferme sa caisse (montant compté → écart). Une seule caisse ouverte par caissier (garanti en base). **Aucune vente au comptant n'est possible pour un caissier sans caisse du jour ouverte.** Les ventes d'un ADMIN/SUPERADMIN ne sont pas rattachées à une caisse.
+Chaque **caissier** ouvre **sa** caisse en début de journée (fond de caisse), vend au comptant, puis ferme sa caisse (montant compté → écart). Une seule caisse ouverte par caissier (garanti en base). **Aucune vente au comptant n'est possible pour un caissier sans caisse ouverte.** Les ventes d'un ADMIN/SUPERADMIN ne sont pas rattachées à une caisse.
 
-Jour de caisse (`business_date`) = date locale du **serveur** à l'ouverture (YYYY-MM-DD). Une caisse restée ouverte depuis un jour précédent bloque les ventes (`409`) et l'ouverture d'une nouvelle caisse : il faut d'abord la fermer.
+Jour de caisse (`business_date`) = date locale du **serveur** à l'ouverture (YYYY-MM-DD). Une caisse restée ouverte depuis un jour précédent (coupure de courant, par exemple) n'est jamais clôturée automatiquement : le caissier la reprend, y enregistre ventes et mouvements sans limite de jours, puis la clôture lui-même. Ces ventes comptent dans la session du jour d'ouverture (`business_date`), y compris dans le rapport journalier. L'ouverture d'une autre caisse reste refusée (`409`) tant que celle-ci n'est pas clôturée.
 
 ## Entité `caisse_sessions` (migration `1762000000000-CreateCaisseSessions`)
 
@@ -79,13 +79,13 @@ POST /api/v1/caisses/fermeture
 
 ## Intégration front (caissier)
 
-1. Au chargement de l'écran de vente : `GET /caisses/session-courante`. `null` → proposer l'ouverture ; `is_previous_day: true` → imposer la fermeture.
+1. Au chargement de l'écran de vente : `GET /caisses/session-courante`. `null` → proposer l'ouverture ; `is_previous_day: true` → proposer de reprendre la session ou de la clôturer (information, non bloquant).
 2. L'ajout d'un article au panier diminue immédiatement le stock affiché dans le catalogue. Cette projection reste locale au panier ; le stock réel est sorti par `POST /ventes/comptant` après validation de la vente. Retirer l'article du panier rétablit l'affichage.
 3. Vente : `POST /ventes/comptant` (voir `docs/ventes/integration.md`) ; `409` « Caisse fermée » si la caisse n'est pas ouverte.
 4. **Déconnexion** : `POST /auth/logout` peut renvoyer `data.open_cash_session`, mais la déconnexion ne ferme jamais la caisse et ne demande pas son montant compté. À la reconnexion, `GET /caisses/session-courante` retrouve la session ouverte. La clôture se fait explicitement depuis l'écran de caisse (ou par un admin via `POST /caisses/:id/fermeture`).
 5. Le caissier doit avoir les permissions `A40` et `A31` (`PUT /users/:id/permissions`, par l'admin) pour vendre.
 
-À la clôture, le champ demandé est le **total d'espèces réellement compté dans le tiroir** afin de calculer l'écart. Il est prérempli avec le montant théorique calculé par la caisse (ou le fond d'ouverture si ce total n'est pas disponible), et reste modifiable. Le fond d'ouverture, saisi une seule fois à l'ouverture, ne doit pas être ressaisi séparément.
+À la clôture, le champ demandé est le **total d'espèces réellement compté dans le tiroir** afin de calculer l'écart. Il n'est pas prérempli : le montant théorique à jour est affiché à titre indicatif et le caissier saisit ce qu'il a compté. Le fond d'ouverture, saisi une seule fois à l'ouverture, ne doit pas être ressaisi séparément.
 
 ## Transaction / concurrence
 

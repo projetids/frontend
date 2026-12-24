@@ -8,7 +8,7 @@ Les documents utilisent `TYPE-NNNNN-AAAAMMJJ` : commandes `BCV`, livraisons `BL`
 - **BC vente** (`BCV`, `VALIDEE`) : engagement, **0 impact stock**. Permission `A40`.
 - **BL** (livraison) : **SORTIE stock** dépôt source → mouvements append-only `SORTIE` (ref `VENTE_BL`) via `StockService.recordMovement` (garde/verrou `409` si insuffisant, sauf A42 activé sur le compte). A42 ne s’applique qu’aux sorties de vente; le bypass SUPERADMIN ne l’active pas. MAJ `qty_delivered`/statut BC. Livraison partielle : `commande_ligne_id` optionnel - absent, la ligne est rattachée à la ligne du BC portant le **même article** (`commande_ligne_id` inconnu → `404`, autre article → `400`) ; PU HT absent → PU HT de la ligne BC. Permissions `A40`,`A31`.
 - **Statuts BC vente** (migration `1762100000000-VentesStatutLivraisonPartielle`) : `BROUILLON|VALIDEE|PARTIELLEMENT_LIVREE|LIVREE|FACTUREE|CLOTUREE|ANNULEE`. `PARTIELLEMENT_LIVREE` = au moins une ligne avec qté livrée < qté commandée ; `LIVREE` = tout livré ; `FACTUREE` = tout livré et tous les BL facturés. ⚠️ Correctif 2026-11-28 : une livraison partielle mettait la commande en `FACTUREE` ; les commandes concernées ont été converties en `PARTIELLEMENT_LIVREE`.
-- **Vente au comptant** (validée) : encaissement + **SORTIE stock** à validation (**BL implicite**) → mouvements `SORTIE` (ref `VENTE_COMPTANT`). Par défaut, le serveur refuse toute sortie qui rend le stock négatif (`409`); A42 activé sur le compte est la seule dérogation. Montants HT/TTC/encaissé, `mode_paiement` (`ESPECES|MOBILE_MONEY|CARTE|VIREMENT|CHEQUE|AUTRE`). Permissions `A40`,`A31`. **Ouverte au rôle `CASHIER`** (2026-11-27) : caisse du jour ouverte obligatoire, vente rattachée à la session (voir ci-dessous et `docs/caisses/integration.md`).
+- **Vente au comptant** (validée) : encaissement + **SORTIE stock** à validation (**BL implicite**) → mouvements `SORTIE` (ref `VENTE_COMPTANT`). Par défaut, le serveur refuse toute sortie qui rend le stock négatif (`409`); A42 activé sur le compte est la seule dérogation. Montants HT/TTC/encaissé, `mode_paiement` (`ESPECES|MOBILE_MONEY|CARTE|VIREMENT|CHEQUE|AUTRE`). Permissions `A40`,`A31`. **Ouverte au rôle `CASHIER`** (2026-11-27) : caisse ouverte obligatoire, vente rattachée à la session (voir ci-dessous et `docs/caisses/integration.md`).
 - **Suivi ADMIN** : consultation des ventes au comptant et des documents de vente du point de vente. L’ADMIN ne crée aucune vente, commande, livraison, facture ou proforma et ne peut pas annuler une vente. Après connexion, il arrive sur le registre des ventes au comptant, y compris celles sans facture.
 - **Reporting** : `CA par article/famille` = agrégat qty/HT des lignes **BL `VALIDE` + ventes comptant `VALIDEE`** (période/famille, scopé POS). Permission `A40`.
 
@@ -42,7 +42,7 @@ Migration `1762200000000-VentesComptantTtcAnnulation`. Les montants sont **calcu
 
 Vente : `montant_total_ht`, `montant_tva`, `montant_ttc` = sommes des lignes ; `montant_encaisse` (défaut = TTC) **doit être ≥ TTC** (`400` sinon) ; `monnaie_rendue` = encaissé − TTC. Le champ `montant_ttc` du corps est **ignoré** (conservé pour compatibilité).
 
-`caisse_session_id` (optionnel, accepté depuis 2026-11-28 ; avant : `400 property caisse_session_id should not exist`) : la vente d'un caissier est **toujours** rattachée à sa caisse ouverte du jour. S'il est envoyé et ne correspond pas à cette caisse → `409`. ADMIN/SUPERADMIN : ignoré.
+`caisse_session_id` (optionnel, accepté depuis 2026-11-28 ; avant : `400 property caisse_session_id should not exist`) : la vente d'un caissier est **toujours** rattachée à sa caisse ouverte. S'il est envoyé et ne correspond pas à cette caisse → `409`. ADMIN/SUPERADMIN : ignoré.
 
 ```json
 POST /api/v1/ventes/comptant
@@ -162,7 +162,7 @@ Paramètres : `date_from` / `date_to` (défaut : mois en cours → aujourd'hui),
 
 ## Vente au comptant par un caissier
 
-- Le caissier doit avoir une **caisse du jour ouverte** (`POST /caisses/ouverture`). Sinon → `409 Caisse fermée : ouvrir la caisse…` ; caisse ouverte depuis un jour précédent → `409` (la fermer puis rouvrir).
+- Le caissier doit avoir une **caisse ouverte** (`POST /caisses/ouverture`). Sinon → `409 Caisse fermée : ouvrir la caisse…` ; une caisse ouverte depuis un jour précédent est acceptée, la vente y est rattachée.
 - La vente porte `caisse_session_id` (migration `1762000000000-CreateCaisseSessions`) ; la session est verrouillée pendant la transaction de vente (pas de vente sur une caisse en cours de fermeture).
 - Lecture (`GET /ventes/comptant`, `/:id`) : le caissier ne voit que **ses** ventes (`created_by`).
 - Permissions `A40` + `A31` à accorder au caissier par l'admin (`PUT /users/:id/permissions` `{ "flags": { "A40": true, "A31": true } }`), sinon `403 Permission requise`.

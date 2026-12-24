@@ -71,7 +71,7 @@ export function HomePage() {
   const hasOpenSession = currentSession?.status === "OUVERTE"
   const options = [
     {
-      label: "Ouvrir la caisse",
+      label: hasOpenSession ? "Reprendre la session" : "Ouvrir la caisse",
       icon: DoorOpenIcon,
       onClick: () => navigate("/caisse"),
       disabled: sessionLoading || Boolean(sessionError),
@@ -101,6 +101,12 @@ export function HomePage() {
           {user.user_name} · {roleLabel(user.role)}
         </AtomBadge>
         <h1 className="mt-4 text-3xl font-semibold">Caisse</h1>
+        {hasOpenSession ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Session {currentSession.session_code} du{" "}
+            {currentSession.business_date} encore ouverte
+          </p>
+        ) : null}
         {sessionError ? (
           <p role="alert" className="mt-2 text-sm text-destructive">
             {sessionError}

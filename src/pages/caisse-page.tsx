@@ -60,9 +60,10 @@ import type {
   ArticlesQuery,
 } from "@/types/api"
 
-// Écran de vente au comptant. Le caissier doit avoir une session de caisse du
-// jour ouverte (docs/caisse.md) ; les ventes ADMIN/SUPERADMIN ne sont pas
-// rattachées à une caisse. Le catalogue est paginé côté serveur via GET
+// Écran de vente au comptant. Le caissier doit avoir une session de caisse
+// ouverte (docs/caisse.md) ; une session d'un jour précédent se reprend telle
+// quelle et n'est clôturée que par une action manuelle. Les ventes
+// ADMIN/SUPERADMIN ne sont pas rattachées à une caisse. Le catalogue est paginé côté serveur via GET
 // /articles (page, limit, search, filtres et tri).
 
 type CartLine = { article: ApiArticle; qty: number }
@@ -108,7 +109,6 @@ export function CaissePage() {
     searchParams.get("action") === "cloturer" ||
     location.state?.caisseAction === "close"
   const closeActionHandled = useRef(false)
-  const closeAmountInitializedSessionRef = useRef<string | null>(null)
   const { user } = useAuth()
   const { hasAllPermissions, hasPermission } = usePermissions()
   const isCashier = user?.role === "cashier"
@@ -176,8 +176,7 @@ export function CaissePage() {
     (isCashier &&
       hasAllPermissions(["A40", "A31", "A11"]) &&
       session !== null &&
-      session.status === "OUVERTE" &&
-      !session.is_previous_day)
+      session.status === "OUVERTE")
 
   // Droits POS branchés sur les actions déjà présentes dans la caisse.
   // Ticket : l'API exige A40 + A01 (docs/ventes.md).
@@ -248,19 +247,6 @@ export function CaissePage() {
       cancelled = true
     }
   }, [isCashier, reloadSession])
-
-  useEffect(() => {
-    if (
-      !session ||
-      closeAmountInitializedSessionRef.current === session.session_id
-    ) {
-      return
-    }
-    closeAmountInitializedSessionRef.current = session.session_id
-    const suggestedAmount =
-      session.montant_theorique_especes ?? session.fond_ouverture
-    setMontantCompte(String(suggestedAmount))
-  }, [session])
 
   useEffect(() => {
     if (!closeRequested) {
@@ -782,73 +768,6 @@ export function CaissePage() {
     )
   }
 
-  // Caisse restée ouverte un jour précédent : fermeture obligatoire.
-  if (isCashier && session?.is_previous_day) {
-    return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 py-16">
-        <Card className="w-full border-destructive/50">
-          <CardHeader>
-            <CardTitle>
-              Caisse du {session.business_date} encore ouverte
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <div className="grid gap-1.5">
-              <label
-                htmlFor="caissePreviousAmount"
-                className="text-sm font-medium"
-              >
-                Total des espèces présentes dans le tiroir
-              </label>
-              <input
-                id="caissePreviousAmount"
-                type="number"
-                min={0}
-                step="0.01"
-                value={montantCompte}
-                onChange={(event) => setMontantCompte(event.target.value)}
-                className="rounded-md border px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <label
-                htmlFor="caissePreviousNotes"
-                className="text-sm font-medium"
-              >
-                Notes (optionnel)
-              </label>
-              <textarea
-                id="caissePreviousNotes"
-                rows={2}
-                value={notesFermeture}
-                onChange={(event) => setNotesFermeture(event.target.value)}
-                className="rounded-md border px-3 py-2 text-sm"
-              />
-            </div>
-            <AtomButton
-              variant="destructive"
-              disabled={parseAmount(montantCompte) === null}
-              onClick={() => setConfirmCloseOpen(true)}
-            >
-              Clôturer la caisse du {session.business_date}
-            </AtomButton>
-          </CardContent>
-        </Card>
-
-        <MConfirmDialog
-          open={confirmCloseOpen}
-          onOpenChange={handleConfirmCloseOpenChange}
-          title="Clôturer la caisse précédente ?"
-          description="La session sera clôturée avec le montant compté saisi."
-          confirmLabel="Clôturer la caisse"
-          destructive
-          confirmDisabled={parseAmount(montantCompte) === null}
-          onConfirm={() => void handleCloseRegister()}
-        />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       {!isCashier ? <OCaisseAdminPanel /> : null}
@@ -977,6 +896,25 @@ export function CaissePage() {
               {displayMoney(total.total_encaisse)}
             </span>
           ))}
+        </div>
+      ) : null}
+
+      {isCashier && session?.is_previous_day ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm"
+        >
+          <span>
+            Caisse du {session.business_date} reprise. Elle reste ouverte
+            jusqu&apos;à votre clôture.
+          </span>
+          <AtomButton
+            size="sm"
+            variant="outline"
+            onClick={() => setConfirmCloseOpen(true)}
+          >
+            Clôturer la caisse
+          </AtomButton>
         </div>
       ) : null}
 
