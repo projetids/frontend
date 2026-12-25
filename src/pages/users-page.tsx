@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from "react"
+import {
+  CheckIcon,
+  PencilIcon,
+  RotateCcwIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { MConfirmDialog } from "@/components/molecules"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Dialog,
   DialogBody,
@@ -452,7 +460,7 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
                   <TableHead>Rôle</TableHead>
                   <TableHead>Statut</TableHead>
                   <TableHead>Point de vente</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead className="w-28 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -493,58 +501,38 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
                     </TableCell>
                     <TableCell>
                       {canManageAccount(account) ? (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex items-center justify-end gap-1">
                           {account.role === "cashier" ? (
-                            <AtomButton
-                              size="sm"
-                              variant="outline"
+                            <IconAction
+                              label="Modifier le caissier"
+                              icon={PencilIcon}
                               onClick={() => openEdit(account)}
-                            >
-                              Modifier
-                            </AtomButton>
+                            />
                           ) : null}
                           {account.user_status === "pending" ? (
-                            <>
-                              <AtomButton
-                                size="sm"
-                                onClick={() =>
-                                  setConfirmation({
-                                    action: "validate",
-                                    account,
-                                  })
-                                }
-                              >
-                                Valider
-                              </AtomButton>
-                              <AtomButton
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => void handleReject(account)}
-                              >
-                                Rejeter
-                              </AtomButton>
-                            </>
-                          ) : account.user_status === "rejected" ? (
-                            <AtomButton
-                              size="sm"
-                              variant="outline"
+                            <IconAction
+                              label="Valider le compte"
+                              icon={CheckIcon}
                               onClick={() =>
-                                setConfirmation({
-                                  action: "reactivate",
-                                  account,
-                                })
+                                setConfirmation({ action: "validate", account })
                               }
-                            >
-                              Réactiver
-                            </AtomButton>
+                            />
+                          ) : null}
+                          {account.user_status === "rejected" ? (
+                            <IconAction
+                              label="Réactiver le compte"
+                              icon={RotateCcwIcon}
+                              onClick={() =>
+                                setConfirmation({ action: "reactivate", account })
+                              }
+                            />
                           ) : (
-                            <AtomButton
-                              size="sm"
-                              variant="destructive"
+                            <IconAction
+                              label="Rejeter le compte"
+                              icon={XIcon}
+                              destructive
                               onClick={() => void handleReject(account)}
-                            >
-                              Rejeter
-                            </AtomButton>
+                            />
                           )}
                         </div>
                       ) : (
@@ -585,5 +573,38 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
         </CardContent>
       </Card>
     </div>
+  )
+}/** Bouton d'action en icône, avec infobulle (libellé complet au survol et au focus). */
+function IconAction({
+  label,
+  icon: Icon,
+  onClick,
+  destructive = false,
+}: {
+  label: string
+  icon: LucideIcon
+  onClick: () => void
+  destructive?: boolean
+}) {
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex">
+            <AtomButton
+              size="icon-sm"
+              variant="ghost"
+              aria-label={label}
+              className={destructive ? "text-destructive" : undefined}
+              onClick={onClick}
+            >
+              <Icon />
+              <span className="sr-only">{label}</span>
+            </AtomButton>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   )
 }
