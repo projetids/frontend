@@ -43,6 +43,7 @@ import {
   type ArticleStatusFilter,
 } from "@/lib/articles"
 import { formatCurrencyValue, useCurrencyUpdates } from "@/lib/currency"
+import { formatVenteDate } from "@/lib/ventes"
 import { roleLabel } from "@/lib/roles"
 import * as articleFamilyService from "@/services/article-family.service"
 import * as articleService from "@/services/article.service"
@@ -162,7 +163,10 @@ export function CaissePage() {
   const [lastVente, setLastVente] = useState<{
     vente_id: string
     vente_code: string
+    vente_date?: string | null
     facture_id?: string | null
+    facture_code?: string | null
+    facture_date?: string | null
   } | null>(null)
   const [facturationLoading, setFacturationLoading] = useState(false)
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
@@ -331,6 +335,10 @@ export function CaissePage() {
     }
   }, [canSell, sessionLoading])
 
+  // Dépôt de vente : celui affecté au caissier (recopié dans sa caisse à l'ouverture),
+  // jamais modifiable par lui ; l'admin choisit le dépôt dans la liste.
+  const activeDepotId = isCashier ? (session?.depot_id ?? "") : selectedDepot
+
   // Catalogue paginé : toute modification de `articleQuery` recharge la page
   // correspondante (recherche, filtres, tri ou changement de page).
   useEffect(() => {
@@ -342,7 +350,10 @@ export function CaissePage() {
       setCatalogLoading(true)
       setCatalogError(null)
       articleService
-        .listArticles(articleQuery)
+        .listArticles({
+          ...articleQuery,
+          depot_id: activeDepotId || articleQuery.depot_id,
+        })
         .then(({ articles: loaded, meta }) => {
           if (cancelled) return
           setArticles(loaded)
@@ -367,7 +378,7 @@ export function CaissePage() {
     return () => {
       cancelled = true
     }
-  }, [articleQuery, canSell, sessionLoading])
+  }, [activeDepotId, articleQuery, canSell, sessionLoading])
 
   useEffect(
     () => () => {
@@ -576,8 +587,10 @@ export function CaissePage() {
       })
       return
     }
-    if (!selectedDepot) {
-      toast.error("Sélectionnez un dépôt")
+    if (!activeDepotId) {
+      toast.error("Aucun dépôt affecté à cette caisse", {
+        description: "Demandez à l'administrateur de vous affecter un dépôt.",
+      })
       return
     }
     if (selectedMode === "MOBILE_MONEY" && !mobileMoneyProvider) {
@@ -599,7 +612,7 @@ export function CaissePage() {
     try {
       const payload = {
         client_id: selectedClient || undefined,
-        depot_id: selectedDepot,
+        depot_id: activeDepotId,
         point_of_sale_id: posId || undefined,
         ...(isCashier && session
           ? { caisse_session_id: session.session_id }
@@ -623,6 +636,7 @@ export function CaissePage() {
       setLastVente({
         vente_id: vente.vente_id,
         vente_code: vente.vente_code,
+        vente_date: vente.created_at,
         facture_id: vente.facture_id,
       })
       // Le ticket est généré par l'API (PDF 80 mm) : un seul appel = une impression.
@@ -650,7 +664,7 @@ export function CaissePage() {
     setArticleStatus("published")
     setArticleQuery({
       ...DEFAULT_ARTICLE_QUERY,
-      depot_id: selectedDepot || undefined,
+      depot_id: activeDepotId || undefined,
     })
   }
 
@@ -691,7 +705,14 @@ export function CaissePage() {
         vente_id: lastVente.vente_id,
       })
       setLastVente((previous) =>
-        previous ? { ...previous, facture_id: facture.facture_id } : null
+        previous
+          ? {
+              ...previous,
+              facture_id: facture.facture_id,
+              facture_code: facture.facture_code,
+              facture_date: facture.invoice_date,
+            }
+          : null
       )
       resetSalesCatalog()
       toast.success(`Facture ${facture.facture_code} créée`)
@@ -776,23 +797,31 @@ export function CaissePage() {
         <div>
           <div className="flex flex-wrap items-center gap-4">
             <h1 className="text-2xl font-semibold">Caisse</h1>
-            <div className="flex items-center gap-2">
-              <label htmlFor="caisseDepot" className="text-xs font-medium">
-                Dépôt
-              </label>
-              <Select value={selectedDepot} onValueChange={handleDepotChange}>
-                <SelectTrigger id="caisseDepot" className="w-56">
-                  <SelectValue placeholder="Dépôt" />
-                </SelectTrigger>
-                <SelectContent>
-                  {depots.map((d) => (
-                    <SelectItem key={d.depot_id} value={d.depot_id}>
-                      {d.depot_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {isCashier ? (
+              <span className="text-sm font-medium" aria-label="Dépôt affecté">
+                Dépôt :{" "}
+                {depots.find((d) => d.depot_id === activeDepotId)?.depot_name ??
+                  "non affecté"}
+              </span>
+            ) : (
+              <div className="flex items-center gap-2">
+                <label htmlFor="caisseDepot" className="text-xs font-medium">
+                  Dépôt
+                </label>
+                <Select value={selectedDepot} onValueChange={handleDepotChange}>
+                  <SelectTrigger id="caisseDepot" className="w-56">
+                    <SelectValue placeholder="Dépôt" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {depots.map((d) => (
+                      <SelectItem key={d.depot_id} value={d.depot_id}>
+                        {d.depot_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
           {!isCashier ? (
             <p className="text-sm text-muted-foreground">
@@ -803,7 +832,26 @@ export function CaissePage() {
             </p>
           ) : null}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {lastVente ? (
+            <span className="mr-2 text-sm" aria-label="Dernière vente">
+              {lastVente.facture_code ? (
+                <>
+                  Facture N° <strong>{lastVente.facture_code}</strong>
+                  {lastVente.facture_date
+                    ? ` du ${formatVenteDate(lastVente.facture_date)}`
+                    : ""}
+                </>
+              ) : (
+                <>
+                  Vente N° <strong>{lastVente.vente_code}</strong>
+                  {lastVente.vente_date
+                    ? ` du ${formatVenteDate(lastVente.vente_date)}`
+                    : ""}
+                </>
+              )}
+            </span>
+          ) : null}
           {lastVente && canPrintTicket ? (
             <AtomButton
               variant="outline"
@@ -896,25 +944,6 @@ export function CaissePage() {
               {displayMoney(total.total_encaisse)}
             </span>
           ))}
-        </div>
-      ) : null}
-
-      {isCashier && session?.is_previous_day ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm"
-        >
-          <span>
-            Caisse du {session.business_date} reprise. Elle reste ouverte
-            jusqu&apos;à votre clôture.
-          </span>
-          <AtomButton
-            size="sm"
-            variant="outline"
-            onClick={() => setConfirmCloseOpen(true)}
-          >
-            Clôturer la caisse
-          </AtomButton>
         </div>
       ) : null}
 
@@ -1175,8 +1204,11 @@ export function CaissePage() {
                   key={l.article.article_id}
                   className="flex items-center gap-2 text-sm"
                 >
-                  <span className="flex-1 truncate">
-                    {l.article.article_name}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate">{l.article.article_name}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      PU {displayMoney(Number(money(l.article.article_sale_price_ttc)))}
+                    </span>
                   </span>
                   <input
                     type="number"

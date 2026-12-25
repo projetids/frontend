@@ -1,10 +1,22 @@
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import {
+  EyeIcon,
+  Loader2Icon,
   RefreshCwIcon,
   ShoppingCartIcon,
 } from "lucide-react"
+import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
+import { MVenteDocumentDetails } from "@/components/molecules"
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -17,9 +29,20 @@ import {
 } from "@/components/ui/table"
 import { ApiError } from "@/lib/api-client"
 import { formatCurrencyValue, useCurrencyUpdates } from "@/lib/currency"
+import {
+  formatVenteDateTime,
+  formatVenteMoney,
+  mobileMoneyProviderLabel,
+  modePaiementLabel,
+  venteComptantStatusLabel,
+} from "@/lib/ventes"
+import * as articleService from "@/services/article.service"
 import * as caisseService from "@/services/caisse.service"
+import * as venteService from "@/services/vente.service"
 import type {
+  ApiArticleOption,
   ApiCaisseMouvementsCourants,
+  ApiVenteComptant,
 } from "@/types/api"
 
 /** Ligne du journal du tiroir : ouverture, vente en espèces, entrée ou sortie. */
@@ -31,6 +54,8 @@ type JournalLine = {
   entree: number
   sortie: number
   solde: number
+  /** Renseigné pour une vente : ouvre le détail de la vente. */
+  venteId?: string
 }
 
 /**
@@ -51,6 +76,7 @@ function buildJournal(data: ApiCaisseMouvementsCourants): JournalLine[] {
         libelle: `${v.vente_code} · TTC ${formatCurrencyValue(v.montant_ttc)}`,
         entree: encaisse,
         sortie: Math.max(encaisse - net, 0),
+        venteId: v.vente_id,
       }
     }),
     ...data.mouvements.map((m) => ({
@@ -86,6 +112,7 @@ function buildJournal(data: ApiCaisseMouvementsCourants): JournalLine[] {
       entree: event.entree,
       sortie: event.sortie,
       solde,
+      venteId: event.venteId,
     })
   }
   return lines
@@ -115,6 +142,44 @@ export function CaisseMouvementsPage() {
   const navigate = useNavigate()
   const [state, setState] = useState<LoadState>({ status: "loading" })
   const [reloadKey, setReloadKey] = useState(0)
+  // Détail d'une vente (même présentation que la vue admin des ventes).
+  const [venteDetailId, setVenteDetailId] = useState<string | null>(null)
+  const [venteDetail, setVenteDetail] = useState<ApiVenteComptant | null>(null)
+  const [venteDetailLoading, setVenteDetailLoading] = useState(false)
+  const [articleOptions, setArticleOptions] = useState<ApiArticleOption[]>([])
+
+  useEffect(() => {
+    let active = true
+    articleService
+      .listArticleOptions()
+      .then(({ options }) => {
+        if (active) setArticleOptions(options)
+      })
+      .catch(() => {
+        if (active) setArticleOptions([])
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function openVenteDetail(venteId: string) {
+    setVenteDetailId(venteId)
+    setVenteDetail(null)
+    setVenteDetailLoading(true)
+    venteService
+      .getVenteComptant(venteId)
+      .then(({ vente }) => setVenteDetail(vente))
+      .catch((err: unknown) => {
+        setVenteDetailId(null)
+        toast.error(
+          err instanceof ApiError
+            ? err.message
+            : "Impossible de charger le détail de la vente"
+        )
+      })
+      .finally(() => setVenteDetailLoading(false))
+  }
 
   useEffect(() => {
     let active = true
@@ -224,6 +289,9 @@ export function CaisseMouvementsPage() {
                         <TableHead className="w-36 text-right">
                           Solde tiroir
                         </TableHead>
+                        <TableHead className="w-16 text-right">
+                          <span className="sr-only">Détail</span>
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -259,6 +327,20 @@ export function CaisseMouvementsPage() {
                           <TableCell className="text-right font-medium tabular-nums">
                             {formatCurrencyValue(line.solde)}
                           </TableCell>
+                          <TableCell className="text-right">
+                            {line.venteId ? (
+                              <AtomButton
+                                size="icon-sm"
+                                variant="ghost"
+                                iconLeft={EyeIcon}
+                                aria-label="Voir le détail de la vente"
+                                title="Voir le détail"
+                                onClick={() => openVenteDetail(line.venteId!)}
+                              >
+                                <span className="sr-only">Voir le détail</span>
+                              </AtomButton>
+                            ) : null}
+                          </TableCell>
                         </TableRow>
                       ))}
                       {journal.length === 1 ? (
@@ -280,6 +362,74 @@ export function CaisseMouvementsPage() {
           </Card>
         </>
       )}
+
+      <Dialog
+        open={venteDetailId !== null}
+        onOpenChange={(open) => {
+          if (!open) setVenteDetailId(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Détail de la vente</DialogTitle>
+            <DialogDescription>
+              {venteDetail?.vente_code ?? "Vente au comptant"}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            {venteDetailLoading || !venteDetail ? (
+              <div className="flex flex-col items-center justify-center gap-3 py-10 text-sm text-muted-foreground">
+                <Loader2Icon className="size-6 animate-spin" />
+                Chargement du détail…
+              </div>
+            ) : (
+              <MVenteDocumentDetails
+                fields={[
+                  { label: "Code", value: venteDetail.vente_code },
+                  {
+                    label: "Date",
+                    value: formatVenteDateTime(venteDetail.created_at),
+                  },
+                  {
+                    label: "Mode de paiement",
+                    value: venteDetail.offert
+                      ? "Offert"
+                      : venteDetail.mobile_money_provider
+                        ? mobileMoneyProviderLabel(
+                            venteDetail.mobile_money_provider
+                          )
+                        : modePaiementLabel(venteDetail.mode_paiement),
+                  },
+                  {
+                    label: "Montant TTC",
+                    value: formatVenteMoney(venteDetail.montant_ttc),
+                  },
+                  {
+                    label: "Montant encaissé",
+                    value: formatVenteMoney(venteDetail.montant_encaisse),
+                  },
+                  {
+                    label: "Statut",
+                    value: venteComptantStatusLabel(venteDetail.status),
+                  },
+                  {
+                    label: "Facturation",
+                    value: venteDetail.facture_id ? "Facturée" : "Non facturée",
+                  },
+                ]}
+                lines={(venteDetail.lignes ?? []).map((line) => ({
+                  key: line.ligne_id,
+                  article_id: line.article_id,
+                  qty: line.qty,
+                  unit_price_ht: line.unit_price_ht,
+                }))}
+                articles={articleOptions}
+                qtyLabel="Quantité"
+              />
+            )}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

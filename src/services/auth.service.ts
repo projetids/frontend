@@ -230,6 +230,8 @@ export async function createCashier(payload: {
   user_mail: string
   user_phone?: string
   point_of_sale_id: string
+  /** Dépôt affecté au caissier (obligatoire, fixé par l’admin). */
+  depot_id: string
 }) {
   const envelope = await apiRequest<{
     user: ApiUser

@@ -1595,6 +1595,8 @@ export type ApiCaisseSession = {
   session_code: string
   cashier_id: string
   point_of_sale_id: string
+  /** Dépôt affecté au caissier par l’admin, figé à l’ouverture de la session. */
+  depot_id: string | null
   business_date: string
   status: ApiCaisseSessionStatus
   opened_at: string

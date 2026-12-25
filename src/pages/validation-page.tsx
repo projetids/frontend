@@ -23,9 +23,10 @@ import {
   requiredRule,
 } from "@/lib/validation"
 import * as authService from "@/services/auth.service"
+import * as depotService from "@/services/depot.service"
 import { listPointOfSaleOptions } from "@/services/point-of-sale.service"
 import { UsersPage } from "@/pages/users-page"
-import type { ApiPointOfSale } from "@/types/api"
+import type { ApiDepotOption, ApiPointOfSale } from "@/types/api"
 
 // Création des comptes et liste des utilisateurs dans l'onglet Validation.
 
@@ -50,6 +51,7 @@ type CreateCaisierFormValues = {
   mail: string
   phone: string
   pointOfSale: string
+  depot: string
 }
 
 const EMPTY_CAISIER_FORM: CreateCaisierFormValues = {
@@ -57,6 +59,7 @@ const EMPTY_CAISIER_FORM: CreateCaisierFormValues = {
   mail: "",
   phone: "",
   pointOfSale: "",
+  depot: "",
 }
 
 type ValidationTab = "creation" | "validation"
@@ -88,9 +91,11 @@ export function ValidationPage() {
       mail: [requiredRule("L'adresse e-mail est requise."), emailRule()],
       phone: phoneRule(),
       pointOfSale: requiredRule("Le point de vente est requis."),
+      depot: requiredRule("Le dépôt du caissier est requis."),
     },
   })
   const [creatingCaisier, setCreatingCaisier] = useState(false)
+  const [depotOptions, setDepotOptions] = useState<ApiDepotOption[]>([])
   const [tab, setTab] = useState<ValidationTab>(() =>
     locationState?.validationTab === "validation" ? "validation" : "creation"
   )
@@ -212,6 +217,21 @@ export function ValidationPage() {
       })
   )
 
+  useEffect(() => {
+    let active = true
+    depotService
+      .listDepotOptions()
+      .then(({ options }) => {
+        if (active) setDepotOptions(options.filter((d) => d.is_active))
+      })
+      .catch(() => {
+        if (active) setDepotOptions([])
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
   const handleCreateCaisier = caissierForm.handleSubmit(
     async (values) => {
       setCreatingCaisier(true)
@@ -223,6 +243,7 @@ export function ValidationPage() {
             user_mail: values.mail.trim().toLowerCase(),
             ...(phone ? { user_phone: phone } : {}),
             point_of_sale_id: values.pointOfSale,
+            depot_id: values.depot,
           })
         if (email_sent) {
           toast.success("Caissier créé et identifiants envoyés", {
@@ -472,9 +493,10 @@ export function ValidationPage() {
                     </label>
                     <Select
                       value={caissierForm.values.pointOfSale}
-                      onValueChange={(value) =>
+                      onValueChange={(value) => {
                         caissierForm.setFieldValue("pointOfSale", value)
-                      }
+                        caissierForm.setFieldValue("depot", "")
+                      }}
                       disabled={
                         creatingCaisier ||
                         pointOfSaleOptionsLoading ||
@@ -505,6 +527,41 @@ export function ValidationPage() {
                     {caissierForm.errors.pointOfSale ? (
                       <p className="text-sm text-destructive">
                         {caissierForm.errors.pointOfSale}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="grid gap-2">
+                    <label htmlFor="cashierDepot" className="text-sm font-medium">
+                      Dépôt du caissier
+                    </label>
+                    <Select
+                      value={caissierForm.values.depot}
+                      onValueChange={(value) =>
+                        caissierForm.setFieldValue("depot", value)
+                      }
+                      disabled={creatingCaisier || depotOptions.length === 0}
+                    >
+                      <SelectTrigger id="cashierDepot">
+                        <SelectValue placeholder="Choisir un dépôt" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {depotOptions
+                          .filter(
+                            (depot) =>
+                              !caissierForm.values.pointOfSale ||
+                              depot.point_of_sale_id ===
+                                caissierForm.values.pointOfSale
+                          )
+                          .map((depot) => (
+                            <SelectItem key={depot.depot_id} value={depot.depot_id}>
+                              {depot.depot_name} ({depot.depot_code})
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                    {caissierForm.errors.depot ? (
+                      <p className="text-sm text-destructive">
+                        {caissierForm.errors.depot}
                       </p>
                     ) : null}
                   </div>
