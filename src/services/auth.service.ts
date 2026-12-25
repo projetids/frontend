@@ -290,3 +290,20 @@ export async function getAdmins(query: {
     meta: envelope.meta ?? { page: 1, limit: query.limit ?? 20, total: envelope.data.length },
   }
 }
+
+/** PATCH /auth/caisiers/:id - modification d’un caissier par son admin (champs facultatifs). */
+export async function updateCashier(
+  user_id: string,
+  payload: {
+    user_name?: string
+    user_mail?: string
+    user_phone?: string | null
+    depot_id?: string
+  }
+) {
+  const envelope = await apiRequest<ApiUser>(
+    `/auth/caisiers/${encodeURIComponent(user_id)}`,
+    { method: "PATCH", body: payload }
+  )
+  return { envelope, user: envelope.data }
+}

@@ -2,6 +2,15 @@ import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 import { AtomBadge, AtomButton } from "@/components/atoms"
 import { MConfirmDialog } from "@/components/molecules"
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
@@ -24,7 +33,8 @@ import { ApiError } from "@/lib/api-client"
 import { roleLabel, statusLabel } from "@/lib/roles"
 import { listPointOfSaleOptions } from "@/services/point-of-sale.service"
 import * as authService from "@/services/auth.service"
-import type { ApiUser } from "@/types/api"
+import * as depotService from "@/services/depot.service"
+import type { ApiDepotOption, ApiUser } from "@/types/api"
 
 const SORT_OPTIONS = [
   { value: "created_at", label: "Date de création" },
@@ -67,6 +77,15 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
   const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("DESC")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [reloadKey, setReloadKey] = useState(0)
+  const [depotOptions, setDepotOptions] = useState<ApiDepotOption[]>([])
+  const [editing, setEditing] = useState<ApiUser | null>(null)
+  const [editForm, setEditForm] = useState({
+    name: "",
+    mail: "",
+    phone: "",
+    depotId: "",
+  })
+  const [editSaving, setEditSaving] = useState(false)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
 
   useEffect(() => {
@@ -185,6 +204,59 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
     }
   }
 
+  useEffect(() => {
+    let active = true
+    depotService
+      .listDepotOptions()
+      .then(({ options }) => {
+        if (active) setDepotOptions(options)
+      })
+      .catch(() => {
+        if (active) setDepotOptions([])
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function openEdit(account: ApiUser) {
+    setEditForm({
+      name: account.user_name,
+      mail: account.user_mail,
+      phone: account.user_phone ?? "",
+      depotId: account.depot_id ?? "",
+    })
+    setEditing(account)
+  }
+
+  async function saveEdit() {
+    if (!editing) return
+    const name = editForm.name.trim()
+    const mail = editForm.mail.trim()
+    if (!name || !mail) {
+      toast.error("Nom et e-mail sont requis")
+      return
+    }
+    setEditSaving(true)
+    try {
+      await authService.updateCashier(editing.user_id, {
+        user_name: name,
+        user_mail: mail.toLowerCase(),
+        user_phone: editForm.phone.trim() || null,
+        ...(editForm.depotId ? { depot_id: editForm.depotId } : {}),
+      })
+      toast.success("Caissier modifié")
+      setEditing(null)
+      setReloadKey((key) => key + 1)
+    } catch (err) {
+      toast.error("Modification impossible", {
+        description: err instanceof ApiError ? err.message : undefined,
+      })
+    } finally {
+      setEditSaving(false)
+    }
+  }
+
   async function handleReject(account: ApiUser) {
     try {
       const response = isSuperadmin
@@ -206,6 +278,61 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <Dialog
+        open={editing !== null}
+        onOpenChange={(open) => {
+          if (!open && !editSaving) setEditing(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Modifier le caissier</DialogTitle>
+            <DialogDescription>
+              Le dépôt affecté est celui utilisé à la prochaine ouverture de caisse.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody className="grid gap-4">
+            <div className="grid gap-1.5">
+              <label htmlFor="editCashierName" className="text-sm font-medium">Nom</label>
+              <Input id="editCashierName" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
+            </div>
+            <div className="grid gap-1.5">
+              <label htmlFor="editCashierMail" className="text-sm font-medium">E-mail</label>
+              <Input id="editCashierMail" type="email" value={editForm.mail} onChange={(e) => setEditForm({ ...editForm, mail: e.target.value })} />
+            </div>
+            <div className="grid gap-1.5">
+              <label htmlFor="editCashierPhone" className="text-sm font-medium">Téléphone</label>
+              <Input id="editCashierPhone" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
+            </div>
+            <div className="grid gap-1.5">
+              <label htmlFor="editCashierDepot" className="text-sm font-medium">Dépôt</label>
+              <Select value={editForm.depotId} onValueChange={(value) => setEditForm({ ...editForm, depotId: value })}>
+                <SelectTrigger id="editCashierDepot">
+                  <SelectValue placeholder="Choisir un dépôt" />
+                </SelectTrigger>
+                <SelectContent>
+                  {depotOptions
+                    .filter((depot) => depot.point_of_sale_id === editing?.point_of_sale_id)
+                    .map((depot) => (
+                      <SelectItem key={depot.depot_id} value={depot.depot_id}>
+                        {depot.depot_name} ({depot.depot_code})
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </DialogBody>
+          <DialogFooter>
+            <AtomButton variant="outline" onClick={() => setEditing(null)} disabled={editSaving}>
+              Annuler
+            </AtomButton>
+            <AtomButton onClick={() => void saveEdit()} disabled={editSaving}>
+              {editSaving ? "Enregistrement…" : "Enregistrer"}
+            </AtomButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <MConfirmDialog
         open={confirmation !== null}
         onOpenChange={(open) => {
@@ -367,6 +494,15 @@ export function UsersPage({ embedded = false }: { embedded?: boolean }) {
                     <TableCell>
                       {canManageAccount(account) ? (
                         <div className="flex flex-wrap gap-2">
+                          {account.role === "cashier" ? (
+                            <AtomButton
+                              size="sm"
+                              variant="outline"
+                              onClick={() => openEdit(account)}
+                            >
+                              Modifier
+                            </AtomButton>
+                          ) : null}
                           {account.user_status === "pending" ? (
                             <>
                               <AtomButton

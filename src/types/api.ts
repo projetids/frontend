@@ -53,6 +53,8 @@ export type ApiUser = {
   user_status?: ApiUserStatus
   /** Point de vente de rattachement (admins et caissiers). */
   point_of_sale_id?: string | null
+  /** Dépôt affecté (caissiers), modifiable par l’admin. */
+  depot_id?: string | null
   /** Point de vente résolu (renvoyé par GET /auth/profile). */
   point_of_sale?: {
     id: string
